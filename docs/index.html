@@ -178,6 +178,14 @@
   .dlhint a { color:inherit; }
   .again { display:block; margin:14px auto 0; background:none; border:0; color:var(--mute); cursor:pointer; text-transform:none; letter-spacing:.02em; font-size:13px; border-bottom:1px solid #3a3a36; padding:0 0 2px; }
   .again:hover { color:var(--fg); }
+  .v3b { display:block; margin:10px auto 0; }
+  .v3 { position:fixed; inset:0; z-index:60; background:#111110; }
+  .v3c { position:absolute; inset:0; } .v3c canvas { display:block; width:100%; height:100%; touch-action:none; }
+  .v3t { position:absolute; left:12px; right:12px; top:12px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:11px; text-transform:none; letter-spacing:.02em; }
+  .v3t button { background:rgba(0,0,0,.55); color:var(--fg); border:1px solid #3a3a36; border-radius:999px; padding:7px 11px; cursor:pointer; font:inherit; backdrop-filter:blur(6px); }
+  .v3t button:hover, .v3t button.on { border-color:var(--ink); color:var(--ink); }
+  .v3t #v3rooms { display:contents; } .v3s { flex:1; } .v3t #v3x { font-size:16px; line-height:1; padding:6px 11px; }
+  .v3h { position:absolute; left:12px; right:12px; bottom:10px; color:var(--mute); font-size:10.5px; text-transform:none; letter-spacing:.02em; text-align:center; }
   .pg { margin-top:14px; font-size:12px; color:var(--mute); text-transform:none; letter-spacing:.01em; }
   .pgr { display:flex; gap:8px; margin-top:6px; }
   .pgr input { flex:1; min-width:0; background:transparent; color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:9px 14px; font:inherit; }
@@ -498,6 +506,7 @@
         <p class="sub" id="sum"></p>
         <ul class="rooms mono" id="rooms"></ul>
         <a class="btn send dl" id="dl" download="plan-set.pdf" href="#">Download PDF</a>
+        <button class="ghost v3b" id="v3b" type="button" hidden>See it in 3D <span class="beta">beta</span></button>
         <p class="mono fine dlhint" id="dlhint" hidden><span id="dlhow"></span> <a id="openpdf" href="#" target="_blank" rel="noopener">Open the PDF</a></p>
         <button class="again mono" id="again" type="button">Make another</button>
         <span class="mono alt2">Something looks off, or need a CAD file, sections or a quote? <a href="#contact" data-topic="more" id="doneLink">Write to us</a></span>
@@ -1132,6 +1141,46 @@
   function shake() { if (on) M.animate(form, { x: [0, -8, 8, -5, 5, 0] }, { duration: 0.42 }); }
   function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
 
+  /* ---------- 3D view of the plan (app/view3d.js + three.js, loaded only when asked) ---------- */
+  var lastScene = null, v3js = null;
+  function v3load() {
+    if (window.ZMC3D) return Promise.resolve(window.ZMC3D);
+    if (v3js) return v3js;
+    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'app/view3d.js?v1'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
+    v3js.catch(function () { v3js = null; });
+    return v3js;
+  }
+  (function () {
+    var b = $('v3b'), box = $('v3'), rooms = $('v3rooms');
+    if (!b) return;
+    function onBtn(el) { Array.prototype.forEach.call(box.querySelectorAll('.v3t button'), function (x) { x.classList.toggle('on', x === el); }); }
+    b.addEventListener('click', function () {
+      if (!lastScene) return;
+      box.hidden = false; document.documentElement.style.overflow = 'hidden';
+      $('v3h').textContent = 'Building the 3D view…';
+      v3load().then(function (Z) { return Z.open(lastScene, $('v3c')); }).then(function (r) {
+        rooms.innerHTML = '';
+        r.rooms.forEach(function (n) {
+          var x = document.createElement('button'); x.type = 'button'; x.textContent = n.charAt(0) + n.slice(1).toLowerCase();
+          x.title = 'Stand in ' + n.toLowerCase(); x.addEventListener('click', function () { window.ZMC3D.stand(n); onBtn(x); $('v3h').textContent = 'Drag to look around · pick another room or the dollhouse'; });
+          rooms.appendChild(x);
+        });
+        onBtn($('v3house'));
+        $('v3h').innerHTML = 'Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.';
+      }, function () { $('v3h').textContent = 'The 3D view could not load (it needs WebGL and a connection to cdn.jsdelivr.net).'; });
+    });
+    $('v3house').addEventListener('click', function () { if (window.ZMC3D) { window.ZMC3D.house(); onBtn($('v3house')); } });
+    $('v3x').addEventListener('click', function () { if (window.ZMC3D) window.ZMC3D.close(); box.hidden = true; document.documentElement.style.overflow = ''; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) $('v3x').click(); });
+    $('v3glb').addEventListener('click', function () {
+      if (!window.ZMC3D) return;
+      window.ZMC3D.glb().then(function (blob) {
+        var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'apartment-3d.glb';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      });
+    });
+  })();
+
   /* ---------- check a contractor's quote against this plan (app/quote.js; all in the browser) ---------- */
   var lastQ = null, qCsvUrl = null;
   var Q_LBL = { floor: 'floor', demo_floor: 'floor', skirting: 'skirting', demo_skirting: 'skirting', walls: 'walls, net of openings',
@@ -1240,7 +1289,7 @@
   var client = null;
   function engine() {
     if (!client) client = new Promise(function (res, rej) {
-      var s = document.createElement('script'); s.src = 'app/client.js?v12';
+      var s = document.createElement('script'); s.src = 'app/client.js?v13';
       s.onload = function () { res(window.ZMC); }; s.onerror = function () { client = null; rej(Object.assign(new Error('step client · app/client.js did not load'), { code: 'boot' })); };
       document.head.appendChild(s);
     });
@@ -1400,7 +1449,7 @@
     $('openpdf').href = pdfUrl;
     $('dlhow').textContent = pdfFile ? 'Tap Save PDF, then \u201cSave to Files\u201d: it lands in the Files app.' : 'Tap Save PDF to open it, then Share \u2192 \u201cSave to Files\u201d.';
     $('dlhint').hidden = !ios;
-    lastQ = s.q || null; resetQuote();
+    lastQ = s.q || null; resetQuote(); lastScene = s.scene || null; $('v3b').hidden = !lastScene;
     var sc = s.scale || {}, scl = '';
     if (sc.src === 'dims') {
       scl = ' Scale from ' + sc.n + ' dimensions printed on the plan (\u00b1' + (100 * (sc.spread || 0)).toFixed(1) + ' %)' +
@@ -1696,6 +1745,17 @@
 })();
 </script>
 <script src="/howto.js?v=2" defer></script>
+<div class="v3" id="v3" hidden role="dialog" aria-modal="true" aria-label="3D view of the apartment">
+  <div class="v3c" id="v3c"></div>
+  <div class="v3t mono">
+    <button type="button" class="on" id="v3house">Dollhouse</button>
+    <span id="v3rooms"></span>
+    <span class="v3s"></span>
+    <button type="button" id="v3glb" title="For Blender, SketchUp, Revit or a world generator">Download 3D (GLB)</button>
+    <button type="button" id="v3x" aria-label="Close the 3D view">&times;</button>
+  </div>
+  <p class="v3h mono" id="v3h">Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.</p>
+</div>
 <script src="app/quote.js?v3" defer></script>
 </body>
 </html>

@@ -110,5 +110,5 @@ async def run(data, area, project, unit, js, area_kind=None, lean=False):
                               spread=round(float(fit.get('spread') or 0), 4), stretch=info.get('stretch_corrected'),
                               area_kind=chk.get('kind'), area_dev=round(float(chk.get('dev', 0.0)), 4),
                               adj=int((mod.get('adjust_info') or {}).get('n', 0))),
-                   photo=bool(info.get('rectified')), q=r.get('q'))
+                   photo=bool(info.get('rectified')), q=r.get('q'), scene=r.get('scene'))
     return to_js(pdf), json.dumps(summary)

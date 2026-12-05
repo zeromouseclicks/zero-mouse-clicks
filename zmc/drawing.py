@@ -168,6 +168,32 @@ def quantities_json(P):
                 rooms=rooms)
 
 
+def scene_json(P):
+    """Escena 3D del plano (v0.8), en metros, origen abajo-izquierda: muros (rectángulos), vanos (puertas,
+    ventanas y huecos chicos que se rellenan), espacios con su contorno, tipo y piso leído del folleto.
+    Mismas alturas supuestas que las láminas. La usa el recorrido 3D del sitio (web/view3d.js)."""
+    r3 = lambda v: round(float(v), 3)
+    m = P.m
+    ops = []
+    for op in m['openings']:
+        X0, Y0, X1, Y1 = P.X(op['x0']), P.Y(op['y1']), P.X(op['x1']), P.Y(op['y0'])
+        w = (X1 - X0) if op['orient'] == 'h' else (Y1 - Y0)
+        kind = op['kind'] if any(o.get('x0') == op['x0'] and o.get('y0') == op['y0'] and o['kind'] == op['kind'] for o in P.ops) else 'gap'
+        if kind == 'door' and w > 2.8:
+            kind = 'window'
+        ops.append(dict(k=kind, o=op['orient'], b=[r3(X0), r3(Y0), r3(X1), r3(Y1)]))
+    rooms = []
+    for r in P.rooms:
+        poly = P.contours.get(r['id'])
+        if not poly:
+            continue
+        rooms.append(dict(name=str(r.get('name', '')), type=str(r.get('type', '')), floor=str(r.get('floor', '') or ''),
+                          ext=bool(r.get('exterior')), area=r3(r['area']), c=[r3(r['X']), r3(r['Y'])],
+                          poly=[[r3(x), r3(y)] for x, y in poly]))
+    return dict(v=1, W=r3(P.W), H=r3(P.H), t=r3(P.t), h=CLEAR_H, door_h=DOOR_H, win_h=WIN_H, sill=0.9,
+                walls=[[r3(a), r3(b), r3(c), r3(e)] for o, a, b, c, e in P.walls], ops=ops, rooms=rooms)
+
+
 def plan_layout(P, comp=True):
     """Escala normalizada más grande que cabe y sitio para un panel de datos al lado o debajo."""
     dx0, dy0, dx1, dy1 = L.drawing_area()
