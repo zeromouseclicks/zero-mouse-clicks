@@ -28,7 +28,7 @@ def main():
         z.write(os.path.join(ROOT, 'web', 'zmc_web.py'), 'zmc_web.py')
     for f in glob.glob(os.path.join(ROOT, 'zmc', 'models', '*.onnx')):
         shutil.copy(f, os.path.join(APP, 'models'))
-    for f in ('engine.js', 'client.js'):
+    for f in ('engine.js', 'client.js', 'quote.js'):
         shutil.copy(os.path.join(ROOT, 'web', f), APP)
     fonts = os.path.join(ROOT, 'web', 'fonts')
     for f in ('DejaVuSans.ttf', 'DejaVuSans-Bold.ttf', 'LICENSE-DejaVu.txt'):

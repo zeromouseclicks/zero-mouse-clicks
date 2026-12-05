@@ -178,6 +178,22 @@
   .dlhint a { color:inherit; }
   .again { display:block; margin:14px auto 0; background:none; border:0; color:var(--mute); cursor:pointer; text-transform:none; letter-spacing:.02em; font-size:13px; border-bottom:1px solid #3a3a36; padding:0 0 2px; }
   .again:hover { color:var(--fg); }
+  .qk { margin-top:34px; padding-top:22px; border-top:1px solid var(--line); text-align:left; }
+  .qk .qt { font-size:17px; } .qk .qt b { font-weight:500; color:var(--ink); }
+  .qdrop { display:block; position:relative; margin-top:14px; padding:18px 14px; border:1px dashed #3a3a36; border-radius:12px; color:var(--mute); font-size:12px; text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
+  .qdrop:hover, .qdrop.over { border-color:var(--ink); background:rgba(159,208,255,.05); color:var(--fg); }
+  .qdrop input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .qpaste { margin-top:10px; font-size:12px; color:var(--mute); } .qpaste summary { cursor:pointer; }
+  .qpaste textarea { width:100%; margin-top:8px; background:#0b0b0a; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:8px; font:12px/1.5 ui-monospace,monospace; resize:vertical; }
+  .qpaste .ghost { margin-top:6px; }
+  .qwrap { overflow-x:auto; margin-top:12px; }
+  .qtab { width:100%; border-collapse:collapse; font-size:11.5px; text-transform:none; letter-spacing:.01em; }
+  .qtab th { text-align:left; color:var(--mute); font-weight:400; padding:6px 4px; border-bottom:1px solid var(--line); }
+  .qtab td { padding:7px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .qtab td:nth-child(n+2), .qtab th:nth-child(n+2) { text-align:right; white-space:nowrap; }
+  .qtab small { display:block; color:var(--mute); font-size:10.5px; margin-top:2px; white-space:normal; }
+  .qtab .over td:last-child { color:var(--door); } .qtab .under td:last-child { color:var(--ink); } .qtab .ok td:last-child { color:var(--win); }
+  .qtab .skip td { color:var(--mute); }
 
   /* how it works: one stage, four steps */
   .demo { min-width:0; }
@@ -469,6 +485,21 @@
         <p class="mono fine dlhint" id="dlhint" hidden><span id="dlhow"></span> <a id="openpdf" href="#" target="_blank" rel="noopener">Open the PDF</a></p>
         <button class="again mono" id="again" type="button">Make another</button>
         <span class="mono alt2">Something looks off, or need a CAD file, sections or a quote? <a href="#contact" data-topic="more" id="doneLink">Write to us</a></span>
+        <div class="qk" id="qk">
+          <p class="qt">Got a contractor&rsquo;s quote? <b>Check its quantities.</b></p>
+          <p class="mono fine">Each item is matched to the floor, walls, ceilings, skirting, tiling, doors or windows of this plan.</p>
+          <label class="qdrop mono" id="qdrop"><input type="file" id="qfile" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.pdf,image/*" aria-label="Attach the contractor's quote">
+            <span>Drop the quote here &middot; Excel, CSV, PDF, photo or screenshot</span></label>
+          <details class="qpaste mono"><summary>or paste it</summary>
+            <textarea id="qtext" rows="5" spellcheck="false" placeholder="Porcelain floor tile   m2   52.5   95,000   4,987,500&#10;Paint walls 2 coats    m2   135    19,500   2,632,500"></textarea>
+            <button class="ghost" id="qgo" type="button">Check</button></details>
+          <p class="mono fine" id="qmsg" role="status" aria-live="polite"></p>
+          <div id="qres" hidden>
+            <p class="sub" id="qsum"></p>
+            <div class="qwrap"><table class="qtab mono" id="qtab"><thead><tr><th>Item in the quote</th><th>Quote</th><th>Plan</th><th>Diff.</th></tr></thead><tbody></tbody></table></div>
+            <p class="mono fine">Plan quantities come from a marketing plan (clear height 2.45 m, doors 2.10 m, windows 1.20 m): <b>verify on site before you argue a number</b>. Up to +10&nbsp;% on floors and skirting and +12&nbsp;% on tiling is normal cutting waste. Nothing is uploaded. <a href="#" id="qcsv" download="quote-check.csv">Download the check (CSV)</a></p>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1084,10 +1115,73 @@
   function say(t, bad) { msg.textContent = t; msg.className = 'msg mono' + (bad ? ' err' : ''); }
   function shake() { if (on) M.animate(form, { x: [0, -8, 8, -5, 5, 0] }, { duration: 0.42 }); }
   function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+
+  /* ---------- check a contractor's quote against this plan (app/quote.js; all in the browser) ---------- */
+  var lastQ = null, qCsvUrl = null;
+  var Q_LBL = { floor: 'floor', demo_floor: 'floor', skirting: 'skirting', demo_skirting: 'skirting', walls: 'walls, net of openings',
+    walls_ceiling: 'walls + ceilings', ceiling: 'ceilings', demo_ceiling: 'ceilings', wall_tile: 'walls', demo_wall_tile: 'walls', door: 'doors', window: 'windows' };
+  var Q_WHY = { other: 'not a plan quantity', global: 'lump sum: nothing to measure', noroom: 'no such room on this plan', unit: 'unit not comparable', info: '' };
+  function resetQuote() {
+    $('qres').hidden = true; $('qmsg').textContent = ''; $('qtext').value = ''; $('qfile').value = '';
+    if (qCsvUrl) { URL.revokeObjectURL(qCsvUrl); qCsvUrl = null; }
+    $('qk').hidden = !lastQ;
+  }
+  function fmt(v, d) { return v == null || !isFinite(v) ? '' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 }); }
+  function uTxt(u) { return { m2: 'm²', ft2: 'sq ft', m: 'm', ft: 'ft', u: 'u', gl: 'lump', m3: 'm³' }[u] || (u || ''); }
+  function quoteCheck(src) {
+    if (!lastQ || !window.ZMCQuote) { $('qmsg').textContent = 'Make the plan set first.'; return; }
+    var Z = window.ZMCQuote;
+    $('qmsg').textContent = typeof src === 'string' ? 'Reading the quote…' : (/^image\//.test(src.type) ? 'Reading the photo of the quote (about 20 s the first time)…' : 'Reading the quote…');
+    $('qres').hidden = true;
+    (typeof src === 'string' ? Z.readText(src) : Z.readFile(src)).then(function (rows) {
+      var items = Z.parseRows(rows);
+      if (!items.length) { $('qmsg').textContent = 'No items with quantities found. Paste the lines with description, unit and quantity, or try the Excel / CSV version.'; return; }
+      quoteRender(Z.compare(items, lastQ));
+    }).catch(function (e) {
+      $('qmsg').textContent = String(e && e.message || e) === 'pdf_no_text' ? 'That PDF is a scanned image: take a screenshot of it and drop the image, or paste the lines.' : 'Could not read that file. Paste the lines instead.';
+    });
+  }
+  function quoteRender(c) {
+    var tb = $('qtab').querySelector('tbody'), s = c.sum, csv = [['item', 'unit', 'quote qty', 'unit price', 'total', 'compared with', 'plan qty (plan unit)', 'quote qty (plan unit)', 'difference %', 'status', 'possible overcharge']];
+    tb.innerHTML = '';
+    c.rows.forEach(function (r) {
+      var tr = document.createElement('tr'), checked = r.plan != null && r.status !== 'info';
+      tr.className = checked ? r.status : 'skip';
+      var what = checked ? (Q_LBL[r.cat] || r.cat) + (r.note ? ' · ' + r.note : (r.scope && r.scope.length ? '' : ' · whole apartment')) : (r.status === 'info' ? r.note : Q_WHY[r.status] || '');
+      var diff = !checked ? '—' : r.dim === 'u' ? (r.qtyPlanUnit - r.plan > 0 ? '+' : '') + fmt(r.qtyPlanUnit - r.plan, 0) : (r.diff > 0 ? '+' : '') + fmt(100 * r.diff, 0) + ' %';
+      if (checked && r.overMoney) diff += '<small>≈ ' + fmt(r.overMoney, 0) + ' over</small>';
+      var td = function (html) { var x = document.createElement('td'); x.innerHTML = html; tr.appendChild(x); };
+      var esc = function (t) { return String(t).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+      td(esc(r.desc) + '<small>' + esc(what) + '</small>');
+      td(fmt(r.qty) + ' ' + uTxt(r.unit));
+      td(checked ? fmt(r.plan, r.dim === 'u' ? 0 : 1) + ' ' + uTxt(r.dim) : '—');
+      td(diff);
+      tb.appendChild(tr);
+      csv.push([r.desc, r.unit || '', r.qty, r.price, r.total, checked ? (Q_LBL[r.cat] || r.cat) + (r.note ? ' (' + r.note + ')' : '') : '', checked ? r.plan : '', checked ? r.qtyPlanUnit : '',
+        checked && r.diff != null ? Math.round(1000 * r.diff) / 10 : '', checked ? r.status : (r.status === 'info' ? 'info' : 'not checked'), r.overMoney ? Math.round(r.overMoney) : '']);
+    });
+    var t = s.checked + ' of ' + (s.checked + s.notChecked) + ' items checked against the plan. ';
+    t += s.over ? s.over + ' above the plan beyond normal waste' + (s.overMoney ? ', about ' + fmt(s.overMoney, 0) + ' at their own unit prices' : '') + '. ' : 'None above the plan beyond normal waste. ';
+    if (s.under) t += s.under + ' below the plan (missing work, or done by others?). ';
+    $('qsum').textContent = t;
+    if (qCsvUrl) URL.revokeObjectURL(qCsvUrl);
+    var txt = csv.map(function (r) { return r.map(function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
+    qCsvUrl = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv' })); $('qcsv').href = qCsvUrl;
+    $('qmsg').textContent = ''; $('qres').hidden = false;
+  }
+  (function () {
+    var f = $('qfile'), d = $('qdrop');
+    if (!f) return;
+    f.addEventListener('change', function () { if (f.files && f.files[0]) quoteCheck(f.files[0]); });
+    ['dragenter', 'dragover'].forEach(function (ev) { d.addEventListener(ev, function () { d.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { d.addEventListener(ev, function () { d.classList.remove('over'); }); });
+    $('qgo').addEventListener('click', function () { var t = $('qtext').value.trim(); if (t) quoteCheck(t); });
+  })();
+  window.ZMCQuoteUI = { use: function (q) { lastQ = q; resetQuote(); }, check: quoteCheck };   // para pruebas y para el modo de chats de IA
   var client = null;
   function engine() {
     if (!client) client = new Promise(function (res, rej) {
-      var s = document.createElement('script'); s.src = 'app/client.js?v11';
+      var s = document.createElement('script'); s.src = 'app/client.js?v12';
       s.onload = function () { res(window.ZMC); }; s.onerror = function () { client = null; rej(Object.assign(new Error('step client · app/client.js did not load'), { code: 'boot' })); };
       document.head.appendChild(s);
     });
@@ -1247,6 +1341,7 @@
     $('openpdf').href = pdfUrl;
     $('dlhow').textContent = pdfFile ? 'Tap Save PDF, then \u201cSave to Files\u201d: it lands in the Files app.' : 'Tap Save PDF to open it, then Share \u2192 \u201cSave to Files\u201d.';
     $('dlhint').hidden = !ios;
+    lastQ = s.q || null; resetQuote();
     var sc = s.scale || {}, scl = '';
     if (sc.src === 'dims') {
       scl = ' Scale from ' + sc.n + ' dimensions printed on the plan (\u00b1' + (100 * (sc.spread || 0)).toFixed(1) + ' %)' +
@@ -1472,5 +1567,6 @@
 })();
 </script>
 <script src="/howto.js" defer></script>
+<script src="app/quote.js?v1" defer></script>
 </body>
 </html>

@@ -97,7 +97,7 @@
 
   function engine() {
     if (worker) return worker;
-    worker = new Worker(here + 'engine.js?v10');
+    worker = new Worker(here + 'engine.js?v11');
     worker.onmessage = function (e) {
       var m = e.data; heard = Date.now(); if (m.type === 'progress') where = m.stage + ' ' + Math.round(m.frac * 100) + '%';
       if (m.type === 'ocr') {

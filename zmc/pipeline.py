@@ -191,7 +191,7 @@ def steps(im0, area, proj, unit, pdf, legacy=False, debug=None, side=None, progr
                          image=src_img)
     if debug:
         cv2.imwrite(debug, dbg.render(im, m, mod, fin, 2), [cv2.IMWRITE_JPEG_QUALITY, 78])
-    return dict(mod=mod, fin=fin, W=P.W, H=P.H, im=im, mask=m, info=info)
+    return dict(mod=mod, fin=fin, W=P.W, H=P.H, im=im, mask=m, info=info, q=drawing.quantities_json(P))
 
 
 def _apply_texts(mod, labs, dims, kk):

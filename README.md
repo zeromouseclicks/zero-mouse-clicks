@@ -72,6 +72,8 @@ zmc synth -n 8 -o synthetic/ --style co   # styles: co (color brochure), us (3D 
 
 [zeromouseclicks.com](https://zeromouseclicks.com) runs this same pipeline in the visitor's browser: Pyodide runs the `zmc` package, onnxruntime-web runs the three models and tesseract.js reads the texts. Nothing is uploaded and there is no server. The page loads `docs/app/` (built from `zmc/` and `web/` with `python web/build.py`; run it again after changing the package). The pipeline core (`zmc.pipeline.steps`) asks for model runs and OCR through a small generator protocol, so the CLI and the browser share one implementation.
 
+**Check a contractor's quote** (0.7). After the plan set, the page takes the contractor's quote (Excel, CSV, PDF with text, a photo or screenshot, or pasted lines) and checks each item against the plan's quantities: floor, skirting, walls net of openings, ceilings, wall tiling (at most the walls of the bathroom or kitchen), doors and windows, and their removal. Items are recognized in Spanish, English and French, by room when the item names one ("piso laminado alcobas"), in m², sq ft, m, ft or units. An item above the plan beyond normal cutting waste (+10 % floors and skirting, +12 % tiling, +8 % paint and ceilings) is flagged with what the excess costs at the contractor's own unit price; lump sums and items that are not plan quantities are listed as not checked. All in `web/quote.js`, in the browser, without the Python engine; the plan quantities come from `zmc.drawing.quantities_json` (same assumptions as sheet A-102).
+
 ## How it works
 
 ```

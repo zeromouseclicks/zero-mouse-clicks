@@ -150,6 +150,24 @@ def quantities(P):
     return P._q
 
 
+def quantities_json(P):
+    """Cantidades del juego de planos en forma simple (para comparar con una cotización): totales y por espacio,
+    en metros. Mismos supuestos que la A-102 (altura libre, puertas, ventanas)."""
+    q = quantities(P)
+    t = q['tot']
+    r2 = lambda v: round(float(v), 2)
+    rooms = [dict(name=str(x['name']), type=str(next((r.get('type') for r in P.rooms if r['id'] == x['id']), '') or ''),
+                  exterior=x['exterior'], floor=r2(x['floor']), ceiling=r2(x['ceiling']), perim=r2(x['perim']),
+                  walls=r2(x['net']), skirting=r2(x['skirting']),
+                  doors=sum(1 for o in P.ops if o['kind'] == 'door' and o['tag'] in x['ops']),
+                  windows=sum(1 for o in P.ops if o['kind'] == 'window' and o['tag'] in x['ops'])) for x in q['rooms'].values()]
+    return dict(height=CLEAR_H, door_h=DOOR_H, win_h=WIN_H, floor=r2(t['floor']), ceiling=r2(t['ceiling']),
+                walls=r2(t['net']), walls_gross=r2(t['gross']), skirting=r2(t['skirting']), exterior=r2(t['ext']),
+                doors=len(t['doors']), doors_w=[r2(o['width']) for o in t['doors']], door_area=r2(t['door_area']),
+                windows=len(t['windows']), windows_w=[r2(o['width']) for o in t['windows']], window_area=r2(t['window_area']),
+                rooms=rooms)
+
+
 def plan_layout(P, comp=True):
     """Escala normalizada más grande que cabe y sitio para un panel de datos al lado o debajo."""
     dx0, dy0, dx1, dy1 = L.drawing_area()
