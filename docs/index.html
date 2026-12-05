@@ -453,6 +453,17 @@
 </header>
 
 <main id="top">
+<div class="v3" id="v3" hidden role="dialog" aria-modal="true" aria-label="3D view of the apartment">
+  <div class="v3c" id="v3c"></div>
+  <div class="v3t mono">
+    <button type="button" class="on" id="v3house">Dollhouse</button>
+    <span id="v3rooms"></span>
+    <span class="v3s"></span>
+    <button type="button" id="v3glb" title="For Blender, SketchUp, Revit or a world generator">Download 3D (GLB)</button>
+    <button type="button" id="v3x" aria-label="Close the 3D view">&times;</button>
+  </div>
+  <p class="v3h mono" id="v3h">Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.</p>
+</div>
 
 <section class="hero rv" id="request">
   <div class="wrap">
@@ -1285,7 +1296,7 @@
     ['dragleave', 'drop'].forEach(function (ev) { d.addEventListener(ev, function () { d.classList.remove('over'); }); });
     $('qgo').addEventListener('click', function () { var t = $('qtext').value.trim(); if (t) quoteCheck(t); });
   })();
-  window.ZMCQuoteUI = { use: function (q) { lastQ = q; resetQuote(); }, check: quoteCheck };   // para pruebas y para el modo de chats de IA
+  window.ZMCQuoteUI = { use: function (q, sc) { lastQ = q; resetQuote(); if (sc !== undefined) { lastScene = sc; $('v3b').hidden = !sc; } }, check: quoteCheck };   // para pruebas y para el modo de chats de IA
   var client = null;
   function engine() {
     if (!client) client = new Promise(function (res, rej) {
@@ -1745,17 +1756,6 @@
 })();
 </script>
 <script src="/howto.js?v=2" defer></script>
-<div class="v3" id="v3" hidden role="dialog" aria-modal="true" aria-label="3D view of the apartment">
-  <div class="v3c" id="v3c"></div>
-  <div class="v3t mono">
-    <button type="button" class="on" id="v3house">Dollhouse</button>
-    <span id="v3rooms"></span>
-    <span class="v3s"></span>
-    <button type="button" id="v3glb" title="For Blender, SketchUp, Revit or a world generator">Download 3D (GLB)</button>
-    <button type="button" id="v3x" aria-label="Close the 3D view">&times;</button>
-  </div>
-  <p class="v3h mono" id="v3h">Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.</p>
-</div>
 <script src="app/quote.js?v3" defer></script>
 </body>
 </html>
