@@ -8,6 +8,7 @@ The plan set contains: G-001 cover and index, A-101 floor plan with dimensions a
 
 Any assistant can hand the user a link that loads a floor plan image and starts the plan set in their browser:
 https://zeromouseclicks.com/?plan=<direct image URL, URL-encoded>&area=<number, optional>&unit=<m2|sqft, optional>  (add go=0 to load without starting)
+https://zeromouseclicks.com/?page=<project or listing page URL, URL-encoded>  (the site reads that page for floor plan images and the area printed on it; if exactly one image looks like a floor plan it starts by itself, otherwise the visitor picks one)
 Use the private (net interior) area in m², or the gross area in sq ft. The image must be a 2D floor plan (JPG, PNG or WEBP).
 MCP server (remote, Streamable HTTP, no authentication): https://ebqxcaelgmxofwtofrdc.supabase.co/functions/v1/zmc-ai/mcp  tools: find_floor_plans(page_url), plan_set_link(image_url, area?, unit?)
 Details: https://zeromouseclicks.com/beta

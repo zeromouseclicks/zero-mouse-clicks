@@ -178,6 +178,16 @@
   .dlhint a { color:inherit; }
   .again { display:block; margin:14px auto 0; background:none; border:0; color:var(--mute); cursor:pointer; text-transform:none; letter-spacing:.02em; font-size:13px; border-bottom:1px solid #3a3a36; padding:0 0 2px; }
   .again:hover { color:var(--fg); }
+  .pg { margin-top:14px; font-size:12px; color:var(--mute); text-transform:none; letter-spacing:.01em; }
+  .pgr { display:flex; gap:8px; margin-top:6px; }
+  .pgr input { flex:1; min-width:0; background:transparent; color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:9px 14px; font:inherit; }
+  .pgr input:focus { outline:none; border-color:var(--ink); }
+  .pg .fine:empty { display:none; } .pg .fine { margin-top:8px; }
+  .pgc { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:8px; margin-top:10px; }
+  .pgc button { position:relative; aspect-ratio:4/3; border:1px solid var(--line); border-radius:10px; background:#0b0b0a; overflow:hidden; cursor:pointer; padding:0; }
+  .pgc button:hover, .pgc button:focus-visible { border-color:var(--ink); }
+  .pgc img { width:100%; height:100%; object-fit:contain; background:#fff; }
+  .pgc b { position:absolute; left:6px; bottom:6px; font:500 10px/1 ui-monospace,monospace; color:#000; background:var(--ink); border-radius:999px; padding:3px 6px; }
   .qk { margin-top:34px; padding-top:22px; border-top:1px solid var(--line); text-align:left; }
   .qk .qt { font-size:17px; } .qk .qt b { font-weight:500; color:var(--ink); }
   .qdrop { display:block; position:relative; margin-top:14px; padding:18px 14px; border:1px dashed #3a3a36; border-radius:12px; color:var(--mute); font-size:12px; text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
@@ -465,6 +475,12 @@
             </span>
           </div>
           <button class="btn send" id="send" type="submit"><span id="sendt">Get the plan set</span></button>
+        </div>
+        <div class="pg mono" id="pg">
+          <span class="pgl">No image at hand? Paste the link of the project or listing page:</span>
+          <div class="pgr"><input type="url" id="pgurl" inputmode="url" placeholder="https://developer.com/project/…" aria-label="Link of the project or listing page"><button class="ghost" id="pggo" type="button">Find the plan</button></div>
+          <p class="fine" id="pgmsg" role="status" aria-live="polite"></p>
+          <div class="pgc" id="pgc" hidden></div>
         </div>
         <div class="work" id="work" hidden>
           <div class="wh"><b>Drawing your plan set</b><span class="mono" id="clock" aria-hidden="true">0:00</span></div>
@@ -1436,34 +1452,104 @@
     engine().then(function (Z) { return Z.generate(picked, area, progress, preview, areaKind); }).then(show, fail);
   });
 
-  /* ---------- link from an AI chat (beta): /?plan=<image url>&area=54&unit=m2 opens the plan and starts, zero clicks ---------- */
+  /* ---------- link from an AI chat (beta): /?plan=<image url>&area=54&unit=m2 opens the plan and starts, zero clicks;
+     /?page=<project page> finds the floor plans on that page and lets the visitor pick one (also from the field under the tool) ---------- */
   (function () {
-    var q; try { q = new URLSearchParams(location.search); } catch (x) { return; }
-    var src = q.get('plan');
-    if (!src || !/^https?:\/\//i.test(src)) return;
-    var RELAY = 'https://ebqxcaelgmxofwtofrdc.supabase.co/functions/v1/zmc-ai/img?url=';
-    var a = q.get('area'), un = q.get('unit');
-    if (a && /^\d{1,5}([.,]\d{1,2})?$/.test(a)) areaIn.value = a;
-    if (un === 'sqft') uFt.checked = true; else if (un === 'm2') uM2.checked = true;
-    say('Loading the floor plan from your AI chat link\u2026 (beta)');
+    var FN = 'https://ebqxcaelgmxofwtofrdc.supabase.co/functions/v1/zmc-ai/', RELAY = FN + 'img?url=';
+    var q; try { q = new URLSearchParams(location.search); } catch (x) { q = new URLSearchParams(''); }
+    function setArea(a, un) {
+      if (a && /^\d{1,5}([.,]\d{1,2})?$/.test(String(a))) areaIn.value = String(a);
+      if (un === 'sqft') uFt.checked = true; else if (un === 'm2') uM2.checked = true;
+    }
     function grab(u) {
       return fetch(u).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
         .then(function (b) { if (!/^image\//.test(b.type)) throw new Error('not an image'); return b; });
     }
-    grab(src).catch(function () { return grab(RELAY + encodeURIComponent(src)); }).then(function (b) {
-      var nm = (src.split(/[?#]/)[0].split('/').pop() || 'floor-plan').slice(0, 80);
-      if (!/\.(jpe?g|png|webp|gif|avif)$/i.test(nm)) nm += '.' + ((b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg'));
-      pick(new File([b], nm, { type: b.type }));
-      say('');
-      try { history.replaceState(null, '', location.pathname + location.hash); } catch (x) {}
-      if (q.get('go') !== '0') setTimeout(function () {
-        if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true }));
-      }, 500);
-    }).catch(function () {
-      say('That site does not let us load the image. Open it, save it and drop it here: ', true);
-      var ln = document.createElement('a'); ln.href = src; ln.target = '_blank'; ln.rel = 'noopener noreferrer'; ln.textContent = 'open the image';
-      msg.appendChild(ln);
+    function loadPlan(src, go, why) {
+      say(why || 'Loading the floor plan…');
+      return grab(src).catch(function () { return grab(RELAY + encodeURIComponent(src)); }).then(function (b) {
+        var nm = (src.split(/[?#]/)[0].split('/').pop() || 'floor-plan').slice(0, 80);
+        try { nm = decodeURIComponent(nm); } catch (x) {}
+        if (!/\.(jpe?g|png|webp|gif|avif)$/i.test(nm)) nm += '.' + ((b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg'));
+        pick(new File([b], nm, { type: b.type }));
+        say('');
+        if (go) setTimeout(function () {
+          if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true }));
+        }, 500);
+      }).catch(function () {
+        say('That site does not let us load the image. Open it, save it and drop it here: ', true);
+        var ln = document.createElement('a'); ln.href = src; ln.target = '_blank'; ln.rel = 'noopener noreferrer'; ln.textContent = 'open the image';
+        msg.appendChild(ln);
+      });
+    }
+
+    // the project page: the same server the AI chats use (find_floor_plans) reads it once, respecting robots.txt
+    var pgurl = $('pgurl'), pgmsg = $('pgmsg'), pgc = $('pgc'), busyPg = false;
+    function pgsay(t) { pgmsg.textContent = t; }
+    function bestArea(areas) {
+      if (!areas || !areas.length) return null;
+      var pri = areas.filter(function (x) { return x.unit === 'm2' && /priv|neta|net\b|interior/i.test(x.text) && !/constru|built|total|gross/i.test(x.text); });
+      return pri[0] || areas.filter(function (x) { return x.unit === 'm2'; })[0] || areas[0];
+    }
+    function findPlans(page, auto) {
+      if (busyPg) return; busyPg = true;
+      pgc.hidden = true; pgc.innerHTML = '';
+      pgsay('Reading the page for floor plans…');
+      fetch(FN + 'mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_floor_plans', arguments: { page_url: page } } }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          var res = j && j.result, sc = res && res.structuredContent;
+          if (!res || res.isError || !sc) {
+            var t = res && res.content && res.content[0] && res.content[0].text || 'Could not read that page.';
+            pgsay(t.replace(/Ask the user to/g, 'You can').replace(/drop it at https:\/\/zeromouseclicks\.com/g, 'drop it above'));
+            return;
+          }
+          var ar = bestArea(sc.areas);
+          if (ar) setArea(ar.value, ar.unit);
+          var imgs = (sc.images || []).filter(function (i) { return /\.(jpe?g|png|webp|avif|gif)(\?|#|$)/i.test(i.url) || i.likely_floor_plan; });
+          var likely = imgs.filter(function (i) { return i.likely_floor_plan; });
+          var show = (likely.length ? likely.concat(imgs.filter(function (i) { return !i.likely_floor_plan; }).slice(0, Math.max(0, 6 - likely.length))) : imgs).slice(0, 9);
+          if (!show.length) { pgsay('No images found on that page (the site may build it with JavaScript). Save the floor plan image or take a screenshot of it, and drop it above.'); return; }
+          if (auto && likely.length === 1) {
+            pgsay('Found the floor plan' + (ar ? ' and the area (' + ar.value + (ar.unit === 'm2' ? ' m²' : ' sq ft') + ')' : '') + '.');
+            loadPlan(likely[0].url, true, 'Loading the floor plan from the project page…');
+            return;
+          }
+          pgsay((likely.length ? 'Pick the floor plan (' + likely.length + ' look like plans by their names)' : 'Pick the image that is the floor plan') +
+            (ar ? '. Area read from the page: ' + ar.value + (ar.unit === 'm2' ? ' m²' : ' sq ft') + '.' : '.'));
+          show.forEach(function (it) {
+            var bt = document.createElement('button'), im = document.createElement('img');
+            bt.type = 'button'; bt.title = it.alt || it.url.split('/').pop();
+            im.alt = it.alt || 'candidate image'; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.src = it.url;
+            im.onerror = function () { if (im.src.indexOf(RELAY) !== 0) im.src = RELAY + encodeURIComponent(it.url); else bt.remove(); };
+            bt.appendChild(im);
+            if (it.likely_floor_plan) { var tag = document.createElement('b'); tag.textContent = 'plan'; bt.appendChild(tag); }
+            bt.addEventListener('click', function () { pgc.hidden = true; pgsay(''); loadPlan(it.url, true, 'Loading the floor plan you picked…'); });
+            pgc.appendChild(bt);
+          });
+          pgc.hidden = false;
+        }).catch(function () { pgsay('Could not reach the page reader. Save the floor plan image and drop it above.'); })
+        .then(function () { busyPg = false; });
+    }
+    $('pggo').addEventListener('click', function () {
+      var v = pgurl.value.trim();
+      if (!/^https?:\/\/\S+\.\S+/i.test(v)) { if (/^\S+\.\S+/.test(v)) v = 'https://' + v; else { pgsay('Paste a full link, like https://developer.com/project.'); return; } }
+      if (/\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i.test(v)) { loadPlan(v, false); return; }     // it is already the image
+      findPlans(v, false);
     });
+    pgurl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('pggo').click(); } });
+
+    var src = q.get('plan'), page = q.get('page');
+    if (src && /^https?:\/\//i.test(src)) {
+      setArea(q.get('area'), q.get('unit'));
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (x) {}
+      loadPlan(src, q.get('go') !== '0', 'Loading the floor plan from your AI chat link… (beta)');
+    } else if (page && /^https?:\/\//i.test(page)) {
+      setArea(q.get('area'), q.get('unit'));
+      pgurl.value = page;
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (x) {}
+      findPlans(page, q.get('go') !== '0');
+    }
   })();
 
   /* ---------- contact card: straight to zeromouseclicks@agentmail.to, no email app ---------- */
@@ -1609,7 +1695,7 @@
   });
 })();
 </script>
-<script src="/howto.js" defer></script>
+<script src="/howto.js?v=2" defer></script>
 <script src="app/quote.js?v3" defer></script>
 </body>
 </html>
