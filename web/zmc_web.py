@@ -84,8 +84,10 @@ async def run(data, area, project, unit, js, area_kind=None, lean=False):
                 res = np.frombuffer(out.to_py(), np.float32).reshape(n, n, -1)
             elif req[0] == 'ocr':
                 pngs = [to_js(cv2.imencode('.png', im)[1].reshape(-1)) for im in req[1]]
-                rows = (await js.ocr(to_js(pngs))).to_py()
-                res = [[(str(t), float(c), int(x), int(y), int(w), int(h)) for t, c, x, y, w, h in rr] for rr in rows]
+                psm = req[2] if len(req) > 2 else 11
+                rows = (await js.ocr(to_js(pngs), psm)).to_py()
+                mc = 40 if psm == 11 else 10      # la pila de renglones (psm 6) se valida después con las expresiones
+                res = [[(str(t), float(c), int(x), int(y), int(w), int(h)) for t, c, x, y, w, h in rr if float(c) >= mc] for rr in rows]
             else:
                 raise ValueError(req[0])
             req = gen.send(res)
@@ -107,5 +109,6 @@ async def run(data, area, project, unit, js, area_kind=None, lean=False):
                    scale=dict(src='dims' if fit else 'area', n=int(fit.get('n', 0)), of=int(fit.get('n_values', 0)),
                               spread=round(float(fit.get('spread') or 0), 4), stretch=info.get('stretch_corrected'),
                               area_kind=chk.get('kind'), area_dev=round(float(chk.get('dev', 0.0)), 4),
-                              adj=int((mod.get('adjust_info') or {}).get('n', 0))))
+                              adj=int((mod.get('adjust_info') or {}).get('n', 0))),
+                   photo=bool(info.get('rectified')))
     return to_js(pdf), json.dumps(summary)

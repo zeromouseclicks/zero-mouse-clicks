@@ -43,13 +43,13 @@ def available():
     return ok
 
 
-def _tess(img):
+def _tess(img, psm=11, min_conf=40):
     if not available():
         return []
     fd, p = tempfile.mkstemp(suffix='.png'); os.close(fd)
     cv2.imwrite(p, img)
     try:
-        out = subprocess.run(['tesseract', p, '-', '--psm', '11', 'tsv'], capture_output=True, text=True, timeout=120).stdout
+        out = subprocess.run(['tesseract', p, '-', '--psm', str(psm), 'tsv'], capture_output=True, text=True, timeout=120).stdout
     except Exception:
         out = ''
     os.remove(p)
@@ -59,7 +59,7 @@ def _tess(img):
             t = (r.get('text') or '').strip(); c = float(r['conf'])
         except Exception:
             continue
-        if t and c >= 40:
+        if t and c >= min_conf:
             rows.append((t, c, int(r['left']), int(r['top']), int(r['width']), int(r['height'])))
     return rows
 
@@ -86,6 +86,219 @@ def read_words_steps(image, target=2400):
         for t, c, x, y, w, h in rows:
             words.append(dict(text=t, conf=c, x=x / F, y=y / F, w=w / F, h=h / F))
     return words
+
+
+LINES = True        # v0.6: relectura de los renglones de texto, binarizados, aislados y leídos como bloque
+KEEP_CONF = 92       # v0.6: confianza de OCR desde la cual la medida de la primera pasada no se reemplaza
+LETTER_PX = 0        # alto de letra al que agrandar los renglones chicos antes de releerlos (0 = no; el banco no mejoró con 36)
+ROTATED = True      # v0.6: también los renglones girados 90° (rótulos y medidas verticales en espacios angostos)
+
+
+def _letter_mask(up, th):
+    """Letras oscuras (o claras, si no hay oscuras) del tamaño `th` (px): máscara binaria, 255 = letra."""
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(max(7, 1.1 * th)) | 1,) * 2)
+    best = None
+    for op in (cv2.MORPH_BLACKHAT, cv2.MORPH_TOPHAT):
+        src = cv2.morphologyEx(up, op, k)
+        _, b = cv2.threshold(src, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        if float(np.percentile(src, 99.5)) < 30:
+            continue
+        n, lab, sts, _ = cv2.connectedComponentsWithStats(b, 8)
+        hh, ww, aa = sts[:, 3], sts[:, 2], sts[:, 4]
+        keep = (hh <= 1.5 * th) & (hh >= 0.25 * th) & (ww <= 2.2 * th) & (aa >= 0.03 * th * th)
+        keep |= (hh < 0.25 * th) & (ww < 0.3 * th) & (aa >= 0.006 * th * th)     # puntos decimales y comillas
+        keep[0] = False
+        mk = np.where(keep[lab], 255, 0).astype(np.uint8)
+        if best is None or keep.sum() > best[0]:
+            best = (int(keep.sum()), mk)
+        if op == cv2.MORPH_BLACKHAT and keep.sum() >= 20:
+            break                               # hay texto oscuro: el top-hat solo vería su halo
+    return None if best is None else best[1]
+
+
+def _line_regions(words, up, F, mk=None, f=0):
+    """Renglones de texto encontrados por forma (letras del tamaño de las de los rótulos, una al lado de otra),
+    vean o no algo en la primera pasada. -> (máscara de letras, [(x0, y0, x1, y1)] en px de `up`)."""
+    hs = [w['h'] for w in words if len(w['text']) >= 3 and w['conf'] >= 60 and re.search(r'[A-Za-z]', w['text'])]
+    th = float(np.median(hs)) * F if hs else 0.012 * max(up.shape)
+    th = float(np.clip(th, 10, 0.05 * max(up.shape)))
+    mk = _letter_mask(up, th) if mk is None else mk
+    if mk is None:
+        return None, []
+    line = cv2.dilate(mk, cv2.getStructuringElement(cv2.MORPH_RECT, (int(1.6 * th) | 1, 1)))
+    n, lab, sts, _ = cv2.connectedComponentsWithStats(line, 8)
+    out = []
+    H, W = up.shape
+    for i in range(1, n):
+        x, y, w, h, a = sts[i]
+        if 0.45 * th <= h <= 2.0 * th and w >= 2.5 * th and (mk[y:y + h, x:x + w] > 0).sum() >= 0.15 * w * h:
+            p, q = int(0.35 * th), int(0.6 * th)
+            out.append((max(0, x - q), max(0, y - p), min(W, x + w + q), min(H, y + h + p), f))
+    out.sort(key=lambda b: (b[1], b[0]))
+    return mk, out[:120]
+
+
+def _otsu_line(g):
+    """Renglón en gris -> negro sobre blanco con Otsu sobre el black-hat del propio renglón (no pierde las letras
+    que tocan un muro o un mueble, como la máscara de letras)."""
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(max(7, 0.9 * g.shape[0])) | 1,) * 2)
+    bh = cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, k)
+    _, b = cv2.threshold(bh, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    return 255 - b
+
+
+def _stack(frames, regions, letter=None):
+    """Renglones binarizados (máscara de letras y Otsu del renglón), agrandados para que la letra mida ~`letter` px,
+    uno debajo de otro con aire, en una sola imagen (un solo pedido de OCR). frames[f] = (máscara, gris);
+    región = (x0, y0, x1, y1, f). -> (imagen, [(y0 en la pila, alto, región, factor)])."""
+    letter = LETTER_PX if letter is None else letter
+    parts = []
+    for a in regions:
+        mk, up = frames[a[4]]
+        th = (a[3] - a[1]) / 1.7
+        k = float(np.clip(letter / max(1.0, th), 1.0, 3.0))
+        g = up[a[1]:a[3], a[0]:a[2]]
+        if k > 1.05:                          # letra chica: se agranda el gris (no la máscara) y se binariza de nuevo
+            g = cv2.resize(g, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC)
+            m1 = _letter_mask(g, th * k)
+            m1 = 255 - (m1 if m1 is not None else np.zeros_like(g))
+        else:
+            m1 = 255 - mk[a[1]:a[3], a[0]:a[2]]
+        for b in (m1, _otsu_line(g)):
+            parts.append((b, a, k))
+    if not parts:
+        return None, []
+    pad = 24
+    rows = []
+    Wm = max(b.shape[1] for b, _, _ in parts) + 2 * pad
+    Hm = sum(b.shape[0] + 2 * pad for b, _, _ in parts)
+    st = np.full((Hm, Wm), 255, np.uint8)
+    y = 0
+    for b, a, k in parts:
+        st[y + pad:y + pad + b.shape[0], pad:pad + b.shape[1]] = b
+        rows.append((y + pad, b.shape[0], a, k))
+        y += b.shape[0] + 2 * pad
+    return st, rows
+
+
+def _unstack(rs, rows, F, pad=24):
+    """Palabras de la pila -> (palabras por marco {f: [...]}, renglones [(texto, x, y, alto, región)]), en px de la
+    imagen del marco de la región (0 = derecha, 1 = girada). Cada renglón de la pila se lee como un solo texto,
+    en orden de x: la geometría de cada palabra en una pila mixta es poco fiable, el orden no."""
+    words, byrow = {0: [], 1: []}, {}
+    for t, c, x, y, w, h in rs:
+        cy = y + h / 2
+        for i, (y0, hh, a, k) in enumerate(rows):
+            if y0 - pad <= cy < y0 + hh + pad:
+                X = a[0] + (x - pad) / k; Y = a[1] + (y - y0) / k
+                words[a[4]].append(dict(text=t, conf=c, x=X / F, y=Y / F, w=w / k / F, h=min(h, hh) / k / F))
+                byrow.setdefault(i, []).append((x, t, X, w / k)); break
+    lines = []
+    for i in sorted(byrow):
+        y0, hh, a, k = rows[i]
+        ws = sorted(byrow[i])
+        lines.append((' '.join(t for _, t, _, _ in ws), (min(q[2] for q in ws) + max(q[2] + q[3] for q in ws)) / 2 / F,
+                      (a[1] + a[3]) / 2 / F, (a[3] - a[1]) / 1.6 / F, tuple(v / F for v in a[:4]) + (a[4],)))
+    return words, lines
+
+
+def _ft_token(q):
+    """Arregla una cota en pies-pulgadas mal leída: «12°0"» -> 12'0"; «130"» (se perdió el ') -> 13'0";
+    «1211"» -> 12'11". Pies ≤ 40 y pulgadas ≤ 11; si no hay una sola forma válida, se deja igual."""
+    q = re.sub(r"[°º’`´′]", "'", q).replace('”', '"').replace('″', '"').replace("''", '"')
+    m = re.fullmatch(r'(\d{3,4})"', q)
+    if m:
+        d = m.group(1)
+        opts = [(d[:i], d[i:]) for i in (len(d) - 2, len(d) - 1) if i >= 1]
+        opts = [(f, i) for f, i in opts if 1 <= int(f) <= 40 and int(i) <= 11 and not (len(i) == 2 and i[0] == '0')]
+        if len(opts) == 1:
+            return f"{opts[0][0]}'{opts[0][1]}\""
+    return q
+
+
+DIM_3 = re.compile(r"(?<![\d.,'])(\d)(\d{2})\s*[xX×*]\s*(\d)(\d{2})(?![\d'\"])")
+
+
+def _row_dims(lines):
+    """Medidas «a x b» en renglones releídos (metros o pies-pulgadas; dos números sueltos d.dd también)."""
+    out = []
+    for txt, x, y, h, reg in lines:
+        t = txt.replace('°', "'").replace('º', "'")
+        t = ' '.join(_ft_token(q) for q in re.sub(r'(?<=\S)([xX×])(?=\d)|(?<=["”])([xX×])', r' \1\2 ', t).split()
+                     if re.fullmatch(r"[\d'\"’”′″`´.,/\-xX×*m]+", q) and q != 'm')
+        found = None
+        m = DIM_FT.search(t)
+        if m:
+            found = (_ft(m.group(1), m.group(2)), _ft(m.group(3), m.group(4)), 'ft')
+        else:
+            m = DIM_M.search(t)
+            if m:
+                found = (float(m.group(1).replace(',', '.')), float(m.group(2).replace(',', '.')), 'm')
+            elif DIM_3.search(t):              # «548x616»: se perdieron los puntos (2 decimales, metros)
+                m = DIM_3.search(t)
+                found = (float(f'{m.group(1)}.{m.group(2)}'), float(f'{m.group(3)}.{m.group(4)}'), 'm')
+            else:
+                ns = NUM.findall(_norm(t)) if not re.search(r'[a-z]{3}', _norm(t)) else []
+                if len(ns) == 2:
+                    found = (float(ns[0].replace(',', '.')), float(ns[1].replace(',', '.')), 'm')
+        if found and 0.5 <= found[0] <= 15 and 0.5 <= found[1] <= 15:      # un espacio de vivienda no pasa de 15 m
+            out.append(dict(a=round(found[0], 3), b=round(found[1], 3), x=x, y=y, h=min(30, h), unit=found[2], reg=reg))
+    return out
+
+
+def read_texts_steps(image, target=2800):
+    """Textos de la planta: primera pasada (`read_words_steps`) y una segunda con todos los renglones de texto
+    encontrados por forma (letras del tamaño de los rótulos), derechos y girados 90° (rótulos y medidas
+    verticales en espacios angostos), binarizados, aislados y apilados en una sola imagen que se lee como bloque.
+    Esa relectura completa o corrige las medidas de la primera pasada (también pies-pulgadas mal leídas).
+    Devuelve (palabras de la primera pasada, rótulos, medidas) con coordenadas de `image`."""
+    words = yield from read_words_steps(image, target)
+    labs, dims = parse(words)
+    if not LINES:
+        return words, labs, dims
+    g = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    F = max(1.0, min(4.0, target / max(g.shape)))
+    up = cv2.resize(g, None, fx=F, fy=F, interpolation=cv2.INTER_CUBIC)
+    mk, regs = _line_regions(words, up, F)
+    if mk is None:
+        return words, labs, dims
+    frames = {0: (mk, up)}
+    if ROTATED:
+        upr, mkr = cv2.rotate(up, cv2.ROTATE_90_CLOCKWISE), cv2.rotate(mk, cv2.ROTATE_90_CLOCKWISE)
+        frames[1] = (mkr, upr)
+        regs = regs + _line_regions(words, upr, F, mkr, 1)[1]
+    st, rows = _stack(frames, regs)
+    if st is None:
+        return words, labs, dims
+    rs = (yield ('ocr', [st], 6))[0]           # la pila se lee como bloque (psm 6)
+    fw, rlines = _unstack(rs, rows, F)
+    Hr = g.shape[0]                            # girada a la derecha: (x, y) original = (y_r, H - x_r)
+
+    def back(q):
+        o = dict(q, x=q['y'], y=Hr - q['x'], vertical=True)
+        if 'x0' in q:
+            o['x0'], o['x1'] = o['x'] - q['h'], o['x'] + q['h']
+        return o
+    for d in _row_dims(rlines):
+        r = d.pop('reg')
+        if r[4] == 1:
+            d = back(d); r = (r[1], Hr - r[2], r[3], Hr - r[0])
+        # en el mismo renglón: la primera pasada se queda con su medida si la leyó con confianza alta (en los
+        # folletos de prueba la relectura a veces cambia un dígito bien leído: «3.34» -> «3.30»); si no, manda la
+        # relectura (el renglón aislado y binarizado se lee mejor que entre muebles y pisos)
+        hit = [i for i, o in enumerate(dims) if r[0] - o['h'] <= o['x'] <= r[2] + o['h'] and r[1] - 0.5 * o['h'] <= o['y'] <= r[3] + 0.5 * o['h']]
+        if hit and min(dims[i].get('conf', 0) for i in hit) >= KEEP_CONF:
+            continue
+        at = hit[0] if hit else len(dims)
+        dims = [o for i, o in enumerate(dims) if i not in hit]
+        if not any(abs(d['x'] - o['x']) < 2.5 * max(d['h'], o['h']) and abs(d['y'] - o['y']) < 0.8 * max(d['h'], o['h']) for o in dims):
+            dims.insert(min(at, len(dims)), d)
+    if fw[1]:                                  # rótulos verticales
+        for l in parse(fw[1])[0]:
+            l = back(l)
+            if not any(o['type'] == l['type'] and abs(l['x'] - o['x']) < 3 * l['h'] and abs(l['y'] - o['y']) < 4 * l['h'] for o in labs):
+                labs.append(l)
+    return words, labs, dims
 
 
 def _key(n):
@@ -164,7 +377,8 @@ def line_dims(words):
                     continue
                 x0 = min(w['x'] for w in ws); x1 = max(w['x'] + w['w'] for w in ws)
                 y0 = min(w['y'] for w in ws); y1 = max(w['y'] + w['h'] for w in ws)
-                out.append(dict(a=round(a, 3), b=round(b, 3), x=(x0 + x1) / 2, y=(y0 + y1) / 2, h=min(30, y1 - y0), unit=kind))
+                out.append(dict(a=round(a, 3), b=round(b, 3), x=(x0 + x1) / 2, y=(y0 + y1) / 2, h=min(30, y1 - y0), unit=kind,
+                                conf=min(w['conf'] for w in ws)))
     return out
 
 
@@ -235,7 +449,8 @@ def parse(words):
                     best = j
         if best is not None:
             b = nums[best]; used |= {i, best}
-            dims.append(dict(a=a['v'], b=b['v'], x=(a['x'] + b['x']) / 2, y=(a['y'] + b['y']) / 2, h=max(a['h'], b['h'])))
+            dims.append(dict(a=a['v'], b=b['v'], x=(a['x'] + b['x']) / 2, y=(a['y'] + b['y']) / 2, h=max(a['h'], b['h']),
+                             conf=min(a['conf'], b['conf'])))
     # medidas con «x» explícita por renglón (también pies-pulgadas); sin duplicar las ya emparejadas
     for d in line_dims(words):
         if not any(abs(d['x'] - o['x']) < 2.5 * max(d['h'], o['h']) and abs(d['y'] - o['y']) < 0.8 * max(d['h'], o['h'])

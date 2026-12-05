@@ -7,7 +7,7 @@ var CDN = {
   ort: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/'
 };
 var BASE = self.location.href.replace(/[^/]*$/, '');          // .../app/
-var VERSION = 'v8';
+var VERSION = 'v9';
 importScripts(CDN.pyodide + 'pyodide.js', CDN.ort + 'ort.wasm.min.js');
 
 ort.env.wasm.wasmPaths = CDN.ort;
@@ -90,12 +90,12 @@ async function infer(name, u8, n) {
   return out[s.outputNames[0]].data;
 }
 
-function ocr(pngs) {
+function ocr(pngs, psm) {
   var id = nextId++, list = [];
   for (var i = 0; i < pngs.length; i++) list.push(pngs[i].slice().buffer);
   return new Promise(function (res, rej) {
     waiting[id] = { res: res, rej: rej };
-    post({ type: 'ocr', id: id, pngs: list }, list);
+    post({ type: 'ocr', id: id, pngs: list, psm: psm || 11 }, list);
   });
 }
 

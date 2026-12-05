@@ -59,25 +59,49 @@
     return sched;
   }
 
-  function ocr(pngs) {
+  // v0.6: la pila de renglones se lee como bloque (psm 6) con un trabajador propio; el resto, como texto disperso (11)
+  var block = null;
+  function blockReady() {
+    if (block) return block;
+    block = load(TESS.js).then(function () {
+      return Tesseract.createWorker('eng', 1, { workerPath: TESS.worker, corePath: TESS.core, langPath: TESS.lang })
+        .then(function (w) { return w.setParameters({ tessedit_pageseg_mode: '6' }).then(function () { return w; }); });
+    });
+    block.catch(function () { block = null; });
+    return block;
+  }
+
+  function rows(r, minConf) {
+    return (r.data.words || []).filter(function (w) { return w.text.trim() && w.confidence >= minConf; }).map(function (w) {
+      return [w.text.trim(), w.confidence, w.bbox.x0, w.bbox.y0, w.bbox.x1 - w.bbox.x0, w.bbox.y1 - w.bbox.y0];
+    });
+  }
+
+  function ocr(pngs, psm) {
+    if (psm === 6) {
+      return blockReady().then(function (w) {
+        return Promise.all(pngs.map(function (b) {
+          return w.recognize(new Blob([b], { type: 'image/png' })).then(function (r) { return rows(r, 10); });
+        })).then(function (out) {
+          if (lean) { block = null; w.terminate(); }      // teléfonos: se libera la memoria enseguida
+          return out;
+        });
+      });
+    }
     return ocrReady().then(function (s) {
       return Promise.all(pngs.map(function (b) {
-        return s.addJob('recognize', new Blob([b], { type: 'image/png' })).then(function (r) {
-          return (r.data.words || []).filter(function (w) { return w.text.trim() && w.confidence >= 40; }).map(function (w) {
-            return [w.text.trim(), w.confidence, w.bbox.x0, w.bbox.y0, w.bbox.x1 - w.bbox.x0, w.bbox.y1 - w.bbox.y0];
-          });
-        });
+        return s.addJob('recognize', new Blob([b], { type: 'image/png' })).then(function (r) { return rows(r, 40); });
       }));
     });
   }
 
   function engine() {
     if (worker) return worker;
-    worker = new Worker(here + 'engine.js?v9');
+    worker = new Worker(here + 'engine.js?v10');
     worker.onmessage = function (e) {
       var m = e.data; heard = Date.now(); if (m.type === 'progress') where = m.stage + ' ' + Math.round(m.frac * 100) + '%';
       if (m.type === 'ocr') {
-        ocr(m.pngs).then(function (rows) { worker.postMessage({ type: 'ocr-result', id: m.id, rows: rows }); },
+        ocr(m.pngs, m.psm).then(function (rows) { worker.postMessage({ type: 'ocr-result', id: m.id, rows: rows }); },
           function (err) { worker.postMessage({ type: 'ocr-result', id: m.id, error: String(err) }); });
         return;
       }

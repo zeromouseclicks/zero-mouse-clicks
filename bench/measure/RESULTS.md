@@ -1,4 +1,40 @@
-# Measurement bench — results (zmc 0.4.0, 2026-11-18)
+# Measurement bench — results
+
+## zmc 0.6.0 (2026-12-04): second OCR reading and phone photos straightened
+
+Same 40 synthetic brochures (8 per variant, seeds 5000–5007), config `adj` in both rows. `0.5.1` = as published
+(walls fitted to printed dimensions, no rectification, one OCR pass); `0.6` = phone photos straightened
+(`zmc/rectify.py`) + second reading of every text line, upright and rotated (`texts.read_texts_steps`).
+Tesseract 5 on Linux; absolute numbers differ a little from the 0.4 table below (other Tesseract build).
+
+| variant | config | plans | scaled | OCR dims ok | rooms (merged) | span err printed rooms, cm (median / p90) | span err other rooms | leave-one-out | room area err % |
+|---|---|---|---|---|---|---|---|---|---|
+| base | 0.5.1 | 8 | 5 | 18/32 | 24 (0) | 0.5 / 3.9  (n=42) | 1.5 / 4.3  (n=6) | 1.7 / 7.2  (n=38) | 0.3 / 2.1  (n=24) |
+| base | **0.6** | 8 | 6 | 23/32 | 28 (0) | 0.4 / 1.3  (n=50) | 0.9 / 4.3  (n=6) | 1.9 / 6.5  (n=38) | 0.2 / 1.4  (n=28) |
+| photo | 0.5.1 | 8 | 3 | 16/32 | 15 (8) | 2.2 / 18.1  (n=12) | 14.4 / 18.2  (n=2) | 12.6 / 53.3  (n=10) | 1.7 / 13.5  (n=7) |
+| photo | **0.6** | 8 | 6 | 19/32 | 28 (0) | 1.1 / 6.7  (n=50) | 2.1 / 4.7  (n=6) | 2.2 / 5.0  (n=24) | 0.4 / 3.1  (n=28) |
+| small | 0.5.1 | 8 | 4 | 13/32 | 20 (0) | 0.8 / 3.5  (n=36) | 0.5 / 2.0  (n=4) | 2.4 / 5.4  (n=16) | 0.6 / 2.0  (n=20) |
+| small | **0.6** | 8 | 5 | 18/32 | 24 (0) | 0.8 / 4.0  (n=44) | 2.0 / 2.6  (n=4) | 1.7 / 5.2  (n=28) | 0.4 / 2.5  (n=24) |
+| stretch | 0.5.1 | 8 | 5 | 18/32 | 24 (0) | 0.6 / 2.9  (n=42) | 2.0 / 4.7  (n=6) | 1.3 / 4.7  (n=28) | 0.5 / 1.7  (n=24) |
+| stretch | **0.6** | 8 | 6 | 25/32 | 28 (0) | 0.7 / 7.3  (n=50) | 1.6 / 2.3  (n=6) | 1.2 / 5.9  (n=40) | 0.4 / 1.3  (n=28) |
+| vertical | 0.5.1 | 8 | 7 | 12/29 | 32 (4) | 0.7 / 240.9  (n=50) | 7.3 / 298.7  (n=6) | 1.5 / 6.6  (n=26) | 1.1 / 83.9  (n=28) |
+| vertical | **0.6** | 8 | 8 | 20/29 | 37 (4) | 0.6 / 209.0  (n=54) | 5.2 / 188.3  (n=12) | 1.8 / 5.4  (n=36) | 0.6 / 83.8  (n=33) |
+| ALL | 0.5.1 | 40 | 24 | 77/157 | 115 (12) | 0.6 / 4.9  (n=182) | 2.1 / 16.3  (n=24) | 1.7 / 9.1  (n=118) | 0.6 / 2.7  (n=103) |
+| ALL | **0.6** | 40 | 31 | 105/157 | 145 (4) | 0.6 / 5.3  (n=248) | 2.1 / 7.9  (n=34) | 1.7 / 5.7  (n=166) | 0.4 / 2.9  (n=141) |
+
+- **Plans that get a scale: 24 → 31 of 40.** Printed dimensions read: **77 → 105 of 157** (metres 77 → 94 of 117,
+  feet-and-inches **0 → 11 of 40**).
+- **Phone photos**: 3 → 6 of 8 with a scale, rooms merged with a neighbour 8 → 0, room area error 1.7 / 13.5 % →
+  **0.4 / 3.1 %**, clear spans 2.2 / 18.1 cm → 1.1 / 6.7 cm (rooms with printed dimensions).
+- Vertical text: 7 → 8 of 8 with a scale, 12 → 20 of 29 dimensions read. The p90 of 209 cm is still `vertical_5006`
+  (an area read wrong and no readable dimension, see below).
+- Real brochures (8 Amarilo plans without printed dimensions, Villa Bosque full and cropped, the website example):
+  same rooms and areas within 0.05 m²; Villa Bosque now also reads the primary bedroom (2.69 × 2.93). Nothing
+  was rectified on them (no tilted sheet found), as intended.
+- Still failing: thin light fonts at 900–1600 px (`*_5006`, feet-and-inches). Wrong readings stay rare: in an
+  OCR-only check over the 40 images, 5 readings matched no printed dimension within 5 % (5 before as well).
+
+## zmc 0.4.0 (2026-11-18)
 
 40 synthetic brochures (8 per variant, seeds 5000–5007) plus the Blender example brochure of the website.
 `v03` = zmc 0.3.0 as published. `adj` = 0.4.0: one thickness per wall line + walls fitted to the printed dimensions.

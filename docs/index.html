@@ -1087,7 +1087,7 @@
   var client = null;
   function engine() {
     if (!client) client = new Promise(function (res, rej) {
-      var s = document.createElement('script'); s.src = 'app/client.js?v10';
+      var s = document.createElement('script'); s.src = 'app/client.js?v11';
       s.onload = function () { res(window.ZMC); }; s.onerror = function () { client = null; rej(Object.assign(new Error('step client · app/client.js did not load'), { code: 'boot' })); };
       document.head.appendChild(s);
     });
@@ -1255,7 +1255,8 @@
     }
     $('sum').textContent = (s.sheets > 0 ? s.sheets + ' sheets' : 'Plan set') + ', A3, drawn in ' + mmss(secs) + '. Footprint ' + s.W.toFixed(2) + ' × ' + s.H.toFixed(2) +
       ' m, net interior ' + Number(s.net || s.area).toFixed(1) + ' m\u00b2' +
-      (s.area ? ' (' + (sc.area_kind === 'gross' ? 'built' : 'private') + ' area ' + Number(s.area).toFixed(1) + ' m\u00b2' + (s.area_read ? ', read from the plan' : '') + ').' : '.') + scl;
+      (s.area ? ' (' + (sc.area_kind === 'gross' ? 'built' : 'private') + ' area ' + Number(s.area).toFixed(1) + ' m\u00b2' + (s.area_read ? ', read from the plan' : '') + ').' : '.') + scl +
+      (s.photo ? ' Photo straightened (perspective and tilt) before reading.' : '');
     var ul = $('rooms'); ul.innerHTML = '';
     s.rooms.forEach(function (x) {
       var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b');

@@ -8,9 +8,10 @@ import os
 import cv2, numpy as np
 from .vectorize import vectorize, SP, DR, WN, MS, AP, MU
 from .vectorize5 import vectorize5
-from . import finish, drawing, refine, debug as dbg, texts, calib, adjust
+from . import finish, drawing, refine, debug as dbg, texts, calib, adjust, rectify
 
 ADJUST = True        # v0.4: las cotas impresas mandan también en el sitio (zmc/adjust.py)
+RECTIFY = True       # v0.6: fotos de celular: se endereza la hoja (perspectiva) y el giro antes de leer (zmc/rectify.py)
 
 MODELS = {'v4': ('unet_v4.onnx', 768), 'v2': ('unet_v2.onnx', 640), 'v3': ('unet_v3.onnx', 768)}
 
@@ -31,7 +32,8 @@ def local_backend(req):
     if req[0] == 'ocr':
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(len(req[1]) or 1) as ex:
-            return list(ex.map(texts._tess, req[1]))
+            psm = req[2] if len(req) > 2 else 11
+            return list(ex.map(lambda im: texts._tess(im, psm, 40 if psm == 11 else 10), req[1]))
     raise ValueError(req[0])
 
 def drive(gen, backend=local_backend):
@@ -105,6 +107,10 @@ def steps(im0, area, proj, unit, pdf, legacy=False, debug=None, side=None, progr
     side_max: lado máximo de la imagen que leen los modelos (teléfonos: 512, para no agotar la memoria)."""
     say = progress or (lambda *_, **__: None)
     info = {}
+    if RECTIFY and not legacy:
+        im0, _, rinfo = rectify.rectify(im0)
+        if rinfo:
+            info['rectified'] = rinfo
     cands = []                   # áreas declaradas: (rango, m², tipo)
     if area is not None:
         cands = [(0, float(area), area_kind)]
@@ -164,8 +170,7 @@ def steps(im0, area, proj, unit, pdf, legacy=False, debug=None, side=None, progr
         m, like = refine.wall_color_filter(im, m, info)
         say('seen', image=im, mask=m)
         say('texts')
-        words = yield from texts.read_words_steps(crop, 2800)
-        labs, dims = texts.parse(words)
+        words, labs, dims = yield from texts.read_texts_steps(crop, 2800)
         kk = im.shape[1] / crop.shape[1]
         for w in words:          # lo que el modelo «vio» debajo de un texto no es un objeto ni un vano
             if w['conf'] >= 60 and len(w['text']) >= 3 and w['h'] * kk < 0.08 * max(im.shape[:2]):

@@ -6,14 +6,18 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-from zmc import pipeline as PL, refine, texts, calib          # noqa: E402
+from zmc import pipeline as PL, refine, texts, calib, rectify  # noqa: E402
 from zmc.vectorize import SP, DR, WN, MS, AP, MU             # noqa: E402
 from zmc.vectorize5 import vectorize5                        # noqa: E402
 
 
 def prepare_steps(im0, area=None, side_max=None):
     """Igual que pipeline.steps hasta antes de vectorizar. Devuelve el estado para `finish`."""
-    info = {}
+    info = {'H': None}
+    if PL.RECTIFY:
+        im0, H, rinfo = rectify.rectify(im0)
+        if rinfo:
+            info['H'] = H.tolist(); info['rectified'] = rinfo
     cands = [(0, float(area), None)] if area is not None else []
     if area is None:
         w1 = yield from texts.read_words_steps(im0, 1600)
@@ -37,8 +41,7 @@ def prepare_steps(im0, area=None, side_max=None):
             im = PL._fit(crop, side)
     m = yield from PL.predict_steps(im, tta=True)
     m, like = refine.wall_color_filter(im, m, info)
-    words = yield from texts.read_words_steps(crop, 2800)
-    labs, dims = texts.parse(words)
+    words, labs, dims = yield from texts.read_texts_steps(crop, 2800)
     kk = im.shape[1] / crop.shape[1]
     for w in words:
         if w['conf'] >= 60 and len(w['text']) >= 3 and w['h'] * kk < 0.08 * max(im.shape[:2]):
@@ -63,6 +66,9 @@ def finish(st, dims=None):
 
 def to_model(st, mod, im, x, y):
     """Punto de la imagen original -> px del modelo final (recorte, escala, estiramiento y ajuste local)."""
+    if st['info'].get('H') is not None:
+        p = np.array(st['info']['H']) @ np.array([x, y, 1.0])
+        x, y = p[0] / p[2], p[1] / p[2]
     cx0, cy0 = st['info']['crop'][:2]
     ch, cw = st['crop_shape']
     h0, w0 = st['im'].shape[:2]
@@ -150,7 +156,11 @@ def dims_by_room(st, meta):
     for d in st['dims']:
         best, bi = None, None
         for g in meta['rooms']:
-            dd = np.hypot(g['cx_img'] - cx0 - d['x'], g['cy_img'] - cy0 - d['y'])
+            gx, gy = g['cx_img'], g['cy_img']
+            if st['info'].get('H') is not None:
+                p = np.array(st['info']['H']) @ np.array([gx, gy, 1.0])
+                gx, gy = p[0] / p[2], p[1] / p[2]
+            dd = np.hypot(gx - cx0 - d['x'], gy - cy0 - d['y'])
             if best is None or dd < best:
                 best, bi = dd, g['i']
         out.setdefault(bi, []).append(d)
