@@ -487,7 +487,7 @@
         <span class="mono alt2">Something looks off, or need a CAD file, sections or a quote? <a href="#contact" data-topic="more" id="doneLink">Write to us</a></span>
         <div class="qk" id="qk">
           <p class="qt">Got a contractor&rsquo;s quote? <b>Check its quantities.</b></p>
-          <p class="mono fine">Each item is matched to the floor, walls, ceilings, skirting, tiling, doors or windows of this plan.</p>
+          <p class="mono fine">Each item is matched to the floor, walls, ceilings, skirting, tiling, doors or windows of this plan. No quote yet? <a href="#" id="qtpl">Download a quote request with these quantities (Excel)</a>: the contractor only fills in the unit prices, and you check it here.</p>
           <label class="qdrop mono" id="qdrop"><input type="file" id="qfile" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.pdf,image/*" aria-label="Attach the contractor's quote">
             <span>Drop the quote here &middot; Excel, CSV, PDF, photo or screenshot</span></label>
           <details class="qpaste mono"><summary>or paste it</summary>
@@ -1162,7 +1162,7 @@
     if (c.total) t += 'Total ' + fmt(c.total, 0) + cur + (c.perM2 ? ' for ' + fmt(c.floor, 1) + ' m² of net interior, about ' + fmt(c.perM2, 0) + cur + ' per m². ' : '. ');
     if (valued && c.total) t += 'The unit prices it does give account for about ' + fmt(valued, 0) + cur + ' (' + fmt(100 * valued / c.total, 0) + ' % of the total). ';
     if (missing.length) t += missing.length === 1 ? 'One item refers to a space this plan does not have. ' : missing.length + ' items refer to spaces this plan does not have. ';
-    t += 'Ask the contractor to price each line by quantity (m², m, units) and check it here against the plan.';
+    t += 'Ask the contractor to price each line by quantity: download the quote request above, with the plan\u2019s quantities, and check it here when it comes back.';
     $('qsum').textContent = t;
     if (qCsvUrl) URL.revokeObjectURL(qCsvUrl);
     var txt = csv.map(function (r) { return r.map(function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
@@ -1197,6 +1197,21 @@
     qCsvUrl = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv' })); $('qcsv').href = qCsvUrl;
     $('qmsg').textContent = ''; $('qres').hidden = false;
   }
+  (function () {
+    var a = $('qtpl');
+    if (a) a.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (!lastQ || !window.ZMCQuote) return;
+      var lang = /^es/i.test(navigator.language) ? 'es' : /^fr/i.test(navigator.language) ? 'fr' : 'en';
+      $('qmsg').textContent = 'Preparing the Excel…';
+      window.ZMCQuote.template(lastQ, lang).then(function (blob) {
+        var u = URL.createObjectURL(blob), x = document.createElement('a');
+        x.href = u; x.download = (lang === 'es' ? 'solicitud-de-cotizacion' : lang === 'fr' ? 'demande-de-soumission' : 'quote-request') + '.xlsx';
+        document.body.appendChild(x); x.click(); x.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+        $('qmsg').textContent = '';
+      }, function () { $('qmsg').textContent = 'Could not prepare the Excel. Try again.'; });
+    });
+  })();
   (function () {
     var f = $('qfile'), d = $('qdrop');
     if (!f) return;
@@ -1595,6 +1610,6 @@
 })();
 </script>
 <script src="/howto.js" defer></script>
-<script src="app/quote.js?v2" defer></script>
+<script src="app/quote.js?v3" defer></script>
 </body>
 </html>

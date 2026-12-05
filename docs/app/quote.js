@@ -256,7 +256,7 @@
     // [categoría, prueba]; el orden importa
     ['demolition', W('demol|desmont|retiro de|retirar|regata|demolition|tear ?out|remove|removal|demolir|depose')],
     ['skirting', W('guardaescoba|guarda escoba|zocalo|baseboard|skirting|plinthe|base de muro')],
-    ['wall_tile', W('enchap|revestimiento (de )?(muro|pared)|ceramica (de |en )?(muro|pared)|azulejo|salpicadero|backsplash|wall tile|faience|carrelage mural|tile (wall|surround)|shower (wall|tile)')],
+    ['wall_tile', W('enchap|revestimiento (de )?(muro|pared)|ceramica (de |en )?(muro|pared)|azulejo|salpicadero|backsplash|wall til(e|ing)|faience|carrelage mural|tile (wall|surround)|shower (wall|tile)')],
     ['ceiling', W('cielo ?raso|cielorraso|cielos?|techo|plafon|ceiling|plafond|soffit')],
     ['floor', W('piso|pisos|porcelanato|laminado|madera laminada|tableta|alistado|afinado de piso|nivelacion de piso|contrapiso|mortero de nivel|floor|flooring|hardwood|carpet|alfombra|lvp|laminate|sol |plancher|parquet|baldosa|ceramica|antideslizante|vinil(o|ico) (de |para )?piso|spc')],
     ['walls', W('revoque|estuco|pintura|vinilo|resane|muro|muros|pared|paredes|drywall|panel yeso|pañete|panete|repello|paint|painting|wall|walls|peinture|mur |murs|enduit|plaster|skim')],
@@ -264,10 +264,10 @@
     ['window', W('ventana|ventanas|ventaneria|window|windows|fenetre|fenêtre|glazing')]
   ];
   var ROOMS = [
-    ['bath', W('bano|banos|bath|bathroom|toilet|wc|aseo|salle de bain|ducha|shower')],
+    ['bath', W('bano|banos|bath|bathroom|toilet|wc|aseo|salles? de bains?|ducha|shower|douche')],
     ['kitchen', W('cocina|kitchen|cuisine|meson|countertop|backsplash|salpicadero')],
     ['bed', W('alcoba|habitacion|habitaciones|dormitorio|cuarto|bedroom|chambre')],
-    ['living', W('sala|comedor|living|dining|salon|estar')],
+    ['living', W('sala|comedor|living|dining|salon|estar|sejour|salle a manger')],
     ['laundry', W('ropas|lavadero|laundry|buanderie|zona de labores')],
     ['study', W('estudio|study|office|bureau')],
     ['patio', W('patio|balcon|terraza|balcony|terrace|deck')]
@@ -332,6 +332,8 @@
   }
 
   function compare(items, q) {
+    var tiledBath = items.some(function (it) { var c = classify(it.desc); return c.cat === 'wall_tile' && c.scope.indexOf('bath') >= 0; });
+    var bathWalls = (q.rooms || []).filter(function (r) { return r.type === 'bath'; }).reduce(function (a, r) { return a + (r.walls || 0); }, 0);
     var out = [], sum = { checked: 0, over: 0, under: 0, ok: 0, notChecked: 0, overMoney: 0, quoteTotal: 0, currency: null };
     items.forEach(function (it) {
       if (it.summary) return;
@@ -345,6 +347,7 @@
       if ((c.cat === 'door' || c.cat === 'window') && it.unit && it.unit !== 'u' && it.unit !== 'm2') { row.status = 'unit'; sum.notChecked++; return; }
       var qq = toPlanUnit(it.qty, it.unit, p.dim);
       if (qq === null || it.qty === null) { row.status = 'unit'; sum.notChecked++; return; }
+      if (c.cat === 'walls' && !c.scope.length && tiledBath && bathWalls) { p = { v: p.v - bathWalls, dim: p.dim, note: 'without the bathroom walls, tiled in this quote' }; }
       row.plan = p.v; row.dim = p.dim; row.note = p.note || ''; row.qtyPlanUnit = qq;
       row.diff = p.v ? (qq - p.v) / p.v : null;
       var allow = ALLOW[c.cat] || 0.08, tolLow = (c.cat === 'door' || c.cat === 'window') ? 0 : 0.08;
@@ -417,6 +420,57 @@
     return { lump: true, rows: rows, total: ls.total, currency: ls.currency, perM2: ls.total && floor ? ls.total / floor : null, floor: floor };
   }
 
+  // ---------- plantilla de cotización con las cantidades del plano (Excel) ----------
+  // El contratista solo pone los valores unitarios; devuelta, se revisa ítem por ítem sin adivinar nada.
+  var T = {
+    en: { sheet: 'Quote', title: 'Quote request — finishes', h: ['Item', 'Description', 'Unit', 'Quantity', 'Unit price', 'Total'],
+      floor: 'Floor finish — ', bed: 'bedrooms', bath: 'bathrooms', social: 'living, dining, kitchen, halls', laundry: 'laundry', patio: 'patio, balcony, terrace',
+      skirting: 'Skirting', walls: 'Wall paint (rest of the apartment)', tile: 'Bathroom wall tiling, floor to ceiling', ceiling: 'Ceiling paint',
+      doors: 'Doors (leaf and frame)', windows: 'Windows', total: 'Total',
+      note: 'Quantities measured on a marketing floor plan by Zero Mouse Clicks (clear height 2.45 m, doors 2.10 m, windows 1.20 m). Verify on site. Fill in the unit prices; add lines for anything else.' },
+    es: { sheet: 'Cotización', title: 'Solicitud de cotización — acabados', h: ['Ítem', 'Descripción', 'Unidad', 'Cantidad', 'Valor unitario', 'Valor total'],
+      floor: 'Piso — ', bed: 'alcobas', bath: 'baños', social: 'sala, comedor, cocina, pasillos', laundry: 'zona de ropas', patio: 'patio, balcón, terraza',
+      skirting: 'Guardaescoba', walls: 'Pintura de muros (resto del apartamento)', tile: 'Enchape de muros de baños, piso a techo', ceiling: 'Pintura de cielos',
+      doors: 'Puertas (hoja y marco)', windows: 'Ventanas', total: 'Total',
+      note: 'Cantidades medidas por Zero Mouse Clicks sobre un plano comercial (altura libre 2,45 m, puertas 2,10 m, ventanas 1,20 m). Verificar en obra. Llene los valores unitarios; agregue renglones para lo demás.' },
+    fr: { sheet: 'Soumission', title: 'Demande de soumission — finitions', h: ['Article', 'Description', 'Unité', 'Quantité', 'Prix unitaire', 'Total'],
+      floor: 'Revêtement de sol — ', bed: 'chambres', bath: 'salles de bain', social: 'séjour, salle à manger, cuisine, couloirs', laundry: 'buanderie', patio: 'patio, balcon, terrasse',
+      skirting: 'Plinthes', walls: 'Peinture des murs (reste de l’appartement)', tile: 'Carrelage mural des salles de bain, sol au plafond', ceiling: 'Peinture des plafonds',
+      doors: 'Portes (vantail et cadre)', windows: 'Fenêtres', total: 'Total',
+      note: 'Quantités mesurées par Zero Mouse Clicks sur un plan commercial (hauteur libre 2,45 m, portes 2,10 m, fenêtres 1,20 m). À vérifier sur place. Remplissez les prix unitaires ; ajoutez des lignes au besoin.' }
+  };
+  function templateLines(q, lang) {
+    var t = T[lang] || T.en, rooms = q.rooms || [], r2 = function (v) { return Math.round(v * 100) / 100; };
+    var grp = { bed: 0, bath: 0, social: 0, laundry: 0, patio: 0 }, bathWalls = 0;
+    rooms.forEach(function (r) {
+      var g = r.exterior || r.type === 'patio' ? 'patio' : r.type === 'bed' ? 'bed' : r.type === 'bath' ? 'bath' : r.type === 'laundry' ? 'laundry' : 'social';
+      grp[g] += r.floor; if (r.type === 'bath') bathWalls += r.walls;
+    });
+    var L = [];
+    ['social', 'bed', 'bath', 'laundry', 'patio'].forEach(function (g) { if (grp[g] > 0.05) L.push([t.floor + t[g], 'm2', r2(grp[g])]); });
+    L.push([t.skirting, 'ml', r2(q.skirting)]);
+    L.push([t.walls, 'm2', r2(q.walls - bathWalls)]);
+    if (bathWalls > 0) L.push([t.tile, 'm2', r2(bathWalls)]);
+    L.push([t.ceiling, 'm2', r2(q.ceiling)]);
+    if (q.doors) L.push([t.doors, 'und', q.doors]);
+    if (q.window_area) L.push([t.windows, 'm2', r2(q.window_area)]);
+    return { t: t, lines: L };
+  }
+  function template(q, lang) {
+    var o = templateLines(q, lang), t = o.t;
+    return load(CDN.xlsx).then(function () {
+      var X = root.XLSX, aoa = [[t.title], [t.note], [], t.h];
+      o.lines.forEach(function (l, i) { aoa.push([String(i + 1), l[0], l[1], l[2], null, null]); });
+      var ws = X.utils.aoa_to_sheet(aoa), first = 5, last = 4 + o.lines.length;
+      for (var r = first; r <= last; r++) ws['F' + r] = { t: 'n', f: 'IF(E' + r + '="","",D' + r + '*E' + r + ')' };
+      ws['E' + (last + 2)] = { t: 's', v: t.total }; ws['F' + (last + 2)] = { t: 'n', f: 'SUM(F' + first + ':F' + last + ')' };
+      ws['!ref'] = 'A1:F' + (last + 2);
+      ws['!cols'] = [{ wch: 6 }, { wch: 52 }, { wch: 8 }, { wch: 10 }, { wch: 14 }, { wch: 16 }];
+      var wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, t.sheet);
+      return new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    });
+  }
+
   // ¿cotización por ítems (cantidades) o global (un total y lo que incluye)?
   function analyze(rows, q) {
     var items = parseRows(rows).filter(function (it) { return !it.summary; });
@@ -427,5 +481,5 @@
     return items.length ? compare(items, q) : null;
   }
 
-  root.ZMCQuote = { analyze: analyze, lumpSum: lumpSum, compareLumpSum: compareLumpSum, readFile: readFile, readText: readText, parseRows: parseRows, compare: compare, classify: classify, num: num, norm: norm, unitOf: unitOf, rowsFromText: rowsFromText, rowsFromCSV: rowsFromCSV, LABEL: LABEL };
+  root.ZMCQuote = { template: template, templateLines: templateLines, analyze: analyze, lumpSum: lumpSum, compareLumpSum: compareLumpSum, readFile: readFile, readText: readText, parseRows: parseRows, compare: compare, classify: classify, num: num, norm: norm, unitOf: unitOf, rowsFromText: rowsFromText, rowsFromCSV: rowsFromCSV, LABEL: LABEL };
 })(typeof window !== 'undefined' ? window : globalThis);
