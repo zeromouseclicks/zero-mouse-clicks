@@ -258,10 +258,10 @@
     ['skirting', W('guardaescoba|guarda escoba|zocalo|baseboard|skirting|plinthe|base de muro')],
     ['wall_tile', W('enchap|revestimiento (de )?(muro|pared)|ceramica (de |en )?(muro|pared)|azulejo|salpicadero|backsplash|wall tile|faience|carrelage mural|tile (wall|surround)|shower (wall|tile)')],
     ['ceiling', W('cielo ?raso|cielorraso|cielos?|techo|plafon|ceiling|plafond|soffit')],
-    ['floor', W('piso|pisos|porcelanato|laminado|madera laminada|tableta|alistado|afinado de piso|nivelacion de piso|contrapiso|mortero de nivel|floor|flooring|hardwood|carpet|alfombra|lvp|laminate|sol |plancher|parquet|baldosa|vinil(o|ico) (de |para )?piso|spc')],
-    ['walls', W('estuco|pintura|vinilo|resane|muro|muros|pared|paredes|drywall|panel yeso|pañete|panete|repello|paint|painting|wall|walls|peinture|mur |murs|enduit|plaster|skim')],
+    ['floor', W('piso|pisos|porcelanato|laminado|madera laminada|tableta|alistado|afinado de piso|nivelacion de piso|contrapiso|mortero de nivel|floor|flooring|hardwood|carpet|alfombra|lvp|laminate|sol |plancher|parquet|baldosa|ceramica|antideslizante|vinil(o|ico) (de |para )?piso|spc')],
+    ['walls', W('revoque|estuco|pintura|vinilo|resane|muro|muros|pared|paredes|drywall|panel yeso|pañete|panete|repello|paint|painting|wall|walls|peinture|mur |murs|enduit|plaster|skim')],
     ['door', W('puerta|puertas|door|doors|porte|portes|marco de puerta')],
-    ['window', W('ventana|ventanas|ventaneria|vidrio|window|windows|fenetre|fenêtre|glazing')]
+    ['window', W('ventana|ventanas|ventaneria|window|windows|fenetre|fenêtre|glazing')]
   ];
   var ROOMS = [
     ['bath', W('bano|banos|bath|bathroom|toilet|wc|aseo|salle de bain|ducha|shower')],
@@ -299,7 +299,7 @@
   var ALLOW = { floor: 0.10, demo_floor: 0.05, wall_tile: 0.12, demo_wall_tile: 0.05, skirting: 0.10, demo_skirting: 0.05, walls: 0.08, walls_ceiling: 0.08, ceiling: 0.08, demo_ceiling: 0.05, door: 0, window: 0 };
 
   function planQty(cat, scope, unit, q) {
-    var rooms = (q.rooms || []).filter(function (r) { return !r.exterior; });
+    var rooms = (q.rooms || []).filter(function (r) { return !r.exterior || scope.indexOf('patio') >= 0; });
     if (scope.length && cat !== 'door' && cat !== 'window') {
       var sel = rooms.filter(function (r) { return scope.indexOf(r.type) >= 0 || (r.type === 'living' && scope.indexOf('kitchen') >= 0 && /KITCHEN/.test(r.name)); });
       if (!sel.length) return { none: 'scope' };
@@ -362,5 +362,70 @@
     return { rows: out, sum: sum, allow: ALLOW, label: LABEL };
   }
 
-  root.ZMCQuote = { readFile: readFile, readText: readText, parseRows: parseRows, compare: compare, classify: classify, num: num, norm: norm, unitOf: unitOf, rowsFromText: rowsFromText, rowsFromCSV: rowsFromCSV, LABEL: LABEL };
+  // ---------- cotización global (sin cantidades): lo que incluye -> lo que mide el plano ----------
+  // Muchas cotizaciones de acabados son un valor total con una lista de lo que incluyen. No hay cantidades que
+  // revisar, pero sí se puede mostrar lo que el plano mide para cada cosa incluida, valorar los precios unitarios
+  // que se mencionen («≈ $70.000/m²») y decir qué pedir cuantificado.
+  function lumpSum(rows) {
+    var lines = [], cur = null;
+    rows.forEach(function (r) {
+      var t = r.map(function (c) { return String(c); }).join(' ').replace(/\s+/g, ' ').trim();
+      if (!t) return;
+      var bullet = /^[•·\-–*▪●◦]\s*/.test(t) || /^\d+[.)]\s+[A-Za-zÁÉÍÓÚáéíóúñÑ]/.test(t);
+      if (bullet) { cur = { t: t.replace(/^([•·\-–*▪●◦]|\d+[.)])\s*/, ''), bullet: true }; lines.push(cur); }
+      else if (cur && cur.bullet && /^[a-záéíóúñ(]/.test(t)) cur.t += ' ' + t;      // renglón partido
+      else { cur = { t: t, bullet: false }; lines.push(cur); }
+    });
+    var total = null, items = [], currency = null;
+    lines.forEach(function (L) {
+      var n = norm(L.t);
+      var mt = n.match(/(costo|valor|precio|monto|total|amount)[^\d$]{0,25}\$?\s*([\d][\d.,]{3,})/);
+      if (total === null && mt && /total|costo|valor/.test(n) && !/%/.test(n.slice(0, mt.index + mt[0].length))) total = num(mt[2]);
+      var cu = L.t.match(/\b(COP|USD|CAD|EUR|MXN)\b/); if (cu && !currency) currency = cu[1];
+      if (/^(forma de pago|nota|tiempo|plazo|validez|payment|terms|incluye:?$|includes:?$)/.test(n)) return;
+      var c = classify(L.t);
+      if (!L.bullet && !c.cat) return;
+      var up = L.t.match(/\$\s?([\d][\d.,]*)\s*(?:cop|usd)?\s*\/\s*(m2|m²|ml|m|und|un|u|sf|ft2|lf)(?![a-z0-9])/i);
+      items.push({ desc: L.t.replace(/\s*\.$/, ''), cat: c.cat, scope: c.scope, price: up ? num(up[1]) : null, unit: up ? unitOf(up[2]) : null });
+    });
+    return { total: total, currency: currency, items: items };
+  }
+
+  function compareLumpSum(ls, q) {
+    var tiledBath = ls.items.some(function (it) { return it.cat === 'wall_tile' && it.scope.indexOf('bath') >= 0; });
+    var rows = ls.items.map(function (it) {
+      var row = { desc: it.desc, cat: it.cat, scope: it.scope, price: it.price, unit: it.unit };
+      if (!it.cat) { row.status = 'scope_other'; return row; }
+      var p = planQty(it.cat, it.scope, it.unit || (it.cat === 'door' || it.cat === 'window' ? 'u' : null), q);
+      if (!p || p.none) { row.status = p && p.none === 'scope' ? 'noroom' : 'scope_other'; return row; }
+      row.plan = p.v; row.dim = p.dim; row.note = p.note || '';
+      // pintura de muros cuando los baños van enchapados: los muros del baño no se pintan
+      if (it.cat === 'walls' && tiledBath && !it.scope.length) {
+        var bw = (q.rooms || []).filter(function (r) { return r.type === 'bath'; }).reduce(function (a, r) { return a + r.walls; }, 0);
+        if (bw) { row.plan = p.v - bw; row.note = 'without the bathroom walls, which are tiled'; }
+      }
+      if (it.cat === 'wall_tile') row.note = (row.note || '').replace(': the most it can be', '');
+      if (it.cat === 'window' && p.dim === 'u') row.note = 'count from a marketing plan: check it';
+      if (it.price) {
+        var qq = toPlanUnit(1, it.unit, p.dim);
+        row.value = qq ? row.plan / qq * it.price : null;
+      }
+      row.status = 'scope';
+      return row;
+    });
+    var floor = q.floor || 0;
+    return { lump: true, rows: rows, total: ls.total, currency: ls.currency, perM2: ls.total && floor ? ls.total / floor : null, floor: floor };
+  }
+
+  // ¿cotización por ítems (cantidades) o global (un total y lo que incluye)?
+  function analyze(rows, q) {
+    var items = parseRows(rows).filter(function (it) { return !it.summary; });
+    var good = items.filter(function (it) { return it.unit && it.unit !== 'other' && it.qty !== null; });
+    if (items.length && (findHeader(rows) || good.length >= Math.max(2, 0.5 * items.length))) return compare(items, q);
+    var ls = lumpSum(rows);
+    if (ls.items.length >= 2) return compareLumpSum(ls, q);
+    return items.length ? compare(items, q) : null;
+  }
+
+  root.ZMCQuote = { analyze: analyze, lumpSum: lumpSum, compareLumpSum: compareLumpSum, readFile: readFile, readText: readText, parseRows: parseRows, compare: compare, classify: classify, num: num, norm: norm, unitOf: unitOf, rowsFromText: rowsFromText, rowsFromCSV: rowsFromCSV, LABEL: LABEL };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1119,7 +1119,7 @@
   /* ---------- check a contractor's quote against this plan (app/quote.js; all in the browser) ---------- */
   var lastQ = null, qCsvUrl = null;
   var Q_LBL = { floor: 'floor', demo_floor: 'floor', skirting: 'skirting', demo_skirting: 'skirting', walls: 'walls, net of openings',
-    walls_ceiling: 'walls + ceilings', ceiling: 'ceilings', demo_ceiling: 'ceilings', wall_tile: 'walls', demo_wall_tile: 'walls', door: 'doors', window: 'windows' };
+    walls_ceiling: 'walls + ceilings', ceiling: 'ceilings', demo_ceiling: 'ceilings', wall_tile: 'wall tiling', demo_wall_tile: 'tile removal', door: 'doors', window: 'windows' };
   var Q_WHY = { other: 'not a plan quantity', global: 'lump sum: nothing to measure', noroom: 'no such room on this plan', unit: 'unit not comparable', info: '' };
   function resetQuote() {
     $('qres').hidden = true; $('qmsg').textContent = ''; $('qtext').value = ''; $('qfile').value = '';
@@ -1134,16 +1134,44 @@
     $('qmsg').textContent = typeof src === 'string' ? 'Reading the quote…' : (/^image\//.test(src.type) ? 'Reading the photo of the quote (about 20 s the first time)…' : 'Reading the quote…');
     $('qres').hidden = true;
     (typeof src === 'string' ? Z.readText(src) : Z.readFile(src)).then(function (rows) {
-      var items = Z.parseRows(rows);
-      if (!items.length) { $('qmsg').textContent = 'No items with quantities found. Paste the lines with description, unit and quantity, or try the Excel / CSV version.'; return; }
-      quoteRender(Z.compare(items, lastQ));
+      var c = Z.analyze(rows, lastQ);               // por ítems, o global (un total y una lista de lo que incluye)
+      if (c && c.lump) return quoteLump(c);
+      if (c && c.rows.length) return quoteRender(c);
+      $('qmsg').textContent = 'No items found. Paste the lines with description, unit and quantity, or try the Excel / CSV version.';
     }).catch(function (e) {
       $('qmsg').textContent = String(e && e.message || e) === 'pdf_no_text' ? 'That PDF is a scanned image: take a screenshot of it and drop the image, or paste the lines.' : 'Could not read that file. Paste the lines instead.';
     });
   }
+  function quoteLump(c) {
+    var tb = $('qtab').querySelector('tbody'), cur = c.currency ? ' ' + c.currency : '', csv = [['included in the quote', 'compared with', 'plan measures', 'plan unit', 'unit price in the quote', 'value at that price']];
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+    tb.innerHTML = ''; $('qtab').querySelector('thead tr').innerHTML = '<th>Included in the quote</th><th>Plan measures</th><th>Value</th>';
+    var valued = 0, missing = [];
+    c.rows.forEach(function (r) {
+      var tr = document.createElement('tr'), has = r.plan != null;
+      tr.className = has ? 'ok' : r.status === 'noroom' ? 'over' : 'skip';
+      var what = has ? (Q_LBL[r.cat] || r.cat) + (r.note ? ' · ' + r.note : '') : r.status === 'noroom' ? 'this plan has no ' + (r.scope.indexOf('patio') >= 0 ? 'patio, balcony or terrace' : r.scope.join(', ')) + ': ask what it refers to' : 'fixture or furniture: not measured on the plan';
+      if (r.status === 'noroom') missing.push(r.desc);
+      if (r.value) valued += r.value;
+      tr.innerHTML = '<td>' + esc(r.desc) + '<small>' + esc(what) + '</small></td><td>' + (has ? fmt(r.plan, r.dim === 'u' ? 0 : 1) + ' ' + uTxt(r.dim) : '—') + '</td><td>' +
+        (r.value ? fmt(r.value, 0) + '<small>at ' + fmt(r.price, 0) + ' / ' + uTxt(r.unit) + '</small>' : '—') + '</td>';
+      tb.appendChild(tr);
+      csv.push([r.desc, has ? (Q_LBL[r.cat] || r.cat) + (r.note ? ' (' + r.note + ')' : '') : (r.status === 'noroom' ? 'not on this plan' : 'not measured'), has ? r.plan : '', has ? r.dim : '', r.price || '', r.value ? Math.round(r.value) : '']);
+    });
+    var t = 'Lump-sum quote: no quantities to check, only a list of what it includes. ';
+    if (c.total) t += 'Total ' + fmt(c.total, 0) + cur + (c.perM2 ? ' for ' + fmt(c.floor, 1) + ' m² of net interior, about ' + fmt(c.perM2, 0) + cur + ' per m². ' : '. ');
+    if (valued && c.total) t += 'The unit prices it does give account for about ' + fmt(valued, 0) + cur + ' (' + fmt(100 * valued / c.total, 0) + ' % of the total). ';
+    if (missing.length) t += missing.length === 1 ? 'One item refers to a space this plan does not have. ' : missing.length + ' items refer to spaces this plan does not have. ';
+    t += 'Ask the contractor to price each line by quantity (m², m, units) and check it here against the plan.';
+    $('qsum').textContent = t;
+    if (qCsvUrl) URL.revokeObjectURL(qCsvUrl);
+    var txt = csv.map(function (r) { return r.map(function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
+    qCsvUrl = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv' })); $('qcsv').href = qCsvUrl;
+    $('qmsg').textContent = ''; $('qres').hidden = false;
+  }
   function quoteRender(c) {
     var tb = $('qtab').querySelector('tbody'), s = c.sum, csv = [['item', 'unit', 'quote qty', 'unit price', 'total', 'compared with', 'plan qty (plan unit)', 'quote qty (plan unit)', 'difference %', 'status', 'possible overcharge']];
-    tb.innerHTML = '';
+    tb.innerHTML = ''; $('qtab').querySelector('thead tr').innerHTML = '<th>Item in the quote</th><th>Quote</th><th>Plan</th><th>Diff.</th>';
     c.rows.forEach(function (r) {
       var tr = document.createElement('tr'), checked = r.plan != null && r.status !== 'info';
       tr.className = checked ? r.status : 'skip';
@@ -1567,6 +1595,6 @@
 })();
 </script>
 <script src="/howto.js" defer></script>
-<script src="app/quote.js?v1" defer></script>
+<script src="app/quote.js?v2" defer></script>
 </body>
 </html>
