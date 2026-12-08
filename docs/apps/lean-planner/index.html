@@ -35,6 +35,7 @@
     <span class="zs-file"><span id="loaded-name">No schedule open</span><span class="dim" id="loaded-meta"></span></span>
     <span class="grow"></span>
     <span class="save mono" title="Everything stays in this browser"><i></i>Saved in this browser · nothing uploaded</span>
+    <button type="button" class="zs-help" id="helpBtn" title="Questions and guided tour"><span>?</span>Help</button>
     <a class="zs-back" href="/#apps">← Apps</a>
   </div>
 
@@ -105,6 +106,11 @@
 
   <main class="stage" id="stage">
     <p class="err" id="err" hidden></p>
+    <div class="banner" id="sampleBanner" hidden>
+      <b>You are looking at a sample schedule</b><span>An 8-storey tower to try every view. Your own schedule replaces it.</span>
+      <span class="grow"></span>
+      <button type="button" class="bb" data-open>Open my schedule</button><button type="button" class="bb ghost" data-tour>Take the tour</button>
+    </div>
 
     <section class="view on" data-view="gantt">
       <div class="vh"><h2>Gantt</h2><p>Your schedule as you made it. Every other view is built from it, with no setup.</p></div>
@@ -159,14 +165,26 @@
     </section>
 
     <section class="view" data-view="help">
-      <div class="vh"><h2>How New Project reads your Gantt</h2><p>Open any MS Project XML, Excel or CSV schedule. It is read in your browser: nothing is uploaded.</p></div>
-      <div class="help">
-        <div><b>Zones</b><p>Come from task names or their summary rows: “Floor 3”, “Level 2”, “Zone B”, “Tower 1”, “P3”…</p></div>
-        <div><b>Trades</b><p>The task name without the zone, or its summary row (“Masonry › Floor 3”). A trade that repeats in three or more zones joins the takt train.</p></div>
-        <div><b>Constraints</b><p>Found in the schedule: unfinished predecessors, the first run of each trade, long-lead materials, crews that must grow to keep the takt, and trades sharing a zone.</p></div>
-        <div><b>MS Project .mpp</b><p>A closed format: in your scheduling software use <i>Save As › XML</i>. From Excel, any sheet with name, start and finish (or duration) columns works.</p></div>
-        <div><b>Your data</b><p>Released constraints, ticks and PPC history are kept in this browser only, per schedule.</p></div>
-        <div><b>Open source</b><p>Code and sample schedules on <a href="https://github.com/zeromouseclicks/zero-mouse-clicks/tree/main/docs/apps/lean-planner">GitHub</a>.</p></div>
+      <div class="vh"><h2>Help</h2><p>How New Project works, in short answers.</p></div>
+      <div class="help-actions">
+        <button type="button" class="bb" data-tour>Take the guided tour</button>
+        <button type="button" class="bb ghost" data-open>Open my schedule</button>
+        <button type="button" class="bb ghost" id="reset">Reset this schedule's progress</button>
+      </div>
+      <div class="faq">
+        <details open><summary>What am I looking at when I open the app?</summary><p>A sample schedule: an 8-storey residential tower drawn as a conventional Gantt. It is there so you can try every view before using your own. Open your schedule and it replaces the sample.</p></details>
+        <details><summary>How do I open my own schedule?</summary><p>Click <b>Open</b> in the Home tab, or drop the file anywhere on the window. New Project reads <b>MS Project XML</b> (.xml), <b>Excel</b> (.xlsx) and <b>CSV</b>. An .mpp file is a closed format: in your scheduling software use <i>Save As › XML</i> first.</p></details>
+        <details><summary>What does my schedule need to look like?</summary><p>Each task needs a name and dates: start and finish, or start and duration. Predecessors and an outline (summary rows) make the result better. From Excel, headers such as Name, Start, Finish, Duration and Predecessors work.</p></details>
+        <details><summary>How does it find zones and trades?</summary><p>Zones come from task names or their summary rows: “Floor 3”, “Level 2”, “Zone B”, “Tower 1”, “P3”… The trade is the task name without the zone, or its summary (“Masonry › Floor 3”). A trade that repeats in three or more zones joins the takt train. If nothing repeats by zone, the takt and line of balance views say so.</p></details>
+        <details><summary>What are the views on the left?</summary><p><b>Gantt</b>: your schedule as you made it. <b>Master</b>: phases and milestones. <b>Pull</b>: each phase counted back from its end, as in a pull session. <b>Takt</b>: repetitive work at one beat, zone by zone. <b>Balance</b>: the line of balance, your Gantt against the takt plan. <b>Lookahead</b>: the next six weeks. <b>Constraints</b>: what must happen before work can start. <b>Weekly</b>: this week's commitments and PPC.</p></details>
+        <details><summary>How is the takt plan calculated?</summary><p>Each trade gets one zone per takt time and moves on, in the order your Gantt runs them. The takt starts with the median work per zone and you can change it in the <b>Lean</b> tab, together with a buffer zone, the work week and which trades join the train. Links to work outside the train, such as the structure above, hold the train's start. The crew table shows which trades fit the takt and how much each crew must grow.</p></details>
+        <details><summary>What do the red circles on the line of balance mean?</summary><p>Two trades working in the same zone at the same time in your Gantt. Lines that fan out mean crews waiting between zones. The dashed lines are the takt plan, where neither happens.</p></details>
+        <details><summary>Where do the constraints come from?</summary><p>From the schedule itself: predecessors that are not finished, the first run of each trade (method, mock-up, shop drawings), long-lead materials, crews that must grow to keep the takt, and trades sharing a zone. Tick a constraint in <b>Constraints</b> when it is solved; its task becomes ready.</p></details>
+        <details><summary>How do the weekly plan and PPC work?</summary><p>Pick the week with the arrows in the Home tab. Only ready tasks are committed. At the end of the week tick what was done and give a reason for each miss, then press <b>Close week</b>: PPC (percent plan complete) is saved and the next week opens. PPC measures how reliable the promises were, not how much was built.</p></details>
+        <details><summary>Is my schedule uploaded anywhere?</summary><p>No. The file is read in your browser and never leaves your computer. Released constraints, ticks and PPC history are kept in this browser only, for each schedule.</p></details>
+        <details><summary>How do I share or print the result?</summary><p><b>Excel</b> in the Home tab downloads a workbook with the master plan, takt plan, crews, lookahead, constraint log, weekly plan and PPC history. <b>PDF</b> prints every view.</p></details>
+        <details><summary>Why are my durations a bit different from my Gantt?</summary><p>New Project counts working days Monday to Friday. If your crews work Saturdays, switch the work week to Mon–Sat in the Lean tab.</p></details>
+        <details><summary>Does it cost anything?</summary><p>No. New Project is free and open source. The code and sample schedules are on <a href="https://github.com/zeromouseclicks/zero-mouse-clicks/tree/main/docs/apps/lean-planner">GitHub</a>.</p></details>
       </div>
     </section>
   </main>
@@ -177,6 +195,17 @@
   </aside>
 
   <div class="zs-status" id="statusbar"></div>
+
+  <div class="tour" id="tour" hidden>
+    <div class="spot" id="spot"></div>
+    <div class="tip" id="tip" role="dialog" aria-live="polite">
+      <span class="mono step" id="tstep"></span>
+      <b id="ttitle"></b>
+      <p id="ttext"></p>
+      <div class="tnav"><button type="button" class="skip" id="tskip">Skip tour</button><span class="grow"></span>
+        <button type="button" class="bb ghost" id="tback">Back</button><button type="button" class="bb" id="tnext">Next</button></div>
+    </div>
+  </div>
 
   <div class="dropzone" id="drop" hidden>
     <input type="file" id="file" accept=".xml,.csv,.txt,.tsv,.xlsx,.xlsm,.mpp,.xls" hidden>

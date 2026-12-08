@@ -140,6 +140,7 @@ function render() {
   compute();
   $('#loaded-meta').textContent = t('meta', A.leaves.length, fmtY(A.start), fmtY(A.finish), A.source === 'table' ? (FILE.split('.').pop() || '').toUpperCase() : A.source);
   renderKpis(); renderRibbon();
+  $('#sampleBanner').hidden = !IS_SAMPLE;
   RENDER[VIEW]();
 }
 
@@ -639,8 +640,78 @@ async function loadSample(kind) {
   } catch (e) { status('Could not load the sample: ' + e.message); }
 }
 
-bind();
+
+/* ---------------- guided tour (first visit, skippable) and help ---------------- */
+const TOUR = [
+  { sel: null, title: 'Welcome to New Project', text: 'It turns the Gantt you already have into the Lean Construction and Last Planner set. What you see now is a <b>sample schedule</b> of an 8-storey residential tower, so you can try everything first.' },
+  { sel: '#open', tab: 'home', title: 'Open your own schedule', text: 'Click <b>Open</b> or drop the file anywhere: MS Project XML, Excel or CSV. It is read in your browser; nothing is uploaded. Your schedule replaces the sample.' },
+  { sel: '#c-gantt', view: 'gantt', title: 'Your Gantt, as you made it', text: 'The task sheet and the timeline, with summaries, milestones and links. Every other view is built from it, with no setup.' },
+  { sel: '#side', title: 'The Lean views', text: '<b>Master</b>, phase <b>Pull</b> plan, <b>Takt</b> plan, line of <b>Balance</b>, six-week <b>Lookahead</b>, <b>Constraints</b> and the <b>Weekly</b> work plan. Click one to open it.' },
+  { sel: '#insights', title: 'Lean insights', text: 'The numbers that matter: days saved with a takt plan, trades sharing a zone, crews waiting, constraints to release. Click a card to see where it comes from.' },
+  { sel: '.rtabs', title: 'Tune the plan', text: 'The <b>Lean</b> tab sets the takt time, a buffer zone, the work week and which trades join the takt train. Every view updates at once.' },
+  { sel: '.wk', tab: 'home', title: 'Plan week by week', text: 'Last Planner runs weekly. Pick the week here, release constraints, tick what was done, then <b>Close week</b> to record PPC and plan the next one.' },
+  { sel: '#helpBtn', title: 'Questions?', text: 'Help explains how everything works, and you can take this tour again from there. Enjoy!' },
+];
+let TI = 0;
+const visible = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
+function tourShow(i) {
+  // skip steps whose target is hidden on this screen (e.g. insights on a phone)
+  while (i < TOUR.length && TOUR[i].sel && !visible(document.querySelector(TOUR[i].sel)) && !TOUR[i].view && !TOUR[i].tab) i++;
+  if (i >= TOUR.length) return tourEnd();
+  TI = i; const st = TOUR[i];
+  if (st.view && VIEW !== st.view) setView(st.view);
+  if (st.tab) setTab(st.tab);
+  const el = st.sel && document.querySelector(st.sel);
+  if (st.sel && !visible(el)) return tourShow(i + 1);
+  $('#tour').hidden = false;
+  $('#tstep').textContent = `${i + 1} / ${TOUR.length}`; $('#ttitle').textContent = st.title; $('#ttext').innerHTML = st.text;
+  $('#tback').hidden = i === 0; $('#tnext').textContent = i === TOUR.length - 1 ? 'Done' : 'Next';
+  const spot = $('#spot'), tip = $('#tip'), vw = innerWidth, vh = innerHeight;
+  if (!el) {
+    spot.className = 'spot center';
+    tip.style.left = Math.max(12, (vw - tip.offsetWidth) / 2) + 'px'; tip.style.top = Math.max(12, vh * .32) + 'px';
+  } else {
+    const r = el.getBoundingClientRect(), pad = 6;
+    const R = { l: Math.max(4, r.left - pad), t: Math.max(4, r.top - pad), r: Math.min(vw - 4, r.right + pad), b: Math.min(vh - 4, r.bottom + pad) };
+    spot.className = 'spot';
+    Object.assign(spot.style, { left: R.l + 'px', top: R.t + 'px', width: (R.r - R.l) + 'px', height: (R.b - R.t) + 'px' });
+    const tw = tip.offsetWidth, th = tip.offsetHeight; let x, y;
+    if (vw - R.r > tw + 24) { x = R.r + 14; y = R.t; }                 // right of it
+    else if (R.l > tw + 24) { x = R.l - tw - 14; y = R.t; }            // left of it
+    else if (vh - R.b > th + 24) { x = R.l; y = R.b + 14; }            // below
+    else { x = (vw - tw) / 2; y = Math.max(12, R.t - th - 14); }       // above
+    tip.style.left = Math.min(vw - tw - 12, Math.max(12, x)) + 'px'; tip.style.top = Math.min(vh - th - 12, Math.max(12, y)) + 'px';
+  }
+  $('#tnext').focus();
+}
+function tourStart() { TI = 0; tourShow(0); }
+function tourEnd() { $('#tour').hidden = true; try { localStorage.setItem('np:toured', '1'); } catch (e) {} }
+function bindHelp() {
+  $('#tnext').addEventListener('click', () => TI >= TOUR.length - 1 ? tourEnd() : tourShow(TI + 1));
+  $('#tback').addEventListener('click', () => { let i = TI - 1; while (i > 0 && TOUR[i].sel && !visible(document.querySelector(TOUR[i].sel)) && !TOUR[i].view && !TOUR[i].tab) i--; tourShow(Math.max(0, i)); });
+  $('#tskip').addEventListener('click', tourEnd);
+  document.addEventListener('keydown', e => {
+    if ($('#tour').hidden) return;
+    if (e.key === 'Escape') tourEnd(); else if (e.key === 'ArrowRight') $('#tnext').click(); else if (e.key === 'ArrowLeft' && TI > 0) $('#tback').click();
+  });
+  window.addEventListener('resize', () => { if (!$('#tour').hidden) tourShow(TI); });
+  $('#helpBtn').addEventListener('click', () => setView('help'));
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-tour]')) tourStart();
+    if (e.target.closest('[data-open]')) $('#file').click();
+  });
+  $('#reset').addEventListener('click', () => {
+    if (!A) return;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    S = null; analyse(true); render(); status('Progress reset for this schedule');
+  });
+}
+
+bind(); bindHelp();
 setView(location.hash.slice(1) || 'gantt');
-loadSample(qs.get('sample'));
+loadSample(qs.get('sample')).then(() => {
+  let seen = false; try { seen = !!localStorage.getItem('np:toured'); } catch (e) {}
+  if (!seen && !qs.has('notour')) setTimeout(tourStart, 500);
+});
 window.__lp = { get A() { return A; }, get K() { return K; }, get S() { return S; }, get WEEK() { return WEEK; }, get CONS() { return CONS; }, setView };
 })();
