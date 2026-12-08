@@ -1,0 +1,92 @@
+Id,Nombre de tarea,Duración,Comienzo,Fin,Predecesoras,Nivel de esquema,Nombres de los recursos,% completado
+1,Preliminares,20 días,2027-02-01,2027-02-26,,1,,0%
+2,Replanteo y localización,5 días,2027-02-01,2027-02-05,,2,Constructor,0%
+3,Campamento y cerramiento,10 días,2027-02-03,2027-02-16,2CC+2 días,2,Constructor,0%
+4,Excavación y movimiento de tierras,15 días,2027-02-08,2027-02-26,2,2,Constructor,0%
+5,Cimentación,43 días,2027-02-15,2027-04-14,,1,,0%
+6,Pilotes,20 días,2027-02-15,2027-03-12,4CC+5 días,2,Cuadrilla de pilotes,0%
+7,Dados y vigas de cimentación,15 días,2027-03-15,2027-04-02,6,2,Cuadrilla de estructura,0%
+8,Placa de contrapiso,8 días,2027-04-05,2027-04-14,7,2,Cuadrilla de estructura,0%
+9,Estructura,71 días,2027-04-15,2027-07-22,,1,,0%
+10,Estructura (columnas y losa) piso 1,11 días,2027-04-15,2027-04-29,8,2,Cuadrilla de estructura,0%
+11,Estructura (columnas y losa) piso 2,10 días,2027-04-30,2027-05-13,10,2,Cuadrilla de estructura,0%
+12,Estructura (columnas y losa) piso 3,9 días,2027-05-14,2027-05-26,11,2,Cuadrilla de estructura,0%
+13,Estructura (columnas y losa) piso 4,9 días,2027-05-27,2027-06-08,12,2,Cuadrilla de estructura,0%
+14,Estructura (columnas y losa) piso 5,8 días,2027-06-09,2027-06-18,13,2,Cuadrilla de estructura,0%
+15,Estructura (columnas y losa) piso 6,8 días,2027-06-21,2027-06-30,14,2,Cuadrilla de estructura,0%
+16,Estructura (columnas y losa) piso 7,8 días,2027-07-01,2027-07-12,15,2,Cuadrilla de estructura,0%
+17,Estructura (columnas y losa) piso 8,8 días,2027-07-13,2027-07-22,16,2,Cuadrilla de estructura,0%
+18,Estructura terminada,0 días,2027-07-23,2027-07-23,17,2,,0%
+19,Obra gris,76 días,2027-05-27,2027-09-09,,1,,0%
+20,Mampostería,75 días,2027-05-27,2027-09-08,,2,,0%
+21,Piso 1,10 días,2027-05-27,2027-06-09,12,3,Cuadrilla de mampostería,0%
+22,Piso 2,10 días,2027-06-10,2027-06-23,21;13,3,Cuadrilla de mampostería,0%
+23,Piso 3,9 días,2027-06-24,2027-07-06,22;14,3,Cuadrilla de mampostería,0%
+24,Piso 4,9 días,2027-07-07,2027-07-19,23;15,3,Cuadrilla de mampostería,0%
+25,Piso 5,9 días,2027-07-20,2027-07-30,24;16,3,Cuadrilla de mampostería,0%
+26,Piso 6,9 días,2027-08-02,2027-08-12,25;17,3,Cuadrilla de mampostería,0%
+27,Piso 7,9 días,2027-08-13,2027-08-25,26;17,3,Cuadrilla de mampostería,0%
+28,Piso 8,10 días,2027-08-26,2027-09-08,27;17,3,Cuadrilla de mampostería,0%
+29,Instalaciones hidrosanitarias y eléctricas,72 días,2027-06-02,2027-09-09,,2,,0%
+30,Piso 1,6 días,2027-06-02,2027-06-09,21CC+4 días,3,Cuadrilla de instalaciones hidrosanitarias y eléctricas,0%
+31,Piso 2,6 días,2027-06-16,2027-06-23,30;22CC+4 días,3,Cuadrilla de instalaciones hidrosanitarias y eléctricas,0%
+32,Piso 3,6 días,2027-06-30,2027-07-07,31;23CC+4 días,3,Cuadrilla de instalaciones hidrosanitarias y eléctricas,0%
+33,Piso 4,6 días,2027-07-13,2027-07-20,32;24CC+4 días,3,Cuadrilla de instalaciones hidrosanitarias y eléctricas,0%
+34,Piso 5,6 días,2027-07-26,2027-08-02,33;25CC+4 días,3,Cuadrilla de instalaciones hidrosanitarias y eléctricas,0%
+35,Piso 6,6 días,2027-08-06,2027-08-13,34;26CC+4 días,3,Cuadrilla de instalaciones hidrosanitarias y eléctricas,0%
+36,Piso 7,6 días,2027-08-19,2027-08-26,35;27CC+4 días,3,Cuadrilla de instalaciones hidrosanitarias y eléctricas,0%
+37,Piso 8,7 días,2027-09-01,2027-09-09,36;28CC+4 días,3,Cuadrilla de instalaciones hidrosanitarias y eléctricas,0%
+38,Acabados,94 días,2027-06-10,2027-10-19,,1,,0%
+39,Pañete,74 días,2027-06-10,2027-09-21,,2,,0%
+40,Piso 1,8 días,2027-06-10,2027-06-21,30,3,Cuadrilla de pañete,0%
+41,Piso 2,8 días,2027-06-24,2027-07-05,40;31,3,Cuadrilla de pañete,0%
+42,Piso 3,8 días,2027-07-08,2027-07-19,41;32,3,Cuadrilla de pañete,0%
+43,Piso 4,8 días,2027-07-21,2027-07-30,42;33,3,Cuadrilla de pañete,0%
+44,Piso 5,7 días,2027-08-03,2027-08-11,43;34,3,Cuadrilla de pañete,0%
+45,Piso 6,7 días,2027-08-16,2027-08-24,44;35,3,Cuadrilla de pañete,0%
+46,Piso 7,7 días,2027-08-27,2027-09-06,45;36,3,Cuadrilla de pañete,0%
+47,Piso 8,8 días,2027-09-10,2027-09-21,46;37,3,Cuadrilla de pañete,0%
+48,Enchapes,72 días,2027-06-24,2027-10-01,,2,,0%
+49,Piso 1,6 días,2027-06-24,2027-07-01,40FC+2 días,3,Cuadrilla de enchapes,0%
+50,Piso 2,6 días,2027-07-08,2027-07-15,49;41FC+2 días,3,Cuadrilla de enchapes,0%
+51,Piso 3,6 días,2027-07-22,2027-07-29,50;42FC+2 días,3,Cuadrilla de enchapes,0%
+52,Piso 4,6 días,2027-08-04,2027-08-11,51;43FC+2 días,3,Cuadrilla de enchapes,0%
+53,Piso 5,6 días,2027-08-16,2027-08-23,52;44FC+2 días,3,Cuadrilla de enchapes,0%
+54,Piso 6,6 días,2027-08-27,2027-09-03,53;45FC+2 días,3,Cuadrilla de enchapes,0%
+55,Piso 7,6 días,2027-09-09,2027-09-16,54;46FC+2 días,3,Cuadrilla de enchapes,0%
+56,Piso 8,6 días,2027-09-24,2027-10-01,55;47FC+2 días,3,Cuadrilla de enchapes,0%
+57,Estuco y pintura,73 días,2027-06-29,2027-10-07,,2,,0%
+58,Piso 1,7 días,2027-06-29,2027-07-07,49CC+3 días,3,Cuadrilla de estuco y pintura,0%
+59,Piso 2,7 días,2027-07-13,2027-07-21,58;50CC+3 días,3,Cuadrilla de estuco y pintura,0%
+60,Piso 3,6 días,2027-07-27,2027-08-03,59;51CC+3 días,3,Cuadrilla de estuco y pintura,0%
+61,Piso 4,6 días,2027-08-09,2027-08-16,60;52CC+3 días,3,Cuadrilla de estuco y pintura,0%
+62,Piso 5,6 días,2027-08-19,2027-08-26,61;53CC+3 días,3,Cuadrilla de estuco y pintura,0%
+63,Piso 6,6 días,2027-09-01,2027-09-08,62;54CC+3 días,3,Cuadrilla de estuco y pintura,0%
+64,Piso 7,6 días,2027-09-14,2027-09-21,63;55CC+3 días,3,Cuadrilla de estuco y pintura,0%
+65,Piso 8,7 días,2027-09-29,2027-10-07,64;56CC+3 días,3,Cuadrilla de estuco y pintura,0%
+66,Carpintería de madera y cocinas,70 días,2027-07-08,2027-10-13,,2,,0%
+67,Piso 1,4 días,2027-07-08,2027-07-13,58,3,Cuadrilla de carpintería de madera y cocinas,0%
+68,Piso 2,4 días,2027-07-22,2027-07-27,67;59,3,Cuadrilla de carpintería de madera y cocinas,0%
+69,Piso 3,4 días,2027-08-04,2027-08-09,68;60,3,Cuadrilla de carpintería de madera y cocinas,0%
+70,Piso 4,4 días,2027-08-17,2027-08-20,69;61,3,Cuadrilla de carpintería de madera y cocinas,0%
+71,Piso 5,4 días,2027-08-27,2027-09-01,70;62,3,Cuadrilla de carpintería de madera y cocinas,0%
+72,Piso 6,4 días,2027-09-09,2027-09-14,71;63,3,Cuadrilla de carpintería de madera y cocinas,0%
+73,Piso 7,4 días,2027-09-22,2027-09-27,72;64,3,Cuadrilla de carpintería de madera y cocinas,0%
+74,Piso 8,4 días,2027-10-08,2027-10-13,73;65,3,Cuadrilla de carpintería de madera y cocinas,0%
+75,Aparatos y acabados finales,70 días,2027-07-14,2027-10-19,,2,,0%
+76,Piso 1,3 días,2027-07-14,2027-07-16,67,3,Cuadrilla de aparatos y acabados finales,0%
+77,Piso 2,3 días,2027-07-28,2027-07-30,76;68,3,Cuadrilla de aparatos y acabados finales,0%
+78,Piso 3,3 días,2027-08-10,2027-08-12,77;69,3,Cuadrilla de aparatos y acabados finales,0%
+79,Piso 4,3 días,2027-08-23,2027-08-25,78;70,3,Cuadrilla de aparatos y acabados finales,0%
+80,Piso 5,3 días,2027-09-02,2027-09-06,79;71,3,Cuadrilla de aparatos y acabados finales,0%
+81,Piso 6,3 días,2027-09-15,2027-09-17,80;72,3,Cuadrilla de aparatos y acabados finales,0%
+82,Piso 7,3 días,2027-09-28,2027-09-30,81;73,3,Cuadrilla de aparatos y acabados finales,0%
+83,Piso 8,4 días,2027-10-14,2027-10-19,82;74,3,Cuadrilla de aparatos y acabados finales,0%
+84,Fachada y equipos,55 días,2027-07-30,2027-10-14,,1,,0%
+85,Fachada y ventanería,55 días,2027-07-30,2027-10-14,18FC+5 días,2,Cuadrilla de fachada y ventanería,0%
+86,Ascensor,30 días,2027-08-13,2027-09-23,18FC+15 días,2,Cuadrilla de ascensor,0%
+87,Redes exteriores y urbanismo,25 días,2027-08-27,2027-09-30,85CC+20 días,2,Constructor,0%
+88,Entrega,20 días,2027-10-20,2027-11-16,,1,,0%
+89,Aseo final y revisión,10 días,2027-10-20,2027-11-02,83;85;86;87,2,Constructor,0%
+90,Pendientes y entrega a propietarios,10 días,2027-11-03,2027-11-16,89,2,Constructor,0%
+91,Entrega del proyecto,0 días,2027-11-17,2027-11-17,90,2,,0%
