@@ -115,7 +115,8 @@ const I = {
   }
 };
 const qs = new URLSearchParams(location.search);
-let LANG = qs.get('lang') || localStorage.getItem('lp:lang') || ((navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en');
+// English first; Spanish is kept for later and can be opened with ?lang=es
+let LANG = qs.get('lang') === 'es' ? 'es' : 'en';
 if (!I[LANG]) LANG = 'en';
 const t = (k, ...a) => { let s = I[LANG][k]; if (s == null) s = I.en[k]; if (s == null) return k; if (typeof s !== 'string') return s; a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); }); return s; };
 const fmt = (dn, o) => new Intl.DateTimeFormat(LANG === 'es' ? 'es' : 'en', Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, o)).format(L.toDate(dn));
@@ -537,7 +538,7 @@ function bind() {
   $('#xlsx').addEventListener('click', exportXLSX);
   $('#print').addEventListener('click', () => window.print());
   document.querySelectorAll('[data-lang]').forEach(a => a.addEventListener('click', e => {
-    e.preventDefault(); LANG = a.dataset.lang; localStorage.setItem('lp:lang', LANG);
+    e.preventDefault(); LANG = a.dataset.lang;
     history.replaceState(null, '', '?lang=' + LANG + location.hash); applyLang();
     if (IS_SAMPLE) loadSample(); else if (A) render();
   }));
