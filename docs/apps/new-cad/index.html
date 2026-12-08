@@ -447,7 +447,8 @@
   <img class="zs-ico" src="/apps/icons/new-cad.svg" alt="" width="20" height="20"><span class="zs-name">New CAD</span>
   <span class="zs-file" id="zsFile"><b>Untitled</b> &middot; drop a floor plan to start</span>
   <span class="zs-sp"></span>
-  <a href="/how-it-works">How it works</a><a href="/faq">FAQ</a><a href="/beta">AI chats</a>
+  <a href="/beta">AI chats</a>
+  <button type="button" class="zs-help" id="helpBtn" title="Questions and guided tour"><span>?</span>Help</button>
   <nav class="lang mono" aria-label="Language"><span aria-current="true" title="English">EN</span><a href="/es" hreflang="es" lang="es" title="Español">ES</a><a href="/fr" hreflang="fr-CA" lang="fr-CA" title="Français">FR</a></nav>
 </header>
 <nav class="zs-ribbon" aria-label="Tools">
@@ -462,14 +463,14 @@
     <button class="zs-tool primary" type="button" data-do="run" title="Read the plan and draw the plan set (Enter)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v12H4z"/><path d="M4 10h5M9 4v6"/><path d="M12.5 12.5l3 3" stroke-width="1.8"/></svg>Plan set</button>
   </div><span class="zs-glabel">Draw</span></div>
   <div class="zs-group"><div class="zs-tools">
-    <button class="zs-tool" type="button" data-do="pdf" data-out disabled title="Download the six A3 sheets"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5V17a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5Z"/><path d="M12 2.5V6h3.5M7.5 12.5l2.5 2.5 2.5-2.5M10 9v6"/></svg>PDF</button>
-    <button class="zs-tool" type="button" data-do="3d" data-out disabled title="Walk through it in 3D"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5l6.5 3.7v7.6L10 17.5l-6.5-3.7V6.2Z"/><path d="M3.5 6.2L10 10l6.5-3.8M10 10v7.5"/></svg>3D</button>
-    <button class="zs-tool" type="button" data-do="xls" data-out disabled title="Quote request with these quantities (Excel)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4h13v12h-13z"/><path d="M3.5 8h13M3.5 12h13M8 4v12"/></svg>Quantities</button>
+    <button class="zs-tool" type="button" data-do="pdf" data-out disabled title="See the PDF here, and download it"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5V17a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5Z"/><path d="M12 2.5V6h3.5M7.5 12.5l2.5 2.5 2.5-2.5M10 9v6"/></svg>PDF</button>
+    <button class="zs-tool" type="button" data-do="3d" data-out disabled title="Walk through it in 3D, here"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5l6.5 3.7v7.6L10 17.5l-6.5-3.7V6.2Z"/><path d="M3.5 6.2L10 10l6.5-3.8M10 10v7.5"/></svg>3D</button>
+    <button class="zs-tool" type="button" data-do="xls" data-out disabled title="See the quantities, and download them as Excel"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4h13v12h-13z"/><path d="M3.5 8h13M3.5 12h13M8 4v12"/></svg>Quantities</button>
     <button class="zs-tool" type="button" data-do="quote" data-out disabled title="Check a contractor's quote against the plan"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h10v15H5z"/><path d="M7.5 6.5h5M7.5 9.5h5M7.5 12.5h2.5"/><path d="M11.5 13.5l1.5 1.5 3-3"/></svg>Check quote</button>
   </div><span class="zs-glabel">Output</span></div>
   <div class="zs-group"><div class="zs-tools">
     <a class="zs-tool" href="/beta" title="Use New CAD from ChatGPT, Claude or Gemini"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5l1.6 4.4L16 8.5l-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6Z"/><path d="M15.5 13.5l.6 1.5 1.4.5-1.4.6-.6 1.4-.5-1.4-1.5-.6 1.5-.5Z"/></svg>AI chat</a>
-    <button class="zs-tool" type="button" data-do="help" title="Help and contact"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M8 8a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5M10 14v.2"/></svg>Help</button>
+    <button class="zs-tool" type="button" data-do="help" title="Questions and guided tour"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M8 8a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5M10 14v.2"/></svg>Help</button>
   </div><span class="zs-glabel">Help</span></div>
 </nav>
 
@@ -488,10 +489,15 @@
 
 <section class="hero" id="request">
   <div class="wrap">
-    <aside class="zs-side" aria-label="Views">
-      <button class="zs-tool on" type="button" data-view="read" title="How New CAD reads a plan"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/><path d="M3 10h14"/></svg>Read</button>
-      <button class="zs-tool" type="button" data-view="sheets" title="The six sheets you get"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11v11H6z"/><path d="M3 6v11h11"/></svg>Sheets</button>
-      <button class="zs-tool" type="button" data-view="grid" title="Grid on or off"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3l7 4-7 4-7-4Z"/><path d="M3 11l7 4 7-4"/></svg>Grid</button>
+    <aside class="zs-side" id="zsViews" aria-label="Views" role="tablist">
+      <button class="zs-tool on" type="button" role="tab" data-tab="model" title="The plan, as New CAD reads it"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14v14H3z"/><path d="M3 10h7v7M10 3v4"/></svg>Model</button>
+      <button class="zs-tool" type="button" role="tab" data-tab="sheets" data-out disabled title="The sheets of your plan set"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11v11H6z"/><path d="M3 6v11h11"/></svg>Sheets</button>
+      <button class="zs-tool" type="button" role="tab" data-tab="pdf" data-out disabled title="The PDF, page by page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M7.5 11h5M7.5 14h5"/></svg>PDF</button>
+      <button class="zs-tool" type="button" role="tab" data-tab="3d" data-out disabled title="Walk through it in 3D"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5l6.5 3.5v8L10 17.5 3.5 14V6z"/><path d="M3.5 6L10 9.5 16.5 6M10 9.5v8"/></svg>3D</button>
+      <button class="zs-tool" type="button" role="tab" data-tab="qty" data-out disabled title="Quantities to quote"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14v12H3z"/><path d="M3 8h14M3 12h14M8 4v12"/></svg>Quantities</button>
+      <button class="zs-tool" type="button" role="tab" data-tab="quote" data-out disabled title="Check a contractor's quote"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h10v15H5z"/><path d="M8 7h4M8 10h4M7.5 13.5l1.5 1.5 3-3"/></svg>Quote</button>
+      <span class="zs-sep"></span>
+      <button class="zs-tool zs-gridb" type="button" data-view="grid" title="Grid on or off"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h14M3 13h14M7 3v14M13 3v14"/></svg>Grid</button>
     </aside>
     <div class="tool zs-panel">
       <div class="zs-ph"><span>Properties</span><span id="zsState">Ready</span></div>
@@ -704,6 +710,44 @@
         <button class="step" type="button"><i></i><b>03</b><span>Rules draw it</span></button>
         <button class="step" type="button"><i></i><b>04</b><span>One PDF, six sheets</span></button>
       </div>
+      <section class="zs-vp" data-vp="sheets" hidden aria-label="Sheets">
+        <div class="zs-vh"><b>Sheets</b><span class="zs-vm" id="vpSheetsMeta"></span><span class="zs-sp"></span><a class="zs-btn ghost" data-dl="pdf" href="#">Download PDF</a></div>
+        <div class="zs-vb"><div class="zs-sheets" id="vpSheets"></div><p class="zs-vnote" id="vpSheetsNote" hidden></p></div>
+      </section>
+      <section class="zs-vp" data-vp="pdf" hidden aria-label="PDF">
+        <div class="zs-vh"><b>PDF</b><span class="zs-vm" id="vpPdfMeta"></span><span class="zs-sp"></span><a class="zs-btn ghost" id="vpPdfNew" href="#" target="_blank" rel="noopener">Open in a new tab</a><a class="zs-btn" data-dl="pdf" href="#">Download PDF</a></div>
+        <div class="zs-vb flush"><iframe id="vpPdf" title="The plan set PDF"></iframe></div>
+      </section>
+      <section class="zs-vp" data-vp="3d" hidden aria-label="3D">
+        <div class="zs-vb flush" id="vp3d"><div class="zs-empty"><p>The 3D view is closed.</p><button type="button" class="zs-btn" id="vp3dGo">Build the 3D view</button></div></div>
+      </section>
+      <section class="zs-vp" data-vp="qty" hidden aria-label="Quantities">
+        <div class="zs-vh"><b>Quantities</b><span class="zs-vm">from the plan &middot; clear height <span id="vpQh">2.45</span> m, doors 2.10 m, windows 1.20 m</span><span class="zs-sp"></span><button type="button" class="zs-btn" data-dl="xls">Download Excel</button></div>
+        <div class="zs-vb"><div class="zs-kpis" id="vpQk"></div><div class="zs-tw"><table class="zs-table" id="vpQt"></table></div>
+          <p class="zs-vnote">The Excel file is a quote request with these quantities: the contractor fills in the unit prices, and you check the quote in <b>Quote</b>. Verify dimensions on site: a brochure plan is not drawn to scale.</p></div>
+      </section>
+      <section class="zs-vp" data-vp="quote" hidden aria-label="Check a quote">
+        <div class="zs-vh"><b>Check a quote</b><span class="zs-vm">each line of the contractor&rsquo;s quote against this plan</span></div>
+        <div class="zs-vb" id="vpQuote"></div>
+      </section>
+      <section class="zs-vp" data-vp="help" hidden aria-label="Help">
+        <div class="zs-vh"><b>Help</b><span class="zs-vm">how New CAD works, in short answers</span><span class="zs-sp"></span><button type="button" class="zs-btn ghost" data-close-help>Back to the drawing</button></div>
+        <div class="zs-vb"><div class="zs-help-in">
+          <div class="zs-hact"><button type="button" class="zs-btn" data-tour>Take the guided tour</button><button type="button" class="zs-btn ghost" data-do="open">Open a floor plan</button><a class="zs-btn ghost" href="#contact" data-topic="help">Write to us</a></div>
+          <div class="zs-faq">
+            <details open><summary>What does New CAD do?</summary><p>It turns the floor plan image of an apartment, from a developer&rsquo;s brochure or a real-estate listing, into a plan set: <b>six A3 sheets</b> (floor plan with dimensions, the function and area of each space, quantities, floor finishes, walls and ceilings, schematic electrical), a <b>3D model</b>, the <b>quantities</b> to quote, and a <b>check</b> of a contractor&rsquo;s quote.</p></details>
+            <details><summary>How do I start?</summary><p>Drop a JPG, PNG or WEBP of the floor plan anywhere on the window, or press <b>Open</b> (Ctrl+O). A straight phone photo of a brochure works too. Type the area if you know it, then press <b>Draw</b>. No image? Paste the link of the project or listing page under the drop zone and New CAD finds the floor plans on it.</p></details>
+            <details><summary>Do I need to type the area?</summary><p>No. If the plan prints dimensions or the area, New CAD reads them. If it can&rsquo;t, it asks you for the area. Typing it helps when the plan has no dimensions: use the private (net) area in m&sup2; or the gross area in sq ft.</p></details>
+            <details><summary>Where are my results?</summary><p>On the left of the drawing: <b>Sheets</b> shows every sheet, <b>PDF</b> the whole document, <b>3D</b> a model you can walk through, <b>Quantities</b> the floor, wall, ceiling, skirting, door and window quantities, and <b>Quote</b> checks a contractor&rsquo;s quote. Each one also downloads: PDF, GLB for Blender or SketchUp, and Excel.</p></details>
+            <details><summary>How long does it take?</summary><p>About a minute the first time, while the small models load in your browser. After that it is faster. Keep the tab open while it draws.</p></details>
+            <details><summary>How accurate is it?</summary><p>The scale comes from the dimensions printed on the plan, or from the area. Brochure plans are marketing drawings, not to scale, so <b>verify dimensions on site</b> before you order or argue a number. Furniture and appliances are left out of the drawings for now. This is an AI project: it changes fast, always for the better.</p></details>
+            <details><summary>How does the quote check work?</summary><p>Open <b>Quote</b> and drop the contractor&rsquo;s quote: Excel, CSV, PDF, a photo or a screenshot, or paste its lines. Each item is matched to the floor, walls, ceilings, skirting, tiling, doors or windows of this plan and the difference is shown line by line. No quote yet? Download the Excel from <b>Quantities</b> and send it to the contractor.</p></details>
+            <details><summary>Is my plan uploaded anywhere?</summary><p>No. The image is read and drawn in your browser and never leaves your device. Only a link you paste is fetched, to find the floor plans on that page.</p></details>
+            <details><summary>Can I use it from ChatGPT, Claude or Gemini?</summary><p>Yes, in beta: your AI chat can find an apartment&rsquo;s floor plan and open New CAD with it. See <a href="/beta">AI chats</a>.</p></details>
+            <details><summary>Does it cost anything?</summary><p>No. New CAD is free and open source. More in <a href="/how-it-works">How it works</a> and the <a href="/faq">full FAQ</a>.</p></details>
+          </div>
+        </div></div>
+      </section>
     </div>
   </div>
 </section>
@@ -834,7 +878,7 @@
 
 <div class="zs-cmd" aria-label="Command line">
   <div class="zs-hist" id="zsHist" aria-live="polite"><p>New CAD ready. Everything runs on this device; nothing is uploaded.</p><p>Drop a floor plan anywhere, or type <b>open</b>, <b>link</b>, <b>area 55</b>, <b>run</b>, <b>pdf</b>, <b>3d</b>, <b>help</b>.</p></div>
-  <form id="zsCmdF" autocomplete="off"><label for="zsCmd">Command:</label><input id="zsCmd" type="text" spellcheck="false" placeholder="open · link &lt;url&gt; · area 55 · run · pdf · 3d · quote · help"></form>
+  <form id="zsCmdF" autocomplete="off"><label for="zsCmd">Command:</label><input id="zsCmd" type="text" spellcheck="false" placeholder="open · link &lt;url&gt; · area 55 · run · sheets · pdf · 3d · qty · quote · help"></form>
 </div>
 <div class="zs-status" aria-label="Status">
   <span class="zs-cell" id="zsXY">X 0.00 &nbsp;Y 0.00 m</span>
@@ -1529,6 +1573,7 @@
       M.animate(all('li', ul), { opacity: [0, 1], x: [-12, 0] }, { duration: 0.5, delay: M.stagger(0.06, { startDelay: 0.4 }) });
     }
     if (on) M.animate(form, { opacity: 0, y: -16, filter: 'blur(8px)' }, { duration: 0.4, delay: 0.5 }).then(reveal); else reveal();
+    try { document.dispatchEvent(new CustomEvent('zmc:result', { detail: { pdf: r.pdf, url: pdfUrl, name: base + '_plan-set.pdf', summary: s } })); } catch (e) {}
     if (!touch) dl.click();                       // desktop: download straight away; phones: tap the button
   }
   var pdfFile = null;
@@ -1542,6 +1587,7 @@
     doneBox.hidden = true; form.hidden = false; form.style.opacity = 1; form.style.filter = 'none'; form.style.transform = 'none';
     picked = null; input.value = ''; areaIn.value = ''; thumb.removeAttribute('src');
     drop.classList.remove('has', 'pic'); blank(); say('');
+    try { document.dispatchEvent(new CustomEvent('zmc:reset')); } catch (e) {}
   });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1797,6 +1843,7 @@
 })();
 </script>
 <script src="/howto.js?v=2" defer></script>
+<script src="/apps/tour.js" defer></script>
 <script src="/apps/new-cad/cad.js" defer></script>
 <script src="/app/quote.js?v3" defer></script>
 </body>

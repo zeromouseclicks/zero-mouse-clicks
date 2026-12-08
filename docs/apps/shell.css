@@ -54,3 +54,36 @@
 .zs-cell i { width:6px; height:6px; border-radius:50%; background:#a0ffc8; box-shadow:0 0 6px #a0ffc8; display:block; }
 button.zs-cell { background:none; border:0; border-right:1px solid var(--zs-line); font:inherit; color:var(--zs-dim); cursor:pointer; }
 button.zs-cell.on { color:var(--zs-acc); }
+
+/* help button, buttons, FAQ and the guided tour (/apps/tour.js). Prefixed so they never clash with an app's own classes. */
+.zs-help { display:flex; align-items:center; gap:6px; background:none; border:1px solid var(--zs-line); color:var(--zs-fg); font:inherit; font-size:12.5px;
+           padding:3px 10px 3px 4px; border-radius:6px; cursor:pointer; white-space:nowrap; }
+.zs-help span { width:17px; height:17px; border-radius:50%; background:var(--zs-acc); color:#000; font-weight:700; font-size:11px; display:grid; place-items:center; }
+.zs-help:hover { border-color:var(--zs-acc); }
+.zs-btn { display:inline-flex; align-items:center; gap:6px; background:var(--zs-acc); color:#111; border:1px solid var(--zs-acc); font:600 12.5px Inter,system-ui,sans-serif;
+          padding:6px 13px; border-radius:7px; cursor:pointer; white-space:nowrap; text-decoration:none; }
+.zs-btn:hover { filter:brightness(1.08); } .zs-btn[hidden] { display:none; }
+.zs-btn.ghost { background:none; color:var(--zs-fg); border-color:#34342f; font-weight:500; } .zs-btn.ghost:hover { border-color:var(--zs-acc); filter:none; }
+.zs-faq { border-top:1px solid var(--zs-line); }
+.zs-faq details { border-bottom:1px solid var(--zs-line); }
+.zs-faq summary { cursor:pointer; list-style:none; padding:13px 4px; font-size:14px; font-weight:500; color:var(--zs-fg); display:flex; gap:10px; }
+.zs-faq summary::-webkit-details-marker { display:none; }
+.zs-faq summary::before { content:'+'; color:var(--zs-acc); font-family:var(--zs-mono); width:12px; flex:none; }
+.zs-faq details[open] summary::before { content:'–'; }
+.zs-faq p { color:#b5b5ae; font-size:13px; line-height:1.65; padding:0 4px 14px 26px; max-width:760px; }
+.zs-faq b { color:var(--zs-fg); font-weight:600; } .zs-faq a { color:var(--zs-acc); }
+
+.zs-tour { position:fixed; inset:0; z-index:80; }
+.zs-tour[hidden] { display:none; }
+.zs-spot { position:fixed; border-radius:10px; box-shadow:0 0 0 9999px rgba(0,0,0,.72); outline:2px solid var(--zs-acc); outline-offset:2px;
+  transition:left .3s, top .3s, width .3s, height .3s; pointer-events:none; }
+.zs-spot.center { left:50% !important; top:45% !important; width:0 !important; height:0 !important; outline:0; }
+.zs-tip { position:fixed; width:340px; max-width:calc(100vw - 24px); background:#151514; border:1px solid #34342f; border-radius:12px; padding:16px 16px 12px; color:var(--zs-fg);
+  box-shadow:0 20px 50px rgba(0,0,0,.6); transition:left .3s, top .3s; animation:zs-fade .3s both; font-family:Inter,system-ui,sans-serif; }
+.zs-tip .zs-tstep { font:10.5px var(--zs-mono); color:var(--zs-acc); }
+.zs-tip > b { display:block; font-size:15.5px; font-weight:600; letter-spacing:-.01em; margin:4px 0 6px; }
+.zs-tip p { color:#b5b5ae; font-size:13px; line-height:1.55; margin:0; } .zs-tip p b { font-weight:600; color:var(--zs-fg); }
+.zs-tnav { display:flex; align-items:center; gap:6px; margin-top:14px; } .zs-tnav .grow { flex:1; }
+.zs-skip { background:none; border:0; color:var(--zs-mute); font:inherit; font-size:12px; cursor:pointer; padding:4px 0; } .zs-skip:hover { color:var(--zs-fg); }
+@keyframes zs-fade { from { opacity:0; transform:translateY(4px); } }
+@media print { .zs-tour, .zs-help { display:none !important; } }
