@@ -16,9 +16,7 @@ Details: https://zeromouseclicks.com/beta
 ## Apps
 
 Zero Mouse Clicks is growing into a suite of free, open-source apps for construction: one file in, one deliverable out, all in the browser. Catalog: https://zeromouseclicks.com/apps/
-- Plan Set (live): brochure floor plan image -> six A3 drawing sheets with dimensions and quantities (the tool at https://zeromouseclicks.com/)
-- Quote Check (live, inside Plan Set): contractor's quote -> quantities checked against the plan
-- 3D Walkthrough (beta, inside Plan Set): floor plan -> dollhouse view, walk-through and GLB
+- New CAD (live, https://zeromouseclicks.com/apps/new-cad/, the tool on the home page https://zeromouseclicks.com/): brochure floor plan image -> six A3 drawing sheets with dimensions and quantities, a quote template, a check of a contractor's quote against the plan, and a 3D walk-through with GLB export
 - New Project: Gantt to Lean / Last Planner (beta, https://zeromouseclicks.com/apps/lean-planner/): MS Project XML or Excel schedule -> line of balance, takt plan, master, phase, look-ahead and weekly plans
 - IFC Takeoff (planned): IFC model -> quantities and a priced bill
 - Schedule Risk (planned): schedule -> critical path and P50/P80/P90 dates
@@ -26,7 +24,7 @@ Zero Mouse Clicks is growing into a suite of free, open-source apps for construc
 ## Pages
 
 - [Apps](https://zeromouseclicks.com/apps/): the catalog of apps
-- [Tool](https://zeromouseclicks.com/): drop a floor plan image, get the plan set PDF
+- [New CAD](https://zeromouseclicks.com/): drop a floor plan image, get the plan set PDF, quantities and a 3D view
 - [How it works](https://zeromouseclicks.com/how-it-works): models, scale from printed dimensions, rules, what is next
 - [The plan set](https://zeromouseclicks.com/plan-set): what each of the six sheets contains
 - [FAQ](https://zeromouseclicks.com/faq): price, privacy, accuracy, file formats, devices
