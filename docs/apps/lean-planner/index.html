@@ -6,18 +6,17 @@
 <title>New Project: Gantt to Lean / Last Planner — your schedule as takt, line of balance and Last Planner plans — Zero Mouse Clicks</title>
 <meta name="description" content="Drop the Gantt you already have (MS Project XML, Excel or CSV) and get the Lean Construction set: master plan, phase pull plan, takt plan, line of balance, six-week lookahead with constraint log, and weekly work plan with PPC. Free, in your browser, nothing is uploaded.">
 <link rel="canonical" href="https://zeromouseclicks.com/apps/lean-planner/">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0a0a09">
 <meta property="og:site_name" content="Zero Mouse Clicks">
 <meta property="og:title" content="New Project: Gantt to Lean / Last Planner — Zero Mouse Clicks">
 <meta property="og:description" content="One Gantt in. Takt plan, line of balance, lookahead, constraint log and weekly work plan out. Free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zeromouseclicks.com/apps/lean-planner/">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cpath d='M8 8h16v16H8zM8 17h9M17 8v9' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="icon" href="/apps/icons/new-project.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/pages.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/apps/lean-planner/app.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"New Project","alternateName":"Gantt to Lean / Last Planner","url":"https://zeromouseclicks.com/apps/lean-planner/",
@@ -27,130 +26,163 @@
 </script>
 </head>
 <body>
-<header>
-  <a class="brand" href="/" aria-label="Zero Mouse Clicks, home">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v22H5zM5 17h12M17 5v12" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
-    <span class="bt">Zero Mouse Clicks</span>
-  </a>
-  <div class="hr">
-    <nav aria-label="Main">
-      <a href="/#apps" data-i="nav_apps">Apps</a>
-      <a href="/beta" class="opt" data-i="nav_ai">AI chats</a>
-      <a href="https://github.com/zeromouseclicks/zero-mouse-clicks/tree/main/docs/apps/lean-planner" class="opt">GitHub</a>
-    </nav>
-  </div>
-</header>
+<div class="zs-app np" id="app">
+  <h1 class="sr">New Project: Gantt to Lean / Last Planner</h1>
 
-<main class="lp">
-  <nav class="crumb mono" aria-label="Breadcrumb"><a href="/" data-i="home">Home</a> / <a href="/#apps" data-i="nav_apps">Apps</a> / <span>New Project</span></nav>
-  <section class="hero">
-    <div>
-      <span class="label mono" data-i="kicker">New Project · Gantt to Lean / Last Planner · beta</span>
-      <h1 data-i="h1" data-html>Drop your Gantt.<br><em>Get the whole Last Planner set.</em></h1>
-      <p class="lead" data-i="lead">The MS Project or Excel schedule you already have becomes a master plan, a phase pull plan, a takt plan, a line of balance, a six-week lookahead with its constraint log and a weekly work plan with PPC. No retyping, no setup.</p>
+  <div class="zs-title">
+    <img class="zs-ico" src="/apps/icons/new-project.svg" alt="" width="20" height="20">
+    <b>New Project</b>
+    <span class="zs-file"><span id="loaded-name">No schedule open</span><span class="dim" id="loaded-meta"></span></span>
+    <span class="grow"></span>
+    <span class="save mono" title="Everything stays in this browser"><i></i>Saved in this browser · nothing uploaded</span>
+    <a class="zs-back" href="/#apps">← Apps</a>
+  </div>
+
+  <div class="zs-ribbon">
+    <div class="rtabs" role="tablist">
+      <button type="button" class="on" data-rt="home">Home</button>
+      <button type="button" data-rt="lean">Lean</button>
+      <button type="button" data-rt="view">View</button>
     </div>
-    <label class="drop" id="drop" tabindex="0">
-      <input type="file" id="file" accept=".xml,.csv,.txt,.tsv,.xlsx,.xlsm,.mpp,.xls" hidden>
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 12h20M8 20h28M14 28h22M20 36h20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-      <b data-i="drop">Drop your schedule here</b>
-      <span class="mono" data-i="drop_types">MS Project .xml · Excel .xlsx · .csv</span>
-      <span class="mono dim" data-i="private">Read in your browser. Nothing is uploaded.</span>
-    </label>
-  </section>
-
-  <div class="loaded" id="loaded" hidden>
-    <span class="dot"></span><span id="loaded-name"></span>
-    <span class="mono dim" id="loaded-meta"></span>
-    <span class="grow"></span>
-    <span class="mono dim" data-i="samples">Sample files:</span>
-    <a class="mono" id="s-xml" download>.xml</a><a class="mono" id="s-xlsx" download>.xlsx</a><a class="mono" id="s-csv" download>.csv</a>
+    <div class="rpanel" data-rp="home">
+      <div class="zs-group"><div class="zs-tools">
+        <button class="zs-tool big" type="button" id="open" title="Open an MS Project XML, Excel or CSV schedule"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h18l-2 9H5z"/></svg><span>Open</span></button>
+        <div class="stack">
+          <button class="zs-tool row" type="button" data-sample="xml"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M15 3v4h4"/></svg><span>Sample .xml</span></button>
+          <button class="zs-tool row" type="button" data-sample="xlsx"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 9h16 M4 14h16 M10 4v16"/></svg><span>Sample .xlsx</span></button>
+          <button class="zs-tool row" type="button" data-sample="csv"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M9 12h7 M9 16h7"/></svg><span>Sample .csv</span></button>
+        </div>
+      </div><span class="zs-glabel">File</span></div>
+      <div class="zs-group"><div class="zs-tools">
+        <button class="zs-tool" type="button" id="xlsx"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M8 8l8 8 M16 8l-8 8"/></svg><span>Excel</span></button>
+        <button class="zs-tool" type="button" id="print"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6 M5 9h14v8h-3 M8 17H5 M8 14h8v7H8z"/></svg><span>PDF</span></button>
+      </div><span class="zs-glabel">Export</span></div>
+      <div class="zs-group"><div class="zs-tools">
+        <div class="wk">
+          <button class="zs-tool sq" type="button" id="prevW" title="Previous week"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <label class="field"><span>Week of</span><input type="date" id="status"></label>
+          <button class="zs-tool sq" type="button" id="nextW" title="Next week"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <button class="zs-tool" type="button" id="close"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><span>Close week</span></button>
+      </div><span class="zs-glabel">Status week</span></div>
+      <div class="zs-group grow-g"><div class="zs-tools mini-kpi" id="rk"></div><span class="zs-glabel">Health</span></div>
+    </div>
+    <div class="rpanel" data-rp="lean" hidden>
+      <div class="zs-group"><div class="zs-tools">
+        <label class="field"><span>Takt time</span><span class="rng"><input type="range" id="T" min="1" max="20" step="1"><b class="mono" id="Tv"></b></span></label>
+      </div><span class="zs-glabel">Takt</span></div>
+      <div class="zs-group"><div class="zs-tools">
+        <label class="tgl"><input type="checkbox" id="buf"><span>Buffer zone between trades</span></label>
+        <label class="field"><span>Work week</span><select id="wd"><option value="5">Mon–Fri</option><option value="6">Mon–Sat</option></select></label>
+      </div><span class="zs-glabel">Flow</span></div>
+      <div class="zs-group grow-g"><div class="zs-tools chips" id="trades"></div><span class="zs-glabel">Trades in the takt train</span></div>
+    </div>
+    <div class="rpanel" data-rp="view" hidden>
+      <div class="zs-group"><div class="zs-tools">
+        <button class="zs-tool" type="button" data-zoom="-1"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5 M8 10.5h5"/></svg><span>Zoom out</span></button>
+        <button class="zs-tool" type="button" data-zoom="1"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5 M8 10.5h5 M10.5 8v5"/></svg><span>Zoom in</span></button>
+      </div><span class="zs-glabel">Timescale</span></div>
+      <div class="zs-group"><div class="zs-tools">
+        <button class="zs-tool" type="button" id="collapse"><svg viewBox="0 0 24 24"><path d="M5 7h14 M8 12h11 M8 17h11 M4 11l2 2-2 2"/></svg><span>Outline</span></button>
+        <label class="tgl"><input type="checkbox" id="showTakt" checked><span>Takt lines on line of balance</span></label>
+        <label class="tgl"><input type="checkbox" id="showInsights" checked><span>Insights panel</span></label>
+      </div><span class="zs-glabel">Show</span></div>
+    </div>
   </div>
-  <p class="err" id="err" hidden></p>
 
-  <section class="kpis" id="kpis" aria-live="polite"></section>
-
-  <nav class="tabs" id="tabs" aria-label="Sections">
-    <a href="#master" data-i="t_master">Master</a>
-    <a href="#pull" data-i="t_pull">Phase pull</a>
-    <a href="#takt" data-i="t_takt">Takt</a>
-    <a href="#lob" data-i="t_lob">Line of balance</a>
-    <a href="#lookahead" data-i="t_look">Lookahead</a>
-    <a href="#weekly" data-i="t_week">Weekly plan</a>
+  <nav class="zs-side" id="side" aria-label="Views">
+    <button type="button" data-v="gantt" class="on"><svg viewBox="0 0 24 24"><path d="M4 6h8 M7 11h9 M10 16h10 M4 3v18"/></svg><span>Gantt</span></button>
+    <button type="button" data-v="master"><svg viewBox="0 0 24 24"><path d="M3 8h9 M9 14h10 M14 4l2 2-2 2-2-2z M19 18l2 2-2 2-2-2z"/></svg><span>Master</span></button>
+    <button type="button" data-v="pull"><svg viewBox="0 0 24 24"><path d="M4 5h6v6H4z M14 5h6v6h-6z M9 15h6v5H9z M20 18H16"/></svg><span>Pull</span></button>
+    <button type="button" data-v="takt"><svg viewBox="0 0 24 24"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg><span>Takt</span></button>
+    <button type="button" data-v="lob"><svg viewBox="0 0 24 24"><path d="M3 20L10 4 M8 20l7-16 M13 20l7-16"/></svg><span>Balance</span></button>
+    <button type="button" data-v="lookahead"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4z M4 9h16 M9 9v11 M14 9v11"/></svg><span>Lookahead</span></button>
+    <button type="button" data-v="constraints"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z M12 9v5 M12 16.5v.5"/></svg><span>Constraints</span></button>
+    <button type="button" data-v="weekly"><svg viewBox="0 0 24 24"><path d="M4 6h16 M4 12h16 M4 18h10 M17 17l2 2 3-4"/></svg><span>Weekly</span></button>
     <span class="grow"></span>
-    <button class="mini" id="xlsx" type="button" data-i="x_xlsx">Excel ↓</button>
-    <button class="mini" id="print" type="button" data-i="x_print">PDF ↓</button>
+    <button type="button" data-v="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7 M12 17v.5"/></svg><span>Help</span></button>
   </nav>
 
-  <section class="sec" id="master">
-    <h2><span class="mono">01</span><span data-i="h_master">Master plan</span></h2>
-    <p class="why" data-i="w_master">Phases and milestones only: the plan everyone agrees on, with the proposed takt train drawn in.</p>
-    <div class="chart" id="c-master"></div>
-  </section>
+  <main class="stage" id="stage">
+    <p class="err" id="err" hidden></p>
 
-  <section class="sec" id="pull">
-    <h2><span class="mono">02</span><span data-i="h_pull">Phase pull plan</span></h2>
-    <p class="why" data-i="w_pull">Read it right to left, the way a pull session works: from the phase milestone back to today, each note is a hand-off another trade needs.</p>
-    <div class="ctl"><label><span data-i="phase">Phase</span> <select id="phase"></select></label></div>
-    <div class="board" id="c-pull"></div>
-  </section>
+    <section class="view on" data-view="gantt">
+      <div class="vh"><h2>Gantt</h2><p>Your schedule as you made it. Every other view is built from it, with no setup.</p></div>
+      <div class="gantt" id="c-gantt"></div>
+    </section>
 
-  <section class="sec" id="takt">
-    <h2><span class="mono">03</span><span data-i="h_takt">Takt plan</span></h2>
-    <p class="why" data-i="w_takt">Repetitive work by zone, at one beat. Every trade gets one zone per takt and moves on: no trade waits, no two trades share a zone.</p>
-    <div class="ctl">
-      <label><span data-i="takt_time">Takt time</span> <input type="range" id="T" min="1" max="20" step="1"> <b class="mono" id="Tv"></b></label>
-      <label><input type="checkbox" id="buf"> <span data-i="buffer">One empty zone between trades</span></label>
-      <label><span data-i="workdays">Work week</span> <select id="wd"><option value="5" data-i="wd5">Mon–Fri</option><option value="6" data-i="wd6">Mon–Sat</option></select></label>
-    </div>
-    <div class="chips" id="trades"></div>
-    <div class="cmp" id="takt-cmp"></div>
-    <div class="chart" id="c-takt"></div>
-    <div class="tbl" id="c-crews"></div>
-  </section>
+    <section class="view" data-view="master">
+      <div class="vh"><h2>Master plan</h2><p>Phases and milestones only: the plan everyone agrees on, with the proposed takt train drawn in.</p></div>
+      <div class="chart" id="c-master"></div>
+    </section>
 
-  <section class="sec" id="lob">
-    <h2><span class="mono">04</span><span data-i="h_lob">Line of balance</span></h2>
-    <p class="why" data-i="w_lob">Each line is a trade going up the building. Your Gantt is the solid line; the takt plan is dashed. Lines that touch are two trades in one zone; lines that fan out are crews waiting.</p>
-    <div class="ctl"><label><input type="checkbox" id="showTakt" checked> <span data-i="show_takt">Show takt plan</span></label></div>
-    <div class="chart" id="c-lob"></div>
-    <div class="legend" id="lob-legend"></div>
-  </section>
+    <section class="view" data-view="pull">
+      <div class="vh"><h2>Phase pull plan</h2><p>Read it right to left, like a pull session: from the phase milestone back to the start, each note is a hand-off another trade needs.</p>
+        <label class="field inline"><span>Phase</span><select id="phase"></select></label></div>
+      <div class="board" id="c-pull"></div>
+    </section>
 
-  <section class="sec" id="lookahead">
-    <h2><span class="mono">05</span><span data-i="h_look">Six-week lookahead and constraint log</span></h2>
-    <p class="why" data-i="w_look">Everything due in the next six weeks, with the constraints we found in the schedule itself. Release a constraint when it is solved: the task becomes ready and can enter the weekly plan.</p>
-    <div class="ctl"><label><span data-i="status">Week of</span> <input type="date" id="status"></label>
-      <button class="mini" type="button" id="prevW">←</button><button class="mini" type="button" id="nextW">→</button></div>
-    <div class="cmp" id="look-kpi"></div>
-    <div class="tbl scroll" id="c-look"></div>
-    <h3 data-i="h_log">Constraint log</h3>
-    <div class="tbl scroll" id="c-log"></div>
-  </section>
+    <section class="view" data-view="takt">
+      <div class="vh"><h2>Takt plan</h2><p>Repetitive work by zone, at one beat. Every trade gets one zone per takt and moves on: no trade waits, no two trades share a zone. Tune it in the <a href="#" data-rt-go="lean">Lean</a> tab.</p></div>
+      <div class="cmp" id="takt-cmp"></div>
+      <div class="chart" id="c-takt"></div>
+      <div class="tbl" id="c-crews"></div>
+    </section>
 
-  <section class="sec" id="weekly">
-    <h2><span class="mono">06</span><span data-i="h_week">Weekly work plan</span></h2>
-    <p class="why" data-i="w_week">Only ready tasks are committed. Tick what was done on Friday: PPC measures how reliable the promises were, not how much was built, and every miss needs its reason.</p>
-    <div class="ppc-row">
-      <div class="ppc" id="ppc"></div>
-      <div class="pareto" id="pareto"></div>
-      <div class="hist" id="hist"></div>
-    </div>
-    <div class="tbl scroll" id="c-week"></div>
-    <div class="ctl"><button class="btn" type="button" id="close" data-i="close_week">Close the week and plan the next →</button></div>
-    <h3 data-i="h_blocked">Not committed: constraints still open</h3>
-    <div class="tbl" id="c-blocked"></div>
-  </section>
+    <section class="view" data-view="lob">
+      <div class="vh"><h2>Line of balance</h2><p>Each line is a trade going up the building. Your Gantt is the solid line; the takt plan is dashed. Lines that touch are two trades in one zone; lines that fan out are crews waiting.</p></div>
+      <div class="chart" id="c-lob"></div>
+      <div class="legend" id="lob-legend"></div>
+    </section>
 
-  <section class="sec how">
-    <h2><span class="mono">07</span><span data-i="h_how">How it reads your Gantt</span></h2>
-    <ul>
-      <li data-i="how1" data-html><b>Zones</b> come from task names or their summary rows: “Floor 3”, “Piso 3”, “Level 2”, “Zone B”, “Tower 1”, “P3”…</li>
-      <li data-i="how2" data-html><b>Trades</b> are the task name without the zone, or its summary row (“Masonry › Floor 3”). A trade that repeats in three or more zones joins the takt train.</li>
-      <li data-i="how3" data-html><b>Constraints</b> come from the schedule: unfinished predecessors, the first run of each trade, long-lead materials, crews that must grow to keep the takt, and trades sharing a zone.</li>
-      <li data-i="how4" data-html><b>MS Project .mpp</b> is a closed format: in Project use <i>File › Save As › XML</i>. From Excel, any sheet with name, start and finish (or duration) columns works.</li>
-    </ul>
-  </section>
-</main>
+    <section class="view" data-view="lookahead">
+      <div class="vh"><h2>Six-week lookahead</h2><p>Everything due in the next six weeks, with the constraints found in the schedule itself. A task is ready when all its constraints are released.</p></div>
+      <div class="cmp" id="look-kpi"></div>
+      <div class="tbl scroll" id="c-look"></div>
+    </section>
+
+    <section class="view" data-view="constraints">
+      <div class="vh"><h2>Constraint log</h2><p>Who has to do what, by when, so the work can start. Tick a constraint when it is solved: its task becomes ready for the weekly plan.</p></div>
+      <div class="tbl scroll" id="c-log"></div>
+    </section>
+
+    <section class="view" data-view="weekly">
+      <div class="vh"><h2>Weekly work plan</h2><p>Only ready tasks are committed. On Friday tick what was done: PPC measures how reliable the promises were, not how much was built, and every miss needs its reason.</p></div>
+      <div class="ppc-row">
+        <div class="ppc" id="ppc"></div>
+        <div class="pareto" id="pareto"></div>
+        <div class="hist" id="hist"></div>
+      </div>
+      <div class="tbl scroll" id="c-week"></div>
+      <h3>Not committed: constraints still open</h3>
+      <div class="tbl" id="c-blocked"></div>
+    </section>
+
+    <section class="view" data-view="help">
+      <div class="vh"><h2>How New Project reads your Gantt</h2><p>Open any MS Project XML, Excel or CSV schedule. It is read in your browser: nothing is uploaded.</p></div>
+      <div class="help">
+        <div><b>Zones</b><p>Come from task names or their summary rows: “Floor 3”, “Level 2”, “Zone B”, “Tower 1”, “P3”…</p></div>
+        <div><b>Trades</b><p>The task name without the zone, or its summary row (“Masonry › Floor 3”). A trade that repeats in three or more zones joins the takt train.</p></div>
+        <div><b>Constraints</b><p>Found in the schedule: unfinished predecessors, the first run of each trade, long-lead materials, crews that must grow to keep the takt, and trades sharing a zone.</p></div>
+        <div><b>MS Project .mpp</b><p>A closed format: in your scheduling software use <i>Save As › XML</i>. From Excel, any sheet with name, start and finish (or duration) columns works.</p></div>
+        <div><b>Your data</b><p>Released constraints, ticks and PPC history are kept in this browser only, per schedule.</p></div>
+        <div><b>Open source</b><p>Code and sample schedules on <a href="https://github.com/zeromouseclicks/zero-mouse-clicks/tree/main/docs/apps/lean-planner">GitHub</a>.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="insights" id="insights">
+    <div class="ih">Lean insights</div>
+    <div id="kpis"></div>
+  </aside>
+
+  <div class="zs-status" id="statusbar"></div>
+
+  <div class="dropzone" id="drop" hidden>
+    <input type="file" id="file" accept=".xml,.csv,.txt,.tsv,.xlsx,.xlsm,.mpp,.xls" hidden>
+    <div class="dz"><img src="/apps/icons/new-project.svg" alt="" width="64" height="64"><b>Drop your schedule</b><span class="mono">MS Project .xml · Excel .xlsx · .csv · read in your browser</span></div>
+  </div>
+</div>
 
 <script src="/apps/lean-planner/lean.js"></script>
 <script src="/apps/lean-planner/app.js"></script>
