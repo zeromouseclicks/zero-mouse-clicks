@@ -1,0 +1,56 @@
+/* Zero Mouse Clicks app shell: the frame every app opens in (title bar, ribbon, side bar, command line, status bar).
+   Shared by New CAD and New Project. Dark, quiet, dense, like desktop software. */
+:root {
+  --zs-bg:#0a0a09; --zs-panel:#111110; --zs-panel2:#161615; --zs-line:#232321; --zs-acc:#9fd0ff; --zs-fg:#f5f5f3; --zs-mute:#85857f; --zs-dim:#55554f;
+  --zs-title:40px; --zs-ribbon:76px; --zs-side:56px; --zs-status:24px; --zs-cmdh:74px;
+  --zs-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+.zs-title { display:flex; align-items:center; gap:12px; height:var(--zs-title); padding:0 12px 0 14px; background:var(--zs-panel); border-bottom:1px solid var(--zs-line);
+            font-size:13px; color:var(--zs-mute); user-select:none; position:relative; z-index:6; }
+.zs-title .zs-ico { width:20px; height:20px; border-radius:5px; display:block; }
+.zs-title .zs-name { color:var(--zs-fg); font-weight:600; letter-spacing:-.01em; }
+.zs-title .zs-file { font-family:var(--zs-mono); font-size:11.5px; color:var(--zs-mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.zs-title .zs-file b { color:var(--zs-fg); font-weight:500; }
+.zs-title .zs-sp { flex:1; }
+.zs-title a { color:var(--zs-mute); text-decoration:none; transition:color .2s; white-space:nowrap; } .zs-title a:hover { color:var(--zs-fg); }
+.zs-title .zs-back { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--zs-line); border-radius:6px; padding:3px 9px; font-size:12px; }
+.zs-title .zs-dots { display:flex; gap:7px; margin-right:4px; } .zs-title .zs-dots i { width:11px; height:11px; border-radius:50%; background:#2a2a27; display:block; }
+
+.zs-ribbon { display:flex; align-items:stretch; height:var(--zs-ribbon); background:linear-gradient(#141413, #10100f); border-bottom:1px solid var(--zs-line);
+             overflow-x:auto; overflow-y:hidden; scrollbar-width:none; position:relative; z-index:5; } .zs-ribbon::-webkit-scrollbar { display:none; }
+.zs-group { display:flex; flex-direction:column; padding:6px 8px 4px; border-right:1px solid var(--zs-line); flex:none; }
+.zs-tools { display:flex; gap:2px; flex:1; align-items:center; }
+.zs-glabel { font:10px var(--zs-mono); color:var(--zs-dim); text-align:center; letter-spacing:.04em; padding-top:2px; white-space:nowrap; }
+.zs-tool { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:54px; height:48px; padding:0 8px; border-radius:7px;
+           background:none; border:1px solid transparent; color:var(--zs-fg); font:500 11px Inter,system-ui,sans-serif; cursor:pointer; text-decoration:none; white-space:nowrap;
+           transition:background .15s, border-color .15s, opacity .2s; }
+.zs-tool svg { width:20px; height:20px; display:block; }
+.zs-tool:hover:not(:disabled) { background:#1d1d1b; border-color:#2c2c29; }
+.zs-tool:active:not(:disabled) { background:#242422; }
+.zs-tool:disabled { opacity:.32; cursor:default; }
+.zs-tool.primary { background:var(--zs-acc); color:#04121f; font-weight:600; min-width:88px; }
+.zs-tool.primary:hover:not(:disabled) { background:#b9ddff; border-color:transparent; }
+.zs-tool.on { background:#1d2a36; border-color:#2b4257; }
+
+.zs-side { display:flex; flex-direction:column; align-items:center; gap:4px; width:var(--zs-side); padding:8px 0; background:var(--zs-panel); border-right:1px solid var(--zs-line); }
+.zs-side .zs-tool { min-width:0; width:46px; height:46px; padding:0; font-size:9.5px; font-weight:500; color:var(--zs-mute); }
+.zs-side .zs-tool.on, .zs-side .zs-tool:hover { color:var(--zs-fg); }
+
+.zs-panel { background:var(--zs-panel); border-left:1px solid var(--zs-line); overflow-y:auto; scrollbar-width:thin; scrollbar-color:#2a2a27 transparent; }
+.zs-ph { display:flex; align-items:center; justify-content:space-between; height:32px; padding:0 14px; border-bottom:1px solid var(--zs-line);
+         font:500 10.5px var(--zs-mono); color:var(--zs-mute); letter-spacing:.06em; text-transform:uppercase; position:sticky; top:0; background:var(--zs-panel); z-index:2; }
+
+.zs-cmd { height:var(--zs-cmdh); background:#0c0c0b; border-top:1px solid var(--zs-line); font:12px var(--zs-mono); color:var(--zs-mute); display:flex; flex-direction:column; }
+.zs-cmd .zs-hist { flex:1; overflow:hidden; padding:4px 12px 0; display:flex; flex-direction:column; justify-content:flex-end; line-height:1.55; }
+.zs-cmd .zs-hist p { flex:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .zs-cmd .zs-hist p b { color:var(--zs-acc); font-weight:500; }
+.zs-cmd form { display:flex; align-items:center; gap:8px; padding:0 12px 5px; }
+.zs-cmd label { color:var(--zs-fg); white-space:nowrap; }
+.zs-cmd input { flex:1; min-width:0; background:none; border:0; outline:0; color:var(--zs-fg); font:inherit; caret-color:var(--zs-acc); }
+.zs-cmd input::placeholder { color:var(--zs-dim); }
+
+.zs-status { display:flex; align-items:center; height:var(--zs-status); background:var(--zs-panel); border-top:1px solid var(--zs-line); font:11px var(--zs-mono); color:var(--zs-mute); overflow:hidden; }
+.zs-cell { padding:0 10px; border-right:1px solid var(--zs-line); height:100%; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.zs-cell.grow { flex:1; border-right:0; }
+.zs-cell i { width:6px; height:6px; border-radius:50%; background:#a0ffc8; box-shadow:0 0 6px #a0ffc8; display:block; }
+button.zs-cell { background:none; border:0; border-right:1px solid var(--zs-line); font:inherit; color:var(--zs-dim); cursor:pointer; }
+button.zs-cell.on { color:var(--zs-acc); }

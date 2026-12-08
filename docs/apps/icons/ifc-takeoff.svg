@@ -1,21 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <defs>
-<linearGradient id="it-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6a8"/><stop offset="1" stop-color="#04614a"/></linearGradient>
-<radialGradient id="it-gl" cx=".3" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<clipPath id="it-cl"><path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z"/></clipPath>
-<filter id="it-sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".28"/></filter>
-<linearGradient id="it-lo" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+<radialGradient id="it-t" cx=".28" cy=".18" r="1"><stop offset="0" stop-color="#0f4a38"/><stop offset="1" stop-color="#03110c"/></radialGradient>
+<radialGradient id="it-g" cx=".5" cy=".62" r=".5"><stop offset="0" stop-color="#2ee6a8" stop-opacity=".55"/><stop offset="1" stop-color="#2ee6a8" stop-opacity="0"/></radialGradient>
+<linearGradient id="it-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".35" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
+<filter id="it-sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".5"/></filter>
+<clipPath id="it-c"><path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z"/></clipPath>
 </defs>
-<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="url(#it-bg)"/>
-<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="url(#it-lo)"/>
+<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="url(#it-t)"/>
+<g clip-path="url(#it-c)"><rect width="512" height="512" fill="url(#it-g)"/>
+<defs>
+<linearGradient id="it-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9ffe9"/><stop offset="1" stop-color="#5ff0b8"/></linearGradient>
+<linearGradient id="it-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fd99b"/><stop offset="1" stop-color="#0b8f63"/></linearGradient>
+<linearGradient id="it-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14a777"/><stop offset="1" stop-color="#05573c"/></linearGradient>
+<linearGradient id="it-tape" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd84a"/><stop offset="1" stop-color="#ffb21f"/></linearGradient>
+</defs>
 <g filter="url(#it-sh)">
-<g stroke="#f2fff9" stroke-width="12" stroke-linejoin="round">
-<path d="M256 96L396 168L256 240L116 168Z" fill="#f2fff9" fill-opacity=".95"/>
-<path d="M116 196L240 260V412L116 348Z" fill="#f2fff9" fill-opacity=".55"/>
-<path d="M396 196L272 260V412L396 348Z" fill="#f2fff9" fill-opacity=".3"/>
+<path d="M256 108L404 184L256 260L108 184Z" fill="url(#it-top)"/>
+<path d="M108 184L256 260V412L108 336Z" fill="url(#it-l)" fill-opacity=".95"/>
+<path d="M404 184L256 260V412L404 336Z" fill="url(#it-r)" fill-opacity=".95"/>
+<path d="M256 108L404 184L256 260L108 184Z M256 260V412" fill="none" stroke="#eafff6" stroke-opacity=".7" stroke-width="3" stroke-linejoin="round"/>
+<path d="M150 214L256 268L362 214" fill="none" stroke="#eafff6" stroke-opacity=".25" stroke-width="2"/>
+<path d="M98 348L256 430L414 348L414 368L256 450L98 368Z" fill="url(#it-tape)"/>
+<g stroke="#5a3a00" stroke-width="3" stroke-opacity=".75"><path d="M122 361v12M146 373v8M170 386v12M194 398v8M218 411v12M242 423v8"/><path d="M270 423v8M294 411v12M318 398v8M342 386v12M366 373v8M390 361v12"/></g>
 </g>
-<g stroke="#043d2f" stroke-width="6" stroke-opacity=".55"><path d="M150 230V250M180 246V266M210 262V282"/></g>
 </g>
-<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="url(#it-gl)"/>
-<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>
+<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="none" stroke="url(#it-rim)" stroke-width="5"/>
 </svg>

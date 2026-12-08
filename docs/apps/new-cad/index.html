@@ -436,31 +436,42 @@
   @media (hover:none), (max-width:980px) { #clicks { display:none; } }
   @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .pill i, .drop.busy::after, .mine::after, .wl li.on > i { animation:none; } }
 </style>
+<link rel="stylesheet" href="/apps/shell.css">
+<link rel="stylesheet" href="/apps/new-cad/cad.css">
 </head>
-<body>
+<body class="cad">
 <div id="bar"></div>
 
-<header>
-  <div class="crumbs">
-    <a class="brand" href="/" aria-label="Zero Mouse Clicks, all apps">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v22H5zM5 17h12M17 5v12" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
-      <span class="bt">Zero Mouse Clicks</span>
-    </a>
-    <span class="slash" aria-hidden="true">/</span>
-    <a class="appname" href="#top"><img src="/apps/icons/new-cad.svg" alt="" width="22" height="22">New CAD</a>
-  </div>
-  <div class="hr">
-  <nav aria-label="Main">
-    <a href="#set">What you get</a>
-    <a href="/how-it-works" class="hx">How it works</a>
-    <a href="/faq" class="hx">FAQ</a>
-    <a href="/beta">AI chats <span class="beta">beta</span></a>
-    <a href="/#apps">All apps</a>
-  </nav>
+<header class="zs-title">
+  <a href="/#apps" class="zs-back" aria-label="All Zero Mouse Clicks apps">&larr; Apps</a>
+  <img class="zs-ico" src="/apps/icons/new-cad.svg" alt="" width="20" height="20"><span class="zs-name">New CAD</span>
+  <span class="zs-file" id="zsFile"><b>Untitled</b> &middot; drop a floor plan to start</span>
+  <span class="zs-sp"></span>
+  <a href="/how-it-works">How it works</a><a href="/faq">FAQ</a><a href="/beta">AI chats</a>
   <nav class="lang mono" aria-label="Language"><span aria-current="true" title="English">EN</span><a href="/es" hreflang="es" lang="es" title="Español">ES</a><a href="/fr" hreflang="fr-CA" lang="fr-CA" title="Français">FR</a></nav>
-  <a class="hbtn" id="hbtn" href="#request">Make a plan set</a>
-  </div>
 </header>
+<nav class="zs-ribbon" aria-label="Tools">
+  <div class="zs-group"><div class="zs-tools">
+    <button class="zs-tool" type="button" data-do="open" title="Open a floor plan image (Ctrl+O)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5V15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H9.5L8 5H4a1 1 0 0 0-1 1.5Z"/><path d="M10 13.5V9.5M8 11.5l2-2 2 2"/></svg>Open</button>
+    <button class="zs-tool" type="button" data-do="link" title="Find the plan on a project or listing page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/></svg>From link</button>
+  </div><span class="zs-glabel">Input</span></div>
+  <div class="zs-group"><div class="zs-tools">
+    <button class="zs-tool" type="button" data-do="area" title="Set the apartment area (optional)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14v14H3z" stroke-dasharray="2.5 2"/><path d="M6 14l8-8M6 14h3M6 14v-3M14 6h-3M14 6v3"/></svg>Area</button>
+  </div><span class="zs-glabel">Scale</span></div>
+  <div class="zs-group"><div class="zs-tools">
+    <button class="zs-tool primary" type="button" data-do="run" title="Read the plan and draw the plan set (Enter)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v12H4z"/><path d="M4 10h5M9 4v6"/><path d="M12.5 12.5l3 3" stroke-width="1.8"/></svg>Plan set</button>
+  </div><span class="zs-glabel">Draw</span></div>
+  <div class="zs-group"><div class="zs-tools">
+    <button class="zs-tool" type="button" data-do="pdf" data-out disabled title="Download the six A3 sheets"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5V17a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5Z"/><path d="M12 2.5V6h3.5M7.5 12.5l2.5 2.5 2.5-2.5M10 9v6"/></svg>PDF</button>
+    <button class="zs-tool" type="button" data-do="3d" data-out disabled title="Walk through it in 3D"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5l6.5 3.7v7.6L10 17.5l-6.5-3.7V6.2Z"/><path d="M3.5 6.2L10 10l6.5-3.8M10 10v7.5"/></svg>3D</button>
+    <button class="zs-tool" type="button" data-do="xls" data-out disabled title="Quote request with these quantities (Excel)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4h13v12h-13z"/><path d="M3.5 8h13M3.5 12h13M8 4v12"/></svg>Quantities</button>
+    <button class="zs-tool" type="button" data-do="quote" data-out disabled title="Check a contractor's quote against the plan"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h10v15H5z"/><path d="M7.5 6.5h5M7.5 9.5h5M7.5 12.5h2.5"/><path d="M11.5 13.5l1.5 1.5 3-3"/></svg>Check quote</button>
+  </div><span class="zs-glabel">Output</span></div>
+  <div class="zs-group"><div class="zs-tools">
+    <a class="zs-tool" href="/beta" title="Use New CAD from ChatGPT, Claude or Gemini"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5l1.6 4.4L16 8.5l-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6Z"/><path d="M15.5 13.5l.6 1.5 1.4.5-1.4.6-.6 1.4-.5-1.4-1.5-.6 1.5-.5Z"/></svg>AI chat</a>
+    <button class="zs-tool" type="button" data-do="help" title="Help and contact"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M8 8a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5M10 14v.2"/></svg>Help</button>
+  </div><span class="zs-glabel">Help</span></div>
+</nav>
 
 <main id="top">
 <div class="v3" id="v3" hidden role="dialog" aria-modal="true" aria-label="3D view of the apartment">
@@ -475,14 +486,21 @@
   <p class="v3h mono" id="v3h">Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.</p>
 </div>
 
-<section class="hero rv" id="request">
+<section class="hero" id="request">
   <div class="wrap">
-    <div class="tool">
+    <aside class="zs-side" aria-label="Views">
+      <button class="zs-tool on" type="button" data-view="read" title="How New CAD reads a plan"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/><path d="M3 10h14"/></svg>Read</button>
+      <button class="zs-tool" type="button" data-view="sheets" title="The six sheets you get"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11v11H6z"/><path d="M3 6v11h11"/></svg>Sheets</button>
+      <button class="zs-tool" type="button" data-view="grid" title="Grid on or off"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3l7 4-7 4-7-4Z"/><path d="M3 11l7 4 7-4"/></svg>Grid</button>
+    </aside>
+    <div class="tool zs-panel">
+      <div class="zs-ph"><span>Properties</span><span id="zsState">Ready</span></div>
       <a class="pill aip mono" href="#ai"><i></i>New &middot; ask ChatGPT or Claude for the plans <b aria-hidden="true">&rarr;</b></a>
       <h1 class="sp">A brochure in.<br><em>A plan set out.</em></h1>
       <p class="sub fade">Drop a developer's floor plan. Get six A3 sheets in one PDF, with the floor, wall and ceiling areas to quote.</p>
 
       <form class="req fade" id="req" novalidate>
+        <p class="zs-lbl">1 &middot; Floor plan</p>
         <label class="drop" id="drop">
           <input type="file" name="file" id="file" accept="image/*">
           <img id="thumb" alt="">
@@ -495,6 +513,7 @@
             <span class="mono" id="dzs">or choose an image &middot; JPG, PNG, WEBP</span>
           </span>
         </label>
+        <p class="zs-lbl">2 &middot; Area <span>optional, read from the plan if empty</span></p>
         <div class="row">
           <div class="af">
             <input type="text" name="area" id="area" inputmode="decimal" placeholder="Area (optional)" maxlength="24" aria-label="Apartment area, optional. Leave it empty to read it from the plan.">
@@ -813,6 +832,17 @@
 
 </main>
 
+<div class="zs-cmd" aria-label="Command line">
+  <div class="zs-hist" id="zsHist" aria-live="polite"><p>New CAD ready. Everything runs on this device; nothing is uploaded.</p><p>Drop a floor plan anywhere, or type <b>open</b>, <b>link</b>, <b>area 55</b>, <b>run</b>, <b>pdf</b>, <b>3d</b>, <b>help</b>.</p></div>
+  <form id="zsCmdF" autocomplete="off"><label for="zsCmd">Command:</label><input id="zsCmd" type="text" spellcheck="false" placeholder="open · link &lt;url&gt; · area 55 · run · pdf · 3d · quote · help"></form>
+</div>
+<div class="zs-status" aria-label="Status">
+  <span class="zs-cell" id="zsXY">X 0.00 &nbsp;Y 0.00 m</span>
+  <button class="zs-cell on" type="button" id="zsGrid">GRID</button>
+  <span class="zs-cell">1:50</span><span class="zs-cell">A3</span><span class="zs-cell" id="zsUnit">m</span>
+  <span class="zs-cell grow"></span>
+  <span class="zs-cell"><i></i>Local &middot; nothing uploaded</span>
+</div>
 <footer>
   <span>&copy; 2026 Zero Mouse Clicks &middot; open source, Apache-2.0</span>
   <nav aria-label="Footer">
@@ -1767,6 +1797,7 @@
 })();
 </script>
 <script src="/howto.js?v=2" defer></script>
+<script src="/apps/new-cad/cad.js" defer></script>
 <script src="/app/quote.js?v3" defer></script>
 </body>
 </html>

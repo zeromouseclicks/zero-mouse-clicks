@@ -1,0 +1,86 @@
+/* New CAD inside the app shell: a drawing workspace, not a web page. */
+body.cad { height:100vh; height:100dvh; overflow:hidden; display:grid; grid-template-rows:var(--zs-title) var(--zs-ribbon) minmax(0, 1fr) var(--zs-cmdh) var(--zs-status);
+           background:var(--zs-bg); }
+body.cad > footer, body.cad #clicks, body.cad #bar, body.cad .hbtn { display:none !important; }
+body.cad header.zs-title { position:relative; inset:auto; background:var(--zs-panel); }
+body.cad header.zs-title nav.lang { margin-left:6px; }
+
+body.cad main#top { min-height:0; overflow:hidden; position:relative; }
+body.cad main#top > section:not(#request):not(#contact) { display:none; }
+body.cad .hero { padding:0; min-height:0; height:100%; display:block; text-align:left; }
+body.cad .hero .wrap { max-width:none; height:100%; padding:0; margin:0; display:grid; gap:0; align-items:stretch;
+                       grid-template-columns:var(--zs-side) minmax(0, 1fr) 360px; }
+body.cad .zs-side { grid-column:1; grid-row:1; }
+body.cad .demo { grid-column:2; grid-row:1; min-width:0; min-height:0; max-width:none; width:auto; margin:0; position:relative; display:flex; flex-direction:column;
+                 background:#0b0d10; opacity:1 !important; transform:none !important; }
+body.cad .tool { grid-column:3; grid-row:1; padding:0 0 18px; min-height:0; }
+
+/* the canvas: model space with a grid, a UCS icon and the drawing in the middle */
+body.cad .demo::before { content:""; position:absolute; inset:0; pointer-events:none;
+  background-image:linear-gradient(rgba(159,208,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(159,208,255,.06) 1px, transparent 1px),
+                   linear-gradient(rgba(159,208,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(159,208,255,.025) 1px, transparent 1px);
+  background-size:100px 100px, 100px 100px, 20px 20px, 20px 20px; }
+body.cad.nogrid .demo::before { display:none; }
+body.cad .demo::after { content:""; position:absolute; left:18px; bottom:64px; width:44px; height:44px; pointer-events:none; opacity:.8;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath d='M4 40V6M4 40h34' stroke='%239fd0ff' stroke-width='1.5' fill='none'/%3E%3Cpath d='M4 6l-3 5h6zM38 40l-5-3v6z' fill='%239fd0ff'/%3E%3Ctext x='8' y='12' font-family='monospace' font-size='8' fill='%239fd0ff'%3EY%3C/text%3E%3Ctext x='32' y='36' font-family='monospace' font-size='8' fill='%239fd0ff'%3EX%3C/text%3E%3C/svg%3E") no-repeat; }
+body.cad .stage { flex:1; min-height:0; aspect-ratio:auto; margin:28px 28px 0; border-radius:10px; border-color:#1d2a36; cursor:crosshair; }
+body.cad .stage .sv svg { width:100%; height:100%; }
+body.cad .steps { margin:0; padding:10px 28px 12px; gap:14px; position:relative; z-index:2; }
+body.cad .step span { font-size:12px; }
+
+/* the properties panel: the input form, then the results */
+body.cad .tool > .pill, body.cad .tool > h1, body.cad .tool > .sub { display:none; }
+body.cad .req, body.cad .done { margin:0; padding:14px; max-width:none; }
+body.cad .drop { min-height:150px; border-radius:10px; }
+body.cad .drop .dz b { font-size:15px; }
+body.cad .row { display:flex !important; flex-direction:column; gap:10px; grid-template-columns:none; }
+body.cad .zs-lbl { font:500 10.5px var(--zs-mono); color:var(--zs-mute); letter-spacing:.04em; margin:16px 0 8px; } body.cad .zs-lbl:first-child { margin-top:2px; }
+body.cad .zs-lbl span { color:var(--zs-dim); letter-spacing:0; margin-left:4px; }
+body.cad .row .btn { min-height:46px; }
+body.cad .pgr button { font:500 13px Inter,system-ui,sans-serif; padding:9px 14px; }
+body.cad .pg .pgl { font-size:11px; }
+body.cad .row .af, body.cad .row .btn { width:100%; }
+body.cad .row .btn { border-radius:8px; }
+body.cad .row .af { border-radius:8px; }
+body.cad .pg { margin-top:14px; } body.cad .pg .pgl { display:block; margin-bottom:6px; }
+body.cad .pgr input, body.cad .pgr button { border-radius:8px; }
+body.cad #fine { font-size:11px; }
+body.cad .done { text-align:left; }
+body.cad .done > svg { width:36px; height:36px; }
+body.cad .done .dt { font-size:20px; }
+body.cad .done .btn.dl { width:100%; border-radius:8px; text-align:center; }
+body.cad .qk { margin-top:20px; padding-top:16px; border-top:1px solid var(--zs-line); }
+
+/* help and contact open as a sheet over the workspace */
+body.cad #contact { display:none; }
+body.cad #contact:target, body.cad.helpopen #contact { display:block; position:fixed; z-index:40; inset:calc(var(--zs-title) + var(--zs-ribbon)) 0 0 auto; width:min(520px, 100%);
+  background:var(--zs-panel); border-left:1px solid var(--zs-line); overflow-y:auto; padding:8px 0 30px; box-shadow:-30px 0 60px rgba(0,0,0,.5); }
+body.cad #contact .wrap { padding:0 22px; }
+body.cad #contact .zs-x { position:sticky; top:0; float:right; margin:8px 14px 0 0; background:var(--zs-panel2); border:1px solid var(--zs-line); color:var(--zs-fg);
+  border-radius:6px; padding:3px 9px; font:12px var(--zs-mono); cursor:pointer; z-index:2; }
+
+/* drop anywhere */
+body.cad.dragging .demo { outline:2px dashed var(--zs-acc); outline-offset:-10px; }
+
+/* phones and narrow windows: the same tools, stacked, and the page scrolls */
+@media (max-width:900px) {
+  body.cad { height:auto; overflow:auto; display:block; }
+  body.cad .zs-title { position:sticky; top:0; }
+  body.cad .zs-title > a:not(.zs-back), body.cad .zs-title .zs-file { display:none; }
+  body.cad .zs-ribbon { position:sticky; top:var(--zs-title); height:68px; }
+  body.cad .zs-tool { min-width:50px; }
+  body.cad .hero .wrap { display:flex; flex-direction:column; height:auto; }
+  body.cad .zs-side { display:none; }
+  body.cad .tool { order:1; border-left:0; overflow:visible; }
+  body.cad .demo { order:2; height:auto; min-height:0; }
+  body.cad .stage { flex:none; aspect-ratio:700/650; margin:14px; }
+  body.cad .demo::after { display:none; }
+  body.cad .steps { padding:4px 14px 14px; }
+  body.cad .zs-cmd { display:none; }
+  body.cad .zs-status { position:sticky; bottom:0; }
+  body.cad .zs-status #zsXY, body.cad .zs-status .zs-cell:nth-child(3), body.cad .zs-status .zs-cell:nth-child(4), body.cad .zs-status #zsUnit { display:none; }
+}
+body.cad .done .ghost { display:block; width:100%; margin-top:10px; background:transparent; color:var(--zs-fg); border:1px solid #2c2c29; border-radius:8px;
+  padding:11px 14px; font:500 14px Inter,system-ui,sans-serif; cursor:pointer; transition:border-color .2s; }
+body.cad .done .ghost:hover { border-color:var(--zs-acc); }
+body.cad .qpaste .ghost { width:auto; display:inline-block; }
