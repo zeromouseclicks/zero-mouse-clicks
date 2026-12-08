@@ -227,6 +227,7 @@ input[type=checkbox] { accent-color:var(--zs-acc); width:14px; height:14px; }
 .bb.ghost { background:none; color:var(--zs-fg); border-color:#34342f; font-weight:500; } .bb.ghost:hover { border-color:var(--zs-acc); filter:none; }
 .banner { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:12px 16px 0; padding:10px 14px; border:1px solid rgba(255,154,60,.35); border-radius:10px;
   background:linear-gradient(90deg, rgba(255,154,60,.10), rgba(255,154,60,.02)); font-size:12.5px; }
+.banner[hidden] { display:none; }
 .banner b { font-weight:600; } .banner > span:not(.grow) { color:var(--body); }
 .view[data-view=gantt] .banner { margin:10px 16px 0; }
 .help-actions { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }

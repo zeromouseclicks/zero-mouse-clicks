@@ -230,7 +230,8 @@ function renderGantt() {
       bars += `<path d="M${cx} ${yy + 5}l7 7-7 7-7-7z" fill="var(--zs-acc)"><title>${esc(tk.name)} · ${esc(fmtY(tk.start))}</title></path><text x="${cx + 11}" y="${yy + 16}" style="fill:var(--zs-fg)">${esc(fmt(tk.start))}</text>`;
     } else {
       const a = x(tk.start), b = Math.max(a + 3, x(tk.finish + 1));
-      bars += `<rect x="${a}" y="${yy + 6}" width="${b - a}" height="12" rx="3" fill="${taskColor(tk)}"><title>${esc(tk.name)} · ${esc(fmt(tk.start))} → ${esc(fmt(tk.finish))} · ${tk.dur} d</title></rect>`;
+      bars += `<rect x="${a}" y="${yy + 6}" width="${b - a}" height="12" rx="3" fill="${taskColor(tk)}"><title>${esc(tk.name)} · ${esc(fmt(tk.start))} → ${esc(fmt(tk.finish))} · ${tk.dur} d${tk.pct ? ' · ' + Math.round(tk.pct) + '% complete' : ''}</title></rect>`;
+      if (tk.pct > 0) bars += `<rect x="${a}" y="${yy + 10}" width="${(b - a) * Math.min(100, tk.pct) / 100}" height="4" rx="1" fill="#000" opacity=".55" pointer-events="none"/>`;
       if (tk.res && ww >= 11) bars += `<text x="${b + 6}" y="${yy + 16}">${esc(trunc(tk.res, 28))}</text>`;
     }
     if (!tk.summary) for (const p of tk.predTasks) {
