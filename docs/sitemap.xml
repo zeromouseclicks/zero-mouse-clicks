@@ -2,33 +2,38 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://zeromouseclicks.com/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://zeromouseclicks.com/"/>
+  </url>
+  <url>
+    <loc>https://zeromouseclicks.com/apps/new-cad/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://zeromouseclicks.com/apps/new-cad/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://zeromouseclicks.com/es"/>
     <xhtml:link rel="alternate" hreflang="fr-CA" href="https://zeromouseclicks.com/fr"/>
     <xhtml:link rel="alternate" hreflang="fr" href="https://zeromouseclicks.com/fr"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://zeromouseclicks.com/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://zeromouseclicks.com/apps/new-cad/"/>
   </url>
   <url>
     <loc>https://zeromouseclicks.com/es</loc>
     <lastmod>2026-11-19</lastmod>
     <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://zeromouseclicks.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://zeromouseclicks.com/apps/new-cad/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://zeromouseclicks.com/es"/>
     <xhtml:link rel="alternate" hreflang="fr-CA" href="https://zeromouseclicks.com/fr"/>
     <xhtml:link rel="alternate" hreflang="fr" href="https://zeromouseclicks.com/fr"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://zeromouseclicks.com/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://zeromouseclicks.com/apps/new-cad/"/>
   </url>
   <url>
     <loc>https://zeromouseclicks.com/fr</loc>
     <lastmod>2026-11-19</lastmod>
     <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://zeromouseclicks.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://zeromouseclicks.com/apps/new-cad/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://zeromouseclicks.com/es"/>
     <xhtml:link rel="alternate" hreflang="fr-CA" href="https://zeromouseclicks.com/fr"/>
     <xhtml:link rel="alternate" hreflang="fr" href="https://zeromouseclicks.com/fr"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://zeromouseclicks.com/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://zeromouseclicks.com/apps/new-cad/"/>
   </url>
   <url>
     <loc>https://zeromouseclicks.com/how-it-works</loc>
@@ -149,11 +154,6 @@
     <xhtml:link rel="alternate" hreflang="fr-CA" href="https://zeromouseclicks.com/beta-fr"/>
     <xhtml:link rel="alternate" hreflang="fr" href="https://zeromouseclicks.com/beta-fr"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://zeromouseclicks.com/beta"/>
-  </url>
-  <url>
-    <loc>https://zeromouseclicks.com/apps/</loc>
-    <lastmod>2026-12-08</lastmod>
-    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://zeromouseclicks.com/apps/lean-planner/</loc>

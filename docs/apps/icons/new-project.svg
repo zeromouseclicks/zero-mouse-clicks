@@ -3,14 +3,19 @@
 <linearGradient id="np-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb547"/><stop offset="1" stop-color="#d9480f"/></linearGradient>
 <radialGradient id="np-gl" cx=".3" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>
 <clipPath id="np-cl"><path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z"/></clipPath>
+<filter id="np-sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".28"/></filter>
+<linearGradient id="np-lo" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
 </defs>
 <path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="url(#np-bg)"/>
+<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="url(#np-lo)"/>
+<g filter="url(#np-sh)">
 <g stroke="#fff" stroke-opacity=".22" stroke-width="4"><path d="M96 396H416M96 340H416M96 284H416M96 228H416M96 172H416M96 116H416"/></g>
 <g fill="none" stroke-linecap="round" stroke-width="22">
 <path d="M104 396L232 116" stroke="#fff8ee"/>
 <path d="M168 396L296 116" stroke="#fff8ee" stroke-opacity=".86"/>
 <path d="M232 396L360 116" stroke="#fff8ee" stroke-opacity=".7"/>
 <path d="M296 396L424 116" stroke="#fff8ee" stroke-opacity=".54"/>
+</g>
 </g>
 <path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="url(#np-gl)"/>
 <path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>

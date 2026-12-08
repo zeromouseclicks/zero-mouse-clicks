@@ -2,16 +2,1771 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>New CAD — Zero Mouse Clicks</title>
-<link rel="canonical" href="https://zeromouseclicks.com/">
-<meta name="robots" content="noindex, follow">
-<meta http-equiv="refresh" content="0; url=/#request">
-<script>
-  // New CAD lives on the home page for now; keep any ?plan=, ?page=, ?area= parameters
-  location.replace('/' + location.search + (location.hash || '#request'));
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New CAD: brochure floor plan to architectural plan set — Zero Mouse Clicks</title>
+<meta name="description" content="Turn the floor plan image from a brochure or listing into an architectural plan set: six A3 sheets in one PDF, with the floor, wall and ceiling areas to quote. Free, open source, runs in your browser.">
+<link rel="canonical" href="https://zeromouseclicks.com/apps/new-cad/">
+<link rel="alternate" hreflang="en" href="https://zeromouseclicks.com/apps/new-cad/">
+<link rel="alternate" hreflang="es" href="https://zeromouseclicks.com/es">
+<link rel="alternate" hreflang="fr-CA" href="https://zeromouseclicks.com/fr">
+<link rel="alternate" hreflang="fr" href="https://zeromouseclicks.com/fr">
+<link rel="alternate" hreflang="x-default" href="https://zeromouseclicks.com/apps/new-cad/">
+<meta name="theme-color" content="#000000">
+<meta property="og:site_name" content="Zero Mouse Clicks">
+<meta property="og:title" content="New CAD — a brochure in, a plan set out">
+<meta property="og:description" content="Drop a floor plan image from a brochure or listing. Get an architectural plan set, six A3 sheets in one PDF with the areas to quote. Free, in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zeromouseclicks.com/apps/new-cad/">
+<meta property="og:image" content="https://zeromouseclicks.com/img/A-101_floor_plan.png">
+<meta property="og:image:alt" content="Sheet A-101: an architectural floor plan with dimensions drawn from a brochure image">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://zeromouseclicks.com/#org", "name": "Zero Mouse Clicks", "url": "https://zeromouseclicks.com/", "logo": {"@type": "ImageObject", "url": "https://zeromouseclicks.com/logo.png", "width": 512, "height": 512}, "sameAs": ["https://github.com/zeromouseclicks/zero-mouse-clicks"], "email": "zeromouseclicks@agentmail.to"}, {"@type": "WebSite", "@id": "https://zeromouseclicks.com/#website", "url": "https://zeromouseclicks.com/", "name": "Zero Mouse Clicks", "inLanguage": ["en", "es", "fr-CA"], "publisher": {"@id": "https://zeromouseclicks.com/#org"}}, {"@type": "WebApplication", "@id": "https://zeromouseclicks.com/apps/new-cad/#app", "name": "New CAD", "alternateName": "Zero Mouse Clicks New CAD", "url": "https://zeromouseclicks.com/apps/new-cad/", "description": "Turns the floor plan image from a developer's brochure or a real-estate listing into an architectural plan set: six A3 drawing sheets in one PDF (floor plan with dimensions and the function and area of each space, quantity takeoff of floors, walls, ceilings, skirting, doors and windows, floor finishes, walls and ceilings, schematic electrical). Runs entirely in the browser; nothing is uploaded.", "applicationCategory": "DesignApplication", "applicationSubCategory": "Floor plan to CAD drawings", "operatingSystem": "Any (web browser with WebAssembly)", "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://zeromouseclicks.com/img/A-101_floor_plan.png", "screenshot": "https://zeromouseclicks.com/img/plan_set_6_sheets.jpg", "license": "https://www.apache.org/licenses/LICENSE-2.0", "softwareVersion": "0.5", "featureList": ["Reads walls, doors, windows and room labels from a floor plan image", "Scale from printed room dimensions or the declared area (m² or sq ft)", "Six A3 sheets in one PDF, with floor, wall and ceiling areas, skirting, doors and windows to quote", "Runs in the browser, no upload, no LLM tokens", "Open source under Apache-2.0"], "publisher": {"@id": "https://zeromouseclicks.com/#org"}, "inLanguage": "en"}, {"@type": "SoftwareSourceCode", "@id": "https://zeromouseclicks.com/#code", "name": "zero-mouse-clicks", "codeRepository": "https://github.com/zeromouseclicks/zero-mouse-clicks", "programmingLanguage": "Python", "license": "https://www.apache.org/licenses/LICENSE-2.0", "targetProduct": {"@id": "https://zeromouseclicks.com/apps/new-cad/#app"}, "publisher": {"@id": "https://zeromouseclicks.com/#org"}}]}
 </script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cpath d='M8 8h16v16H8zM8 17h9M17 8v9' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#000; --fg:#f5f5f3; --mute:#85857f; --line:#1f1f1d; --ink:#9fd0ff; --door:#ffc878; --win:#a0ffc8; --fix:#beaaff; --mx:50vw; --my:30vh; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--bg); color:var(--fg); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+         line-height:1.5; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+  a { color:inherit; }
+  .wrap { position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:0 28px; }
+  .mono { font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-size:12px; letter-spacing:0; color:var(--mute); }
+  #bar { position:fixed; inset:0 0 auto 0; height:2px; background:var(--ink); transform-origin:0 50%; transform:scaleX(0); z-index:8; }
+
+  header { position:fixed; inset:0 0 auto 0; z-index:6; display:flex; align-items:center; justify-content:space-between; height:64px; padding:0 28px;
+           background:linear-gradient(#000 20%, transparent); }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:600; letter-spacing:-.01em; text-decoration:none; font-size:15px; }
+  .brand svg { width:20px; height:20px; }
+  header .hr { display:flex; align-items:center; gap:22px; }
+  header nav.lang { display:flex; gap:2px; font-size:11px; border:1px solid var(--line); border-radius:999px; padding:3px; color:var(--mute); }
+  header nav.lang a, header nav.lang span { padding:3px 8px; border-radius:999px; line-height:1.4; text-decoration:none; }
+  header nav.lang span { background:#1c1c1a; color:var(--fg); } header nav.lang a:hover { color:var(--fg); }
+  .hbtn { background:var(--fg); color:#000; font-weight:600; font-size:13px; text-decoration:none; padding:7px 14px; border-radius:999px;
+          white-space:nowrap; transition:opacity .3s, transform .3s, visibility .3s, box-shadow .3s; }
+  .hbtn:hover { box-shadow:0 0 0 5px rgba(245,245,243,.08), 0 0 30px rgba(159,208,255,.35); }
+  .hbtn.away { opacity:0; visibility:hidden; transform:translateY(-4px); }
+  .fine .beta, header .beta { color:#a0ffc8; font-size:9px; letter-spacing:.04em; vertical-align:super; margin-left:2px; }
+  @media (max-width:980px) { header .hr { gap:14px; } header nav[aria-label="Main"] { gap:16px; } header nav a.hx { display:none; } }
+  @media (max-width:700px) { header nav[aria-label="Main"] { display:none; } }
+  @media (max-width:480px) { .brand .bt { display:none; } header { padding:0 18px; } }
+  header nav { display:flex; gap:22px; font-size:14px; color:var(--mute); }
+  header nav a { text-decoration:none; transition:color .2s; } header nav a:hover { color:var(--fg); }
+  .btn { display:inline-block; background:var(--fg); color:#000; font-weight:600; text-decoration:none; padding:12px 24px;
+         border-radius:999px; font-size:15px; transition:box-shadow .3s; will-change:transform; }
+  .btn:hover { box-shadow:0 0 0 6px rgba(245,245,243,.08), 0 0 40px rgba(159,208,255,.35); }
+
+  h1, h2 { font-weight:600; letter-spacing:-.045em; line-height:1.02; text-wrap:balance; }
+  h1 em, h2 em { font-style:normal; color:#5c5c57; }
+  h1 { font-size:clamp(42px, 5.6vw, 76px); }
+  h2 { font-size:clamp(34px, 5.4vw, 68px); }
+  .wd { display:inline-block; will-change:transform, filter; }
+  .sub { color:var(--mute); font-size:clamp(16px, 1.5vw, 19px); max-width:470px; margin-top:20px; text-wrap:pretty; }
+  section { position:relative; padding:clamp(64px, 8.5vw, 120px) 0; text-align:center; }
+  section .sub { margin-left:auto; margin-right:auto; }
+  .m .wd, .m .fade { opacity:0; }
+
+  /* hero: the tool on the left, how it works on the right */
+  .hero { padding-top:clamp(96px, 9vw, 120px); padding-bottom:clamp(60px, 7vw, 96px); text-align:left; min-height:min(100svh, 980px); display:flex; align-items:center; }
+  .hero .wrap { width:100%; display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.06fr); gap:clamp(36px, 5vw, 76px); align-items:center; }
+  .hero .sub { margin-left:0; }
+  .pill { display:inline-flex; align-items:center; gap:8px; padding:6px 12px 6px 10px; border:1px solid var(--line); border-radius:999px; margin-bottom:22px;
+          font-size:11px; background:rgba(255,255,255,.02); }
+  .pill i { width:6px; height:6px; border-radius:50%; background:var(--win); box-shadow:0 0 10px var(--win); animation:blink 2.4s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity:.35; } }
+  /* AI chats (beta) */
+  .crumbs { display:flex; align-items:center; gap:12px; } .crumbs .slash { color:#3a3a36; font-size:18px; }
+  .appname { display:flex; align-items:center; gap:8px; font-weight:600; font-size:15px; letter-spacing:-.01em; text-decoration:none; white-space:nowrap; }
+  .appname img { width:22px; height:22px; border-radius:6px; }
+  @media (max-width:480px) { .crumbs .slash { display:none; } }
+  .apptag { margin-bottom:14px; } .apptag a { text-decoration:none; } .apptag a:hover { color:var(--fg); } .apptag b { font-weight:500; color:var(--fg); }
+  .aip { text-decoration:none; color:var(--fg); margin-bottom:22px; transition:border-color .3s, box-shadow .3s; }
+  .aip b { font-weight:400; color:var(--ink); margin-left:2px; transition:transform .3s; display:inline-block; }
+  .aip:hover { border-color:#3a3a36; box-shadow:0 0 30px rgba(160,255,200,.12); } .aip:hover b { transform:translateX(3px); }
+  #ai { text-align:left; }
+  #ai .wrap { display:grid; grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr); gap:clamp(32px, 5vw, 72px); align-items:center; }
+  #ai .sub { margin-left:0; }
+  #ai .acts { display:flex; flex-wrap:wrap; align-items:center; gap:14px 20px; margin-top:28px; }
+  #ai .ghost { color:var(--fg); text-decoration:none; border-bottom:1px solid #3a3a36; padding-bottom:2px; font-size:12px; }
+  #ai .ghost:hover { border-color:var(--ink); }
+  #ai .aif { min-width:0; }
+  @media (max-width:900px) { #ai .wrap { grid-template-columns:1fr; } }
+
+  /* the tool */
+  .req { max-width:520px; margin-top:30px; text-align:left; }
+  .drop { position:relative; display:flex; align-items:center; justify-content:center; min-height:168px; border-radius:18px; cursor:pointer;
+          border:1px dashed #3a3a36; background:rgba(255,255,255,.02); overflow:hidden; transition:border-color .3s, background .3s; }
+  .drop:hover, .drop.over { border-color:var(--ink); background:rgba(159,208,255,.05); }
+  .drop.over { box-shadow:0 0 0 6px rgba(159,208,255,.1); }
+  .drop.has { border-style:solid; border-color:#2a2a27; }
+  .drop input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .drop img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#fff; opacity:0; pointer-events:none; }
+  .drop.has img[src] { opacity:1; }
+  .drop::after { content:""; position:absolute; top:0; bottom:0; left:0; width:2px; background:#fff; opacity:0; pointer-events:none;
+                 box-shadow:0 0 10px 2px var(--ink), -60px 0 60px 20px rgba(159,208,255,.25); }
+  .drop.busy { cursor:progress; } .drop.busy input { pointer-events:none; }
+  .drop.busy::after { opacity:1; animation:sweep 2.6s cubic-bezier(.45,0,.55,1) infinite alternate; }
+  @keyframes sweep { from { left:0; } to { left:calc(100% - 2px); } }
+  .dz { position:relative; display:flex; flex-direction:column; align-items:center; gap:8px; padding:22px; text-align:center; pointer-events:none; }
+  .dz svg { width:26px; height:26px; color:var(--ink); }
+  .dz b { font-weight:600; font-size:16px; }
+  .dz .mono { margin:0; font-size:11px; text-transform:none; letter-spacing:.03em; }
+  .drop.has.pic .dz { position:absolute; left:10px; right:10px; bottom:10px; flex-direction:row; justify-content:center; padding:7px 12px;
+                      border-radius:999px; background:rgba(0,0,0,.78); backdrop-filter:blur(8px); }
+  .drop.has.pic .dz svg { display:none; }
+  .drop.has.pic .dz b { font-size:13px; font-weight:500; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row { display:grid; grid-template-columns:1.3fr 1fr; gap:10px; margin-top:10px; }
+  .row input { width:100%; background:#0b0b0a; color:var(--fg); border:1px solid #2a2a27; border-radius:999px; padding:14px 20px;
+               font:inherit; font-size:15px; outline:none; transition:border-color .25s, box-shadow .25s; }
+  .row input::placeholder { color:#5d5d58; }
+  .row input:focus { border-color:var(--ink); box-shadow:0 0 0 4px rgba(159,208,255,.12); }
+  .row input.bad, .drop.bad { border-color:#ff6b6b; }
+  .af { position:relative; min-width:0; }
+  .af > input { padding-right:124px; }
+  .unit { position:absolute; right:6px; top:6px; bottom:6px; display:flex; gap:2px; padding:3px; border-radius:999px; background:#141413; border:1px solid #242422; }
+  .unit label { position:relative; display:flex; cursor:pointer; }
+  .row .unit input { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; padding:0; border:0; cursor:pointer; }
+  .unit span { display:flex; align-items:center; padding:0 10px; border-radius:999px; font-family:"JetBrains Mono",ui-monospace,monospace; font-size:12px; letter-spacing:.03em; color:var(--mute); transition:color .2s, background .2s; white-space:nowrap; }
+  .unit label:hover span { color:var(--fg); }
+  .unit input:checked + span { background:var(--fg); color:#000; }
+  .unit input:focus-visible + span { box-shadow:0 0 0 3px rgba(159,208,255,.45); }
+  .send { display:block; width:100%; border:0; cursor:pointer; font:inherit; font-weight:600; font-size:15px; padding:14px 20px; position:relative; overflow:hidden; text-align:center; }
+  .send[disabled] { cursor:progress; }
+  /* while it works */
+  .req.work .row, .req.work #fine, .req.work .msg { display:none; }
+  .drop { transition:border-color .3s, background .3s, min-height .5s cubic-bezier(.2,.8,.2,1); }
+  .drop.busy { min-height:min(300px, 62vw); border-color:#1d2a36; background:#05070a; }
+  .drop.busy .dz { display:none; }
+  .drop.busy #thumb { opacity:.9; }
+  .drop .lv, .mine .lv { opacity:0; background:#05070a; }
+  .seeing .lv[src] { opacity:1; }
+  .see { position:absolute; left:10px; top:10px; z-index:2; display:none; gap:6px; flex-wrap:wrap; pointer-events:none; }
+  .see.low { top:auto; bottom:10px; right:10px; justify-content:center; }
+  .seeing .see { display:flex; } .drop .see.low { gap:4px; } .drop .see.low .chip { padding:4px 7px; font-size:10px; gap:5px; }
+  .drop { scroll-margin-top:76px; } .mine .see { left:14px; top:14px; } .mine .see.low { top:auto; bottom:14px; right:14px; } .see .chip { opacity:1; } .see .chip b { font-weight:500; color:var(--ink); }
+  .work { margin-top:16px; }
+  .wh { display:flex; justify-content:space-between; align-items:baseline; }
+  .wh b { font-size:17px; font-weight:600; letter-spacing:-.01em; } .wh .mono { color:var(--fg); font-size:13px; letter-spacing:.04em; }
+  .pb { height:3px; border-radius:3px; background:#1f1f1d; margin-top:12px; overflow:hidden; }
+  .pb i { display:block; height:100%; background:var(--ink); transform:scaleX(0); transform-origin:0 50%; transition:transform .8s cubic-bezier(.2,.8,.2,1); box-shadow:0 0 12px var(--ink); }
+  .wl { list-style:none; margin-top:14px; }
+  .wl li { display:grid; grid-template-columns:18px 1fr auto; gap:10px; align-items:start; padding:7px 0; color:#55554f; transition:color .3s; }
+  .wl li > i { width:14px; height:14px; margin-top:3px; border-radius:50%; border:1.5px solid #2f2f2b; }
+  .wl li b { display:block; font-weight:500; font-size:14px; }
+  .wl li span { display:block; font-size:13px; line-height:1.45; color:var(--mute); max-height:0; opacity:0; overflow:hidden; transition:max-height .5s cubic-bezier(.2,.8,.2,1), opacity .4s, margin .4s; }
+  .wl li em { font-style:normal; font-size:11px; letter-spacing:.04em; margin-top:3px; }
+  .wl li.on { color:var(--fg); } .wl li.on span { max-height:90px; opacity:1; margin-top:3px; }
+  .wl li.on > i { border-color:var(--ink); border-right-color:transparent; animation:spin .8s linear infinite; }
+  .wl li.ok { color:#a9a9a3; }
+  .wl li.ok > i { border-color:var(--win); background:var(--win) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.3l2.4 2.3 4.6-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center/100% no-repeat; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .work .fine { margin-top:10px; }
+  .msg { min-height:18px; margin-top:12px; text-transform:none; letter-spacing:.02em; font-size:12px; }
+  .msg.err { color:#ff8a8a; }
+  .fine { margin-top:2px; font-size:11px; text-transform:none; letter-spacing:.02em; line-height:1.7; }
+  #detail { margin-bottom:10px; color:#6d6d67; user-select:all; -webkit-user-select:all; overflow-wrap:anywhere; }
+  .fine a { color:var(--fg); text-decoration:none; border-bottom:1px solid #3a3a36; }
+  .done { margin-top:30px; max-width:520px; }
+  .done svg { width:44px; height:44px; color:var(--ink); }
+  .done #tick { stroke-dasharray:1; stroke-dashoffset:0; }
+  .dt { font-size:clamp(26px,3vw,36px); font-weight:700; letter-spacing:-.03em; margin-top:10px; }
+  .done .sub { margin-top:8px; font-size:16px; }
+  .rooms { list-style:none; margin-top:18px; text-transform:none; letter-spacing:.02em; font-size:12px; }
+  .rooms li { display:flex; justify-content:space-between; padding:7px 2px; border-bottom:1px solid var(--line); }
+  .rooms li b { color:var(--fg); font-weight:400; }
+  .done .dl { margin-top:22px; }
+  .dlhint { margin-top:12px; text-transform:none; letter-spacing:.02em; line-height:1.5; }
+  .dlhint a { color:inherit; }
+  .again { display:block; margin:14px auto 0; background:none; border:0; color:var(--mute); cursor:pointer; text-transform:none; letter-spacing:.02em; font-size:13px; border-bottom:1px solid #3a3a36; padding:0 0 2px; }
+  .again:hover { color:var(--fg); }
+  .v3b { display:block; margin:10px auto 0; }
+  .v3 { position:fixed; inset:0; z-index:60; background:#111110; }
+  .v3c { position:absolute; inset:0; } .v3c canvas { display:block; width:100%; height:100%; touch-action:none; }
+  .v3t { position:absolute; left:12px; right:12px; top:12px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:11px; text-transform:none; letter-spacing:.02em; }
+  .v3t button { background:rgba(0,0,0,.55); color:var(--fg); border:1px solid #3a3a36; border-radius:999px; padding:7px 11px; cursor:pointer; font:inherit; backdrop-filter:blur(6px); }
+  .v3t button:hover, .v3t button.on { border-color:var(--ink); color:var(--ink); }
+  .v3t #v3rooms { display:contents; } .v3s { flex:1; } .v3t #v3x { font-size:16px; line-height:1; padding:6px 11px; }
+  .v3h { position:absolute; left:12px; right:12px; bottom:10px; color:var(--mute); font-size:10.5px; text-transform:none; letter-spacing:.02em; text-align:center; }
+  .pg { margin-top:14px; font-size:12px; color:var(--mute); text-transform:none; letter-spacing:.01em; }
+  .pgr { display:flex; gap:8px; margin-top:6px; }
+  .pgr input { flex:1; min-width:0; background:transparent; color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:9px 14px; font:inherit; }
+  .pgr input:focus { outline:none; border-color:var(--ink); }
+  .pgr button { flex:none; background:transparent; color:var(--fg); border:1px solid #2c2c29; border-radius:999px; padding:9px 18px; font:inherit; font-size:14px; font-weight:500; cursor:pointer; transition:border-color .3s; } .pgr button:hover { border-color:var(--ink); }
+  .pg .fine:empty { display:none; } .pg .fine { margin-top:8px; }
+  .pgc { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:8px; margin-top:10px; }
+  .pgc button { position:relative; aspect-ratio:4/3; border:1px solid var(--line); border-radius:10px; background:#0b0b0a; overflow:hidden; cursor:pointer; padding:0; }
+  .pgc button:hover, .pgc button:focus-visible { border-color:var(--ink); }
+  .pgc img { width:100%; height:100%; object-fit:contain; background:#fff; }
+  .pgc b { position:absolute; left:6px; bottom:6px; font:500 10px/1 ui-monospace,monospace; color:#000; background:var(--ink); border-radius:999px; padding:3px 6px; }
+  .qk { margin-top:34px; padding-top:22px; border-top:1px solid var(--line); text-align:left; }
+  .qk .qt { font-size:17px; } .qk .qt b { font-weight:500; color:var(--ink); }
+  .qdrop { display:block; position:relative; margin-top:14px; padding:18px 14px; border:1px dashed #3a3a36; border-radius:12px; color:var(--mute); font-size:12px; text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
+  .qdrop:hover, .qdrop.over { border-color:var(--ink); background:rgba(159,208,255,.05); color:var(--fg); }
+  .qdrop input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .qpaste { margin-top:10px; font-size:12px; color:var(--mute); } .qpaste summary { cursor:pointer; }
+  .qpaste textarea { width:100%; margin-top:8px; background:#0b0b0a; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:8px; font:12px/1.5 ui-monospace,monospace; resize:vertical; }
+  .qpaste .ghost { margin-top:6px; }
+  .qwrap { overflow-x:auto; margin-top:12px; }
+  .qtab { width:100%; border-collapse:collapse; font-size:11.5px; text-transform:none; letter-spacing:.01em; }
+  .qtab th { text-align:left; color:var(--mute); font-weight:400; padding:6px 4px; border-bottom:1px solid var(--line); }
+  .qtab td { padding:7px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .qtab td:nth-child(n+2), .qtab th:nth-child(n+2) { text-align:right; white-space:nowrap; }
+  .qtab small { display:block; color:var(--mute); font-size:10.5px; margin-top:2px; white-space:normal; }
+  .qtab .over td:last-child { color:var(--door); } .qtab .under td:last-child { color:var(--ink); } .qtab .ok td:last-child { color:var(--win); }
+  .qtab .skip td { color:var(--mute); }
+
+  /* how it works: one stage, four steps */
+  .demo { min-width:0; }
+  /* while a plan is being drawn, the stage shows the visitor's own plan */
+  .mine { position:absolute; inset:0; z-index:5; display:none; background:#05070a; cursor:progress; }
+  .mine img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  #mineSrc { background:#fff; }
+  .mine::after { content:""; position:absolute; top:0; bottom:0; left:0; width:2px; background:#fff; pointer-events:none;
+                 box-shadow:0 0 10px 2px var(--ink), -70px 0 70px 24px rgba(159,208,255,.22); animation:sweep 2.8s cubic-bezier(.45,0,.55,1) infinite alternate; }
+  .working .mine { display:block; } .working .steps { visibility:hidden; }
+  .working .now { display:none; }
+  .stage { position:relative; aspect-ratio:700/650; border-radius:22px; overflow:hidden; border:1px solid #2a2a27; background:#05070a;
+           cursor:ew-resize; touch-action:pan-y; will-change:transform; user-select:none; -webkit-user-select:none;
+           box-shadow:0 0 0 1px rgba(159,208,255,.05), 0 40px 120px -30px rgba(159,208,255,.28); }
+  .sv { position:absolute; inset:0; will-change:transform, opacity; }
+  .sv svg { display:block; width:100%; height:100%; }
+  .bp { fill:#05070a; } .grid { stroke:#101820; stroke-width:1; }
+  .w { fill:rgb(159,208,255); fill-opacity:.12; stroke:var(--ink); stroke-width:1.8; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:0; }
+  .o { fill:none; stroke:#4f6f8c; stroke-width:1; stroke-dasharray:4 3; }
+  .g { fill:none; stroke:var(--ink); stroke-width:1; }
+  .d { fill:none; stroke:var(--ink); stroke-width:1.4; } .da { fill:none; stroke:#6f93b4; stroke-width:1; stroke-dasharray:3 3; }
+  .c { fill:none; stroke:#6f93b4; stroke-width:1; }
+  .t, .ct { fill:#cfe6ff; font-family:"JetBrains Mono",ui-monospace,monospace; font-size:13px; text-anchor:middle; dominant-baseline:middle; }
+  .ct { fill:#8fb3d4; font-size:12px; }
+  #scan { stroke:#fff; stroke-width:1.6; filter:drop-shadow(0 0 6px #9fd0ff) drop-shadow(0 0 18px #9fd0ff); }
+  #knob { fill:#fff; filter:drop-shadow(0 0 10px #9fd0ff); }
+  .now { position:absolute; left:14px; top:14px; z-index:3; padding:6px 11px; border-radius:999px; background:rgba(5,7,10,.72); border:1px solid #1d2a36;
+         backdrop-filter:blur(8px); color:#cfe6ff; font-size:11px; }
+  .now b { color:var(--ink); font-weight:500; margin-right:8px; }
+  .hud { position:absolute; left:10px; right:10px; bottom:14px; z-index:3; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; pointer-events:none; }
+  .chip { display:inline-flex; align-items:center; gap:7px; padding:5px 10px; border-radius:999px; background:rgba(5,7,10,.78); border:1px solid #1d2a36;
+          backdrop-filter:blur(8px); color:#cfe6ff; font-family:"JetBrains Mono",ui-monospace,monospace; font-size:11px; letter-spacing:.02em; opacity:0; will-change:transform, opacity; }
+  .chip i { width:8px; height:8px; border-radius:2px; background:var(--k, var(--ink)); }
+  .chip.lite { background:rgba(255,255,255,.9); color:#222; border-color:transparent; }
+  .chip svg { width:12px; height:12px; }
+  .sheets { position:absolute; inset:0; pointer-events:none; }
+  .sh { position:absolute; left:50%; top:50%; width:29%; aspect-ratio:560/396; margin:-10.25% 0 0 -14.5%; border-radius:5px; opacity:0; will-change:transform, opacity;
+        background:#fbfbf8 center/cover no-repeat; box-shadow:0 14px 40px -12px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.06); }
+  .sh span { position:absolute; left:5px; bottom:5px; background:#000; color:var(--fg); padding:1px 6px; border-radius:999px; font:500 8px "JetBrains Mono",ui-monospace,monospace; letter-spacing:.04em; }
+  .steps { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-top:16px; }
+  .step { display:block; align-self:start; background:none; border:0; padding:0; text-align:left; cursor:pointer; color:#55554f; font:inherit; transition:color .3s; }
+  .step i { display:block; height:2px; border-radius:2px; background:#1f1f1d; overflow:hidden; }
+  .step i::after { content:""; display:block; height:100%; background:var(--ink); transform:scaleX(var(--f, 0)); transform-origin:0 50%; }
+  .step b { display:block; margin-top:10px; font:500 11px "JetBrains Mono",ui-monospace,monospace; letter-spacing:.06em; color:inherit; }
+  .step span { display:block; margin-top:2px; font-size:13px; line-height:1.35; }
+  .step.on, .step:hover, .step:focus-visible { color:var(--fg); outline:none; } .step.on b { color:var(--ink); }
+
+  /* what you get: the six sheets, zoom on hover */
+  .viewer { position:relative; max-width:min(1040px, calc((100svh - 300px) * 1.414)); margin:clamp(36px,5vw,60px) auto 0; aspect-ratio:2233/1579; border-radius:14px; overflow:hidden; background:#fbfbf8;
+            cursor:zoom-in; will-change:transform; touch-action:pan-y; -webkit-tap-highlight-color:transparent;
+            box-shadow:0 0 0 1px rgba(159,208,255,.08), 0 50px 140px -40px rgba(159,208,255,.35); }
+  .viewer.z { cursor:crosshair; touch-action:none; }
+  .viewer img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform-origin:var(--ox, 50%) var(--oy, 50%); transform:scale(var(--z, 1));
+                transition:transform .32s cubic-bezier(.2,.8,.2,1), opacity .25s; user-select:none; -webkit-user-drag:none; }
+  .viewer .tip { position:absolute; right:12px; top:12px; padding:5px 10px; border-radius:999px; background:rgba(0,0,0,.82); color:var(--fg); font-size:10px; transition:opacity .3s; pointer-events:none; }
+  .viewer.z .tip { opacity:0; }
+  .cap { max-width:1040px; margin:18px auto 0; display:flex; gap:14px; align-items:baseline; justify-content:center; flex-wrap:wrap; min-height:24px; }
+  .cap b { font-weight:600; font-size:15px; } .cap span { color:var(--mute); font-size:14px; }
+  .thumbs { max-width:1040px; margin:18px auto 0; display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; }
+  .th { position:relative; padding:0; border:0; background:none; cursor:pointer; text-align:left; color:#55554f; font:inherit; transition:color .25s; will-change:transform; }
+  .th img { display:block; width:100%; aspect-ratio:560/396; object-fit:cover; border-radius:7px; background:#fbfbf8; opacity:.5; transition:opacity .25s, box-shadow .25s, transform .25s cubic-bezier(.2,.8,.2,1); }
+  .th span { display:block; margin-top:8px; font:500 10px "JetBrains Mono",ui-monospace,monospace; letter-spacing:.06em; }
+  .th i { position:absolute; left:0; right:0; bottom:-8px; height:2px; background:var(--ink); border-radius:2px; transform:scaleX(var(--f, 0)); transform-origin:0 50%; }
+  .th.on, .th:hover { color:var(--fg); } .th.on img, .th:hover img { opacity:1; }
+  .th.on img { box-shadow:0 0 0 2px var(--ink), 0 12px 40px -10px rgba(159,208,255,.6); transform:translateY(-4px); }
+  .th:focus-visible { outline:2px solid var(--ink); outline-offset:4px; border-radius:8px; }
+
+  .facts { font-size:clamp(28px, 4.6vw, 58px); font-weight:700; letter-spacing:-.035em; line-height:1.08; }
+  .m .facts span { color:#33332f; }
+  .close .btn { margin-top:36px; }
+  .note { color:var(--mute); font-size:14px; max-width:460px; margin:40px auto 0; text-wrap:pretty; }
+  .note a { color:var(--fg); text-decoration:none; border-bottom:1px solid #3a3a36; }
+
+  /* why the name: the click race */
+  .race { display:grid; grid-template-columns:1fr 1fr; gap:16px; max-width:1040px; margin:clamp(36px,5vw,60px) auto 0; text-align:left; }
+  .lane { margin:0; }
+  .lane figcaption { display:flex; justify-content:space-between; align-items:baseline; padding:0 4px 12px; font-size:14px; color:var(--mute); }
+  .lane .ctr { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:13px; }
+  .lane .ctr b { font-weight:500; font-size:clamp(22px,2.4vw,30px); color:var(--fg); letter-spacing:-.02em; font-variant-numeric:tabular-nums; margin-right:4px; }
+  .lane.ai .ctr b { color:var(--win); }
+  .lane .pane { position:relative; aspect-ratio:700/650; border-radius:18px; overflow:hidden; border:1px solid #232321; background:#07080a; }
+  .lane.ai .pane { border-color:rgba(159,208,255,.28); box-shadow:0 40px 110px -50px rgba(159,208,255,.45); }
+  .lane svg { display:block; width:100%; height:100%; }
+  .race .gr { stroke:#12161b; stroke-width:1; }
+  .race .tw { fill:none; stroke:#e9e9e4; stroke-width:3; stroke-linejoin:round; stroke-linecap:round; }
+  .race .tb rect { fill:#0e1013; stroke:#202328; } .race .tb path { fill:none; stroke:#6b7078; stroke-width:2; } .race .tb .on rect { fill:#1c2530; stroke:var(--ink); }
+  .race .rip { fill:none; stroke:#ff8a80; stroke-width:2; }
+  .race .cur { fill:#fff; stroke:#000; stroke-width:1.2; }
+  .race .vw { fill:rgba(159,208,255,.12); stroke:var(--ink); stroke-width:2.2; stroke-linejoin:round; }
+  .race .scan { stroke:#fff; stroke-width:2; filter:drop-shadow(0 0 6px #9fd0ff) drop-shadow(0 0 18px #9fd0ff); }
+  .tenets { list-style:none; display:flex; flex-wrap:wrap; justify-content:center; gap:10px 34px; max-width:1040px; margin:clamp(30px,4vw,48px) auto 0;
+            font-size:clamp(17px,1.7vw,21px); font-weight:500; letter-spacing:-.015em; color:#c9c9c4; }
+  .tenets li { position:relative; }
+  .tenets li + li::before { content:""; position:absolute; left:-19px; top:50%; width:4px; height:4px; margin-top:-2px; border-radius:50%; background:#3a3a36; }
+  @media (max-width:760px) { .race { grid-template-columns:1fr; } .tenets { flex-direction:column; align-items:center; gap:8px; } .tenets li + li::before { display:none; } }
+
+  /* no cloud, no tokens, open source: three small loops */
+  .tiles { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; max-width:1040px; margin:clamp(34px,4.5vw,56px) auto 0; }
+  .tile { margin:0; border:1px solid #1f1f1d; border-radius:18px; padding:20px 20px 16px; background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.008)); }
+  .tile svg, .tile .odo { display:block; width:100%; aspect-ratio:240/150; }
+  .tile figcaption { margin-top:12px; font-size:14px; color:var(--mute); text-align:left; }
+  .tile figcaption a { color:var(--fg); text-decoration:none; border-bottom:1px solid #3a3a36; }
+  .tile .ln { fill:none; stroke:#3a3d42; stroke-width:1.6; } .tile .dt { fill:#3a3d42; }
+  .tile .chipb { fill:#0d1218; stroke:var(--ink); stroke-width:1.6; }
+  .tile .doc { fill:#f5f5f3; }
+  .tile .pk { fill:var(--ink); filter:drop-shadow(0 0 6px #9fd0ff); }
+  .tile .cloud { fill:none; stroke:#3a3d42; stroke-width:1.6; } .tile .wire { fill:none; stroke:#3a3d42; stroke-width:1.6; stroke-dasharray:3 4; } .tile .cut { stroke:#ff8a80; stroke-width:2; }
+  .tile .br { fill:none; stroke:#3a3d42; stroke-width:2.2; } .tile .fork { stroke:var(--ink); stroke-dasharray:180; stroke-dashoffset:180; }
+  .tile .cm { fill:#000; stroke:#6b7078; stroke-width:2; } .tile .c3, .tile .c4 { stroke:var(--ink); } .tile .c6 { fill:var(--win); stroke:var(--win); }
+  .odo { position:relative; overflow:hidden; display:flex !important; align-items:center; justify-content:center; }
+  .odo .win { display:block; height:1em; overflow:hidden; font-weight:600; font-size:clamp(70px,8vw,104px); letter-spacing:-.05em; line-height:1; font-variant-numeric:tabular-nums; }
+  .odo .roll { display:flex; flex-direction:column; }
+  .odo .roll i { display:block; font-style:normal; height:1em; }
+  .odo .win { -webkit-mask-image:linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image:linear-gradient(transparent, #000 18%, #000 82%, transparent); }
+  .tiles.play .pk { animation:pk 3.2s cubic-bezier(.6,0,.3,1) infinite; }
+  @keyframes pk { 0% { transform:translate(0,0); opacity:0; } 10% { opacity:1; } 45% { transform:translate(43px,0); } 55% { transform:translate(43px,0); opacity:1; } 70% { opacity:0; } 100% { transform:translate(43px,0); opacity:0; } }
+  .tiles.play .chipb { animation:chip 3.2s ease-in-out infinite; }
+  @keyframes chip { 0%, 40% { fill:#0d1218; } 52% { fill:#1d3347; } 75%, 100% { fill:#0d1218; } }
+  .tiles.play .roll { animation:odo 4.2s cubic-bezier(.7,0,.2,1) infinite; }
+  @keyframes odo { 0% { transform:translateY(0); } 40% { transform:translateY(0); } 70% { transform:translateY(-5em); } 100% { transform:translateY(-5em); } }
+  .tiles.play .fork { animation:fork 4.4s cubic-bezier(.5,0,.3,1) infinite; }
+  @keyframes fork { 0% { stroke-dashoffset:180; opacity:1; } 55%, 85% { stroke-dashoffset:0; opacity:1; } 100% { stroke-dashoffset:0; opacity:0; } }
+  .tiles.play .c3 { animation:pop 4.4s infinite; animation-delay:.9s; } .tiles.play .c4 { animation:pop 4.4s infinite; animation-delay:1.5s; } .tiles.play .c6 { animation:pop 4.4s infinite; animation-delay:2.3s; }
+  @keyframes pop { 0% { transform:scale(1); } 6% { transform:scale(1.6); } 14% { transform:scale(1); } }
+  .tile .cm { transform-box:fill-box; transform-origin:center; }
+  @media (max-width:760px) { .tiles { grid-template-columns:1fr; max-width:420px; } }
+  @media (max-width:560px) { header nav a[href="#why"] { display:none; } }
+  @media (max-width:700px) { header nav a.hx { display:none; } }
+  @media (prefers-reduced-motion:reduce) { .tiles.play * { animation:none !important; } }
+
+  /* contact card */
+  .contact { text-align:left; }
+  .contact h2, .contact > .wrap > .sub { text-align:center; }
+  .card { position:relative; max-width:640px; margin:clamp(30px,4vw,48px) auto 0; padding:clamp(20px,3vw,30px); border-radius:22px;
+          background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)); border:1px solid #232321;
+          box-shadow:0 0 0 1px rgba(159,208,255,.04), 0 40px 120px -40px rgba(159,208,255,.25); scroll-margin-top:84px; }
+  .card.ping { animation:ping 1.2s cubic-bezier(.2,.8,.2,1); }
+  @keyframes ping { 0% { box-shadow:0 0 0 0 rgba(159,208,255,.55), 0 40px 120px -40px rgba(159,208,255,.25); } 100% { box-shadow:0 0 0 22px rgba(159,208,255,0), 0 40px 120px -40px rgba(159,208,255,.25); } }
+  .to { display:flex; align-items:center; gap:10px; margin-bottom:16px; font-size:13px; color:var(--mute); }
+  .to b { color:var(--fg); font-weight:500; font-family:"JetBrains Mono",ui-monospace,monospace; font-size:12px; letter-spacing:.02em; }
+  .to i { width:8px; height:8px; border-radius:50%; background:var(--win); box-shadow:0 0 10px var(--win); flex:none; }
+  .topics { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; border:0; }
+  .topics legend { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .topics label { position:relative; cursor:pointer; }
+  .topics input { position:absolute; opacity:0; inset:0; cursor:pointer; }
+  .topics span { display:inline-block; padding:8px 14px; border-radius:999px; border:1px solid #2a2a27; font-size:13px; color:var(--mute); transition:all .2s; }
+  .topics input:checked + span { color:#000; background:var(--fg); border-color:var(--fg); }
+  .topics input:focus-visible + span { box-shadow:0 0 0 3px rgba(159,208,255,.4); }
+  .topics label:hover span { color:var(--fg); }
+  .card .f { width:100%; background:#0b0b0a; color:var(--fg); border:1px solid #2a2a27; border-radius:14px; padding:13px 16px;
+             font:inherit; font-size:15px; outline:none; transition:border-color .25s, box-shadow .25s; }
+  .card .f::placeholder { color:#5d5d58; }
+  .card .f:focus { border-color:var(--ink); box-shadow:0 0 0 4px rgba(159,208,255,.12); }
+  .card .f.bad { border-color:#ff6b6b; }
+  .card textarea.f { display:block; min-height:118px; resize:vertical; margin-top:10px; line-height:1.5; }
+  .att { display:flex; align-items:center; gap:12px; margin-top:10px; padding:10px; border:1px dashed #33332f; border-radius:14px; cursor:pointer; position:relative; transition:border-color .25s, background .25s; }
+  .att:hover, .att.over { border-color:var(--ink); background:rgba(159,208,255,.04); }
+  .att input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .att .ph { width:48px; height:48px; flex:none; border-radius:9px; background:#111 center/cover no-repeat; display:grid; place-items:center; color:var(--ink); border:1px solid #232321; }
+  .att .ph svg { width:20px; height:20px; }
+  .att.has .ph svg { display:none; }
+  .att .tx { min-width:0; flex:1; } .att .tx b { display:block; font-weight:500; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .att .tx span { display:block; font-size:12px; color:var(--mute); }
+  .att .x { position:relative; z-index:2; display:none; background:none; border:0; color:var(--mute); font-size:20px; line-height:1; padding:6px 8px; cursor:pointer; border-radius:8px; }
+  .att.has .x { display:block; } .att .x:hover { color:var(--fg); background:#1a1a18; }
+  .det { margin-top:10px; padding:10px 12px; border-radius:10px; background:#0b0b0a; border:1px solid #1d1d1b; font-size:11px; text-transform:none; letter-spacing:.02em; overflow-wrap:anywhere; }
+  .card .send { margin-top:14px; }
+  .cmsg { min-height:18px; margin-top:10px; font-size:12px; text-transform:none; letter-spacing:.02em; text-align:center; }
+  .cmsg.err { color:#ff8a8a; }
+  .sent { text-align:center; padding:28px 6px 10px; }
+  .sent svg { width:46px; height:46px; color:var(--ink); }
+  .sent #ctick { stroke-dasharray:1; stroke-dashoffset:0; }
+  .sent b { display:block; font-size:clamp(24px,3vw,32px); font-weight:700; letter-spacing:-.03em; margin-top:10px; }
+  .sent p { color:var(--mute); margin-top:6px; } .sent p em { color:var(--fg); font-style:normal; }
+  .sent button { margin-top:16px; }
+  .hp { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
+  .done .alt2 { display:block; margin-top:14px; text-transform:none; letter-spacing:.02em; font-size:12px; }
+  .done .alt2 a, .fine a, .note a { cursor:pointer; }
+  @media (max-width:520px) { .topics span { padding:7px 12px; font-size:12px; } }
+
+  footer { position:relative; z-index:1; border-top:1px solid var(--line); padding:26px 28px 34px; font-size:13px; color:var(--mute);
+           display:flex; flex-wrap:wrap; gap:10px 24px; justify-content:space-between; }
+  footer a { text-decoration:none; } footer a:hover { color:var(--fg); } footer nav { display:flex; flex-wrap:wrap; gap:8px 22px; }
+  #clicks { position:fixed; left:20px; bottom:18px; z-index:7; padding:6px 11px; border:1px solid var(--line); border-radius:999px;
+            background:rgba(0,0,0,.7); backdrop-filter:blur(8px); text-decoration:none; transition:border-color .25s, color .25s; }
+  #clicks b { color:var(--fg); font-weight:500; } #clicks:hover { border-color:var(--ink); color:var(--fg); }
+
+  @media (min-width:981px) {
+    .req.work .drop { display:none; } .req.work .work { margin-top:0; }
+    .working .tool .pill, .working .tool .sub { display:none; }
+    .working h1 { font-size:clamp(30px, 3.2vw, 44px); }
+  }
+  @media (min-width:981px) and (max-height:780px) {
+    h1 { font-size:clamp(36px, 4.4vw, 56px); }
+    .hero { padding-top:80px; padding-bottom:36px; }
+    .demo { width:100%; max-width:calc((100svh - 190px) * 1.077); justify-self:center; }
+    .drop { min-height:128px; } .req { margin-top:22px; } .pill { margin-bottom:14px; }
+    .wl li { padding:4px 0; } .wl { margin-top:10px; }
+  }
+  .working #clicks { display:none; }
+  @media (max-height:700px) { #clicks { display:none; } }
+  @media (max-width:980px) {
+    .working .demo { display:none; }
+    .hero { text-align:center; min-height:0; }
+    .hero .wrap { grid-template-columns:minmax(0, 1fr); }
+    .hero .sub, .req, .done { margin-left:auto; margin-right:auto; } #fine { text-align:center; }
+    .demo { max-width:560px; width:100%; margin:0 auto; }
+    .step { text-align:left; }
+  }
+  @media (max-width:700px) {
+    header { padding:0 18px; } .wrap { padding:0 18px; }
+    .thumbs { grid-template-columns:repeat(3, 1fr); gap:18px 10px; }
+    .step span { font-size:11px; }
+    .row { grid-template-columns:1fr; }
+  }
+  @media (hover:none), (max-width:980px) { #clicks { display:none; } }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .pill i, .drop.busy::after, .mine::after, .wl li.on > i { animation:none; } }
+</style>
 </head>
-<body style="background:#000;color:#f5f5f3;font-family:system-ui,sans-serif">
-<p><a href="/#request" style="color:inherit">Open New CAD</a></p>
+<body>
+<div id="bar"></div>
+
+<header>
+  <div class="crumbs">
+    <a class="brand" href="/" aria-label="Zero Mouse Clicks, all apps">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v22H5zM5 17h12M17 5v12" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
+      <span class="bt">Zero Mouse Clicks</span>
+    </a>
+    <span class="slash" aria-hidden="true">/</span>
+    <a class="appname" href="#top"><img src="/apps/icons/new-cad.svg" alt="" width="22" height="22">New CAD</a>
+  </div>
+  <div class="hr">
+  <nav aria-label="Main">
+    <a href="#set">What you get</a>
+    <a href="/how-it-works" class="hx">How it works</a>
+    <a href="/faq" class="hx">FAQ</a>
+    <a href="/beta">AI chats <span class="beta">beta</span></a>
+    <a href="/#apps">All apps</a>
+  </nav>
+  <nav class="lang mono" aria-label="Language"><span aria-current="true" title="English">EN</span><a href="/es" hreflang="es" lang="es" title="Español">ES</a><a href="/fr" hreflang="fr-CA" lang="fr-CA" title="Français">FR</a></nav>
+  <a class="hbtn" id="hbtn" href="#request">Make a plan set</a>
+  </div>
+</header>
+
+<main id="top">
+<div class="v3" id="v3" hidden role="dialog" aria-modal="true" aria-label="3D view of the apartment">
+  <div class="v3c" id="v3c"></div>
+  <div class="v3t mono">
+    <button type="button" class="on" id="v3house">Dollhouse</button>
+    <span id="v3rooms"></span>
+    <span class="v3s"></span>
+    <button type="button" id="v3glb" title="For Blender, SketchUp, Revit or a world generator">Download 3D (GLB)</button>
+    <button type="button" id="v3x" aria-label="Close the 3D view">&times;</button>
+  </div>
+  <p class="v3h mono" id="v3h">Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.</p>
+</div>
+
+<section class="hero rv" id="request">
+  <div class="wrap">
+    <div class="tool">
+      <a class="pill aip mono" href="#ai"><i></i>New &middot; ask ChatGPT or Claude for the plans <b aria-hidden="true">&rarr;</b></a>
+      <h1 class="sp">A brochure in.<br><em>A plan set out.</em></h1>
+      <p class="sub fade">Drop a developer's floor plan. Get six A3 sheets in one PDF, with the floor, wall and ceiling areas to quote.</p>
+
+      <form class="req fade" id="req" novalidate>
+        <label class="drop" id="drop">
+          <input type="file" name="file" id="file" accept="image/*">
+          <img id="thumb" alt="">
+          <img class="lv" alt="">
+          <span class="see"><span class="chip"><b class="lvT"></b></span></span>
+          <span class="see low lvL"><span class="chip" style="--k:var(--ink)"><i></i>walls</span><span class="chip" style="--k:var(--door)"><i></i>doors</span><span class="chip" style="--k:var(--win)"><i></i>windows</span><span class="chip" style="--k:var(--fix)"><i></i>fixtures</span></span>
+          <span class="dz">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            <b id="dzt">Drop the floor plan here</b>
+            <span class="mono" id="dzs">or choose an image &middot; JPG, PNG, WEBP</span>
+          </span>
+        </label>
+        <div class="row">
+          <div class="af">
+            <input type="text" name="area" id="area" inputmode="decimal" placeholder="Area (optional)" maxlength="24" aria-label="Apartment area, optional. Leave it empty to read it from the plan.">
+            <span class="unit" role="radiogroup" aria-label="Area unit">
+              <label><input type="radio" name="unit" value="m2" id="u_m2" checked><span>m&sup2;</span></label>
+              <label><input type="radio" name="unit" value="sqft" id="u_ft"><span>sq&nbsp;ft</span></label>
+            </span>
+          </div>
+          <button class="btn send" id="send" type="submit"><span id="sendt">Get the plan set</span></button>
+        </div>
+        <div class="pg mono" id="pg">
+          <span class="pgl">No image at hand? Paste the link of the project or listing page:</span>
+          <div class="pgr"><input type="url" id="pgurl" inputmode="url" placeholder="https://developer.com/project/…" aria-label="Link of the project or listing page"><button class="ghost" id="pggo" type="button">Find the plan</button></div>
+          <p class="fine" id="pgmsg" role="status" aria-live="polite"></p>
+          <div class="pgc" id="pgc" hidden></div>
+        </div>
+        <div class="work" id="work" hidden>
+          <div class="wh"><b>Drawing your plan set</b><span class="mono" id="clock" aria-hidden="true">0:00</span></div>
+          <div class="pb"><i id="pbar"></i></div>
+          <ol class="wl" id="wl" aria-live="polite"></ol>
+          <p class="mono fine" id="wait"></p>
+        </div>
+        <p class="msg mono" id="msg" role="status" aria-live="polite"></p>
+        <p class="mono fine" id="detail" hidden></p>
+        <p class="mono fine" id="fine">Free. Runs in your browser, nothing is uploaded. <a id="mailto" href="#contact" data-topic="help">Help</a> &middot; <a href="/beta">Use it from your AI chat <span class="beta">beta</span></a></p>
+      </form>
+      <div class="done" id="done" hidden>
+        <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="1.5"/><path id="tick" d="M15 27l7 7 15-16" fill="none" stroke="currentColor" stroke-width="2" pathLength="1"/></svg>
+        <p class="dt">Your plan set is ready.</p>
+        <p class="sub" id="sum"></p>
+        <ul class="rooms mono" id="rooms"></ul>
+        <a class="btn send dl" id="dl" download="plan-set.pdf" href="#">Download PDF</a>
+        <button class="ghost v3b" id="v3b" type="button" hidden>See it in 3D <span class="beta">beta</span></button>
+        <p class="mono fine dlhint" id="dlhint" hidden><span id="dlhow"></span> <a id="openpdf" href="#" target="_blank" rel="noopener">Open the PDF</a></p>
+        <button class="again mono" id="again" type="button">Make another</button>
+        <span class="mono alt2">Something looks off, or need a CAD file, sections or a quote? <a href="#contact" data-topic="more" id="doneLink">Write to us</a></span>
+        <div class="qk" id="qk">
+          <p class="qt">Got a contractor&rsquo;s quote? <b>Check its quantities.</b></p>
+          <p class="mono fine">Each item is matched to the floor, walls, ceilings, skirting, tiling, doors or windows of this plan. No quote yet? <a href="#" id="qtpl">Download a quote request with these quantities (Excel)</a>: the contractor only fills in the unit prices, and you check it here.</p>
+          <label class="qdrop mono" id="qdrop"><input type="file" id="qfile" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.pdf,image/*" aria-label="Attach the contractor's quote">
+            <span>Drop the quote here &middot; Excel, CSV, PDF, photo or screenshot</span></label>
+          <details class="qpaste mono"><summary>or paste it</summary>
+            <textarea id="qtext" rows="5" spellcheck="false" placeholder="Porcelain floor tile   m2   52.5   95,000   4,987,500&#10;Paint walls 2 coats    m2   135    19,500   2,632,500"></textarea>
+            <button class="ghost" id="qgo" type="button">Check</button></details>
+          <p class="mono fine" id="qmsg" role="status" aria-live="polite"></p>
+          <div id="qres" hidden>
+            <p class="sub" id="qsum"></p>
+            <div class="qwrap"><table class="qtab mono" id="qtab"><thead><tr><th>Item in the quote</th><th>Quote</th><th>Plan</th><th>Diff.</th></tr></thead><tbody></tbody></table></div>
+            <p class="mono fine">Plan quantities come from a marketing plan (clear height 2.45 m, doors 2.10 m, windows 1.20 m): <b>verify on site before you argue a number</b>. Up to +10&nbsp;% on floors and skirting and +12&nbsp;% on tiling is normal cutting waste. Nothing is uploaded. <a href="#" id="qcsv" download="quote-check.csv">Download the check (CSV)</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo fade" aria-label="How it works: drop the plan, three small models read it, rules draw it, you get one PDF with six sheets">
+      <div class="stage" id="stage">
+        <div class="sv" id="sv">
+          <svg viewBox="140 100 700 650" role="img" aria-hidden="true">
+            <defs>
+              <pattern id="gr" width="32.9" height="32.9" patternUnits="userSpaceOnUse"><path class="grid" d="M32.9 0H0V32.9" fill="none"/></pattern>
+              <clipPath id="cutA"><rect id="cutAr" x="140" y="100" width="700" height="650"/></clipPath>
+              <clipPath id="cutB"><rect id="cutBr" x="140" y="100" width="700" height="650"/></clipPath>
+            </defs>
+            <rect class="bp" x="140" y="100" width="700" height="650"/>
+            <rect x="140" y="100" width="700" height="650" fill="url(#gr)"/>
+            <g id="plan">
+      <path class="w" pathLength="1" d="M173.2,120.0 L173.2,127.8 L166.2,128.0 L166.2,420.2 L179.8,420.2 L180.0,387.2 L343.2,387.2 L343.2,378.2 L179.8,378.0 L179.8,136.0 L235.8,135.8 L235.8,120.0Z"/>
+      <path class="w" pathLength="1" d="M173.2,614.8 L173.2,638.5 L550.2,638.5 L550.2,624.0 L236.0,624.0 L235.8,614.8Z"/>
+      <path class="w" pathLength="1" d="M525.5,121.2 L525.5,135.8 L564.2,136.0 L564.2,379.2 L525.5,379.5 L525.5,387.2 L589.2,387.2 L589.2,379.5 L573.2,379.2 L573.2,136.0 L624.8,135.8 L624.8,121.2Z"/>
+      <path class="w" pathLength="1" d="M358.5,121.2 L358.5,135.8 L406.5,136.0 L406.5,379.2 L398.5,379.5 L398.5,387.2 L477.2,387.2 L477.2,379.5 L414.2,379.2 L414.2,136.0 L458.8,135.8 L458.8,121.2Z"/>
+      <path class="w" pathLength="1" d="M813.5,308.5 L798.8,308.5 L798.5,377.2 L644.5,377.2 L644.5,388.2 L798.5,388.2 L798.8,431.8 L813.5,431.8Z"/>
+      <path class="w" pathLength="1" d="M746.2,121.2 L746.2,135.8 L798.8,136.0 L798.8,201.0 L812.2,201.0 L812.2,136.0 L814.5,135.8 L814.5,121.2Z"/>
+      <path class="w" pathLength="1" d="M812.2,546.2 L798.8,546.2 L798.8,623.8 L757.8,624.0 L757.8,637.5 L805.5,637.5 L805.5,630.8 L812.2,630.5Z"/>
+      <path class="w" pathLength="1" d="M166.2,498.2 L166.2,546.0 L179.8,546.0 L179.8,498.2Z"/>
+      <rect class="o" x="183.5" y="136.0" width="51.5" height="32.0" rx="3"/>
+      <rect class="o" x="361.9" y="138.3" width="42.3" height="28.6" rx="3"/>
+      <rect class="o" x="416.8" y="138.3" width="46.9" height="94.9" rx="3"/>
+      <rect class="o" x="541.5" y="138.3" width="24.0" height="51.4" rx="3"/>
+      <rect class="o" x="743.9" y="138.3" width="30.9" height="41.1" rx="3"/>
+      <rect class="o" x="576.9" y="171.4" width="29.7" height="72.0" rx="3"/>
+      <rect class="o" x="629.5" y="185.1" width="33.2" height="40.0" rx="3"/>
+      <rect class="o" x="455.7" y="233.1" width="26.3" height="88.0" rx="3"/>
+      <rect class="o" x="236.1" y="250.3" width="114.4" height="26.3" rx="3"/>
+      <rect class="o" x="415.7" y="306.3" width="35.5" height="70.9" rx="3"/>
+      <rect class="o" x="526.6" y="315.4" width="38.9" height="61.7" rx="3"/>
+      <rect class="o" x="183.5" y="322.3" width="162.4" height="53.7" rx="3"/>
+      <rect class="o" x="633.0" y="323.4" width="167.0" height="53.7" rx="3"/>
+      <rect class="o" x="653.6" y="385.1" width="116.7" height="28.6" rx="3"/>
+      <rect class="o" x="773.6" y="386.3" width="26.3" height="50.3" rx="3"/>
+      <rect class="o" x="228.1" y="389.7" width="43.5" height="35.4" rx="3"/>
+      <rect class="o" x="189.2" y="442.3" width="27.4" height="41.1" rx="3"/>
+      <rect class="o" x="488.9" y="443.4" width="29.7" height="35.4" rx="3"/>
+      <rect class="o" x="268.1" y="468.6" width="108.7" height="66.3" rx="3"/>
+      <rect class="o" x="649.0" y="468.6" width="59.5" height="54.9" rx="3"/>
+      <rect class="o" x="746.2" y="513.1" width="43.5" height="52.6" rx="3"/>
+      <rect class="o" x="184.6" y="523.4" width="43.5" height="24.0" rx="3"/>
+      <rect class="o" x="766.8" y="576.0" width="34.3" height="50.3" rx="3"/>
+      <rect class="o" x="424.8" y="149.7" width="45.8" height="42.3" rx="3"/>
+      <rect class="o" x="417.9" y="233.1" width="22.9" height="42.3" rx="3"/>
+      <rect class="o" x="182.3" y="529.1" width="42.3" height="38.9" rx="3"/>
+      <rect class="o" x="646.7" y="140.6" width="22.9" height="37.7" rx="3"/>
+      <rect class="o" x="217.8" y="142.9" width="141.8" height="133.7" rx="3"/>
+      <rect class="o" x="586.1" y="141.7" width="157.8" height="145.1" rx="3"/>
+      <rect class="o" x="753.1" y="144.0" width="16.0" height="16.0" rx="3"/>
+      <rect class="o" x="588.4" y="163.4" width="24.0" height="29.7" rx="3"/>
+      <rect class="o" x="761.1" y="163.4" width="28.6" height="35.4" rx="3"/>
+      <rect class="o" x="454.5" y="220.6" width="29.7" height="17.1" rx="3"/>
+      <rect class="o" x="416.8" y="230.9" width="66.3" height="146.3" rx="3"/>
+      <rect class="o" x="524.3" y="238.9" width="21.7" height="17.1" rx="3"/>
+      <rect class="o" x="751.9" y="257.1" width="34.3" height="28.6" rx="3"/>
+      <rect class="o" x="543.8" y="307.4" width="13.7" height="12.6" rx="3"/>
+      <rect class="o" x="275.0" y="320.0" width="9.1" height="10.3" rx="3"/>
+      <rect class="o" x="480.9" y="358.9" width="19.4" height="18.3" rx="3"/>
+      <rect class="o" x="558.6" y="387.4" width="14.9" height="14.9" rx="3"/>
+      <rect class="o" x="734.8" y="414.9" width="57.2" height="164.6" rx="3"/>
+      <rect class="o" x="429.4" y="437.7" width="18.3" height="14.9" rx="3"/>
+      <rect class="o" x="506.0" y="437.7" width="17.2" height="26.3" rx="3"/>
+      <rect class="o" x="406.5" y="442.3" width="100.6" height="70.9" rx="3"/>
+      <rect class="o" x="671.9" y="466.3" width="12.6" height="12.6" rx="3"/>
+      <rect class="o" x="697.0" y="466.3" width="11.4" height="11.4" rx="3"/>
+      <rect class="o" x="706.2" y="476.6" width="10.3" height="26.3" rx="3"/>
+      <rect class="o" x="514.0" y="516.6" width="9.2" height="20.6" rx="3"/>
+      <rect class="o" x="277.3" y="520.0" width="28.6" height="27.4" rx="3"/>
+      <rect class="o" x="342.5" y="520.0" width="42.3" height="27.4" rx="3"/>
+      <rect class="o" x="309.3" y="525.7" width="26.3" height="21.7" rx="3"/>
+      <rect class="o" x="767.9" y="525.7" width="10.3" height="25.1" rx="3"/>
+      <rect class="o" x="233.8" y="546.3" width="26.3" height="20.6" rx="3"/>
+      <rect class="o" x="580.4" y="552.0" width="76.6" height="59.4" rx="3"/>
+      <rect class="o" x="759.9" y="587.4" width="20.6" height="26.3" rx="3"/>
+      <path class="d" d="M525.5,383.4L525.5,335.4"/><path class="da" d="M525.5,335.4A48.0,48.0 0 0 0 477.4,383.4"/>
+      <path class="d" d="M398.5,383.4L398.5,328.5"/><path class="da" d="M398.5,328.5A54.9,54.9 0 0 0 343.6,383.4"/>
+      <path class="d" d="M589.5,383.4L589.5,328.5"/><path class="da" d="M589.5,328.5A54.9,54.9 0 0 1 644.4,383.4"/>
+      <path class="g" d="M166.3,546.3V614.9M173.2,546.3V614.9M180.0,546.3V614.9"/>
+      <path class="g" d="M459.1,121.1H525.5M459.1,128.6H525.5M459.1,136.0H525.5"/>
+      <path class="g" d="M166.3,420.6V498.3M173.2,420.6V498.3M180.0,420.6V498.3"/>
+      <path class="g" d="M798.8,201.1V308.6M805.7,201.1V308.6M812.5,201.1V308.6"/>
+      <path class="g" d="M798.8,432.0V546.3M805.7,432.0V546.3M812.5,432.0V546.3"/>
+      <path class="g" d="M625.0,121.1H746.2M625.0,128.6H746.2M625.0,136.0H746.2"/>
+      <path class="g" d="M236.1,121.1H358.5M236.1,128.6H358.5M236.1,136.0H358.5"/>
+      <path class="g" d="M550.6,624.0H757.6M550.6,630.9H757.6M550.6,637.7H757.6"/>
+      <path class="g" d="M236.1,614.9H798.8M236.1,620.0H798.8M236.1,625.1H798.8"/>
+      <text class="t" x="292.8" y="256.7">10.6 m²</text>
+      <text class="t" x="488.9" y="257.1">7.1 m²</text>
+      <text class="t" x="685.4" y="256.4">10.5 m²</text>
+      <text class="t" x="488.6" y="500.7">27.2 m²</text>
+      <path class="c" d="M166.3,111.0H814.8M166.3,106.0v10M814.8,106.0v10M157.3,120.0V638.9M152.3,120.0h10M152.3,638.9h10"/>
+      <text class="ct" x="490.6" y="104.0">9.02 m</text>
+      <text class="ct" transform="translate(150.3,379.4) rotate(-90)">7.22 m</text>
+            </g>
+            <g id="gMask" clip-path="url(#cutB)">
+              <rect x="140" y="100" width="700" height="650" fill="#05070a"/>
+              <image href="/img/reads.png" x="0" y="0" width="900" height="900"/>
+            </g>
+            <g clip-path="url(#cutA)">
+              <g id="gBro">
+                <rect x="140" y="100" width="700" height="650" fill="#fff"/>
+                <image href="/img/brochure.jpg" x="0" y="0" width="900" height="900"/>
+              </g>
+            </g>
+            <g id="gScan"><line id="scan" x1="140" x2="140" y1="100" y2="750"/><circle id="knob" cx="140" cy="425" r="6"/></g>
+          </svg>
+        </div>
+        <div class="sheets" id="sheets">
+          <div class="sh" style="background-image:url(/img/sheets/G-001_s.jpg)"><span>G-001</span></div>
+          <div class="sh" style="background-image:url(/img/sheets/A-101_s.jpg)"><span>A-101</span></div>
+          <div class="sh" style="background-image:url(/img/sheets/A-102_s.jpg)"><span>A-102</span></div>
+          <div class="sh" style="background-image:url(/img/sheets/A-103_s.jpg)"><span>A-103</span></div>
+          <div class="sh" style="background-image:url(/img/sheets/A-104_s.jpg)"><span>A-104</span></div>
+          <div class="sh" style="background-image:url(/img/sheets/A-105_s.jpg)"><span>A-105</span></div>
+        </div>
+        <div class="mine" id="mine" aria-hidden="true">
+          <img id="mineSrc" alt=""><img class="lv" alt="">
+          <span class="see"><span class="chip"><b class="lvT"></b></span></span>
+          <span class="see low lvL"><span class="chip" style="--k:var(--ink)"><i></i>walls</span><span class="chip" style="--k:var(--door)"><i></i>doors</span><span class="chip" style="--k:var(--win)"><i></i>windows</span><span class="chip" style="--k:var(--fix)"><i></i>fixtures</span></span>
+        </div>
+        <span class="now mono" id="now"><b>01</b><span>Drop the plan</span></span>
+        <div class="hud" id="hud1"><span class="chip lite">brochure.jpg &middot; 0.1 MB</span></div>
+        <div class="hud" id="hud2">
+          <span class="chip" style="--k:var(--ink)"><i></i>walls</span><span class="chip" style="--k:var(--door)"><i></i>doors</span>
+          <span class="chip" style="--k:var(--win)"><i></i>windows</span><span class="chip" style="--k:var(--fix)"><i></i>fixtures</span>
+        </div>
+        <div class="hud" id="hud3"><span class="chip">9.02 &times; 7.22 m</span><span class="chip">55.4 m&sup2; net</span><span class="chip">scale from 8 printed dimensions</span><span class="chip">1:50</span></div>
+        <div class="hud" id="hud4"><span class="chip lite"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v7M3 5.5 6 8.5l3-3M1.5 11h9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>plan-set.pdf &middot; 6 sheets &middot; A3 &middot; 180 KB</span></div>
+      </div>
+      <div class="steps" id="steps">
+        <button class="step" type="button"><i></i><b>01</b><span>Drop the plan</span></button>
+        <button class="step" type="button"><i></i><b>02</b><span>Tiny models read it</span></button>
+        <button class="step" type="button"><i></i><b>03</b><span>Rules draw it</span></button>
+        <button class="step" type="button"><i></i><b>04</b><span>One PDF, six sheets</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="rv" id="ai">
+  <div class="wrap">
+    <div class="ait">
+      <p class="pill mono fade"><i></i>New &middot; beta</p>
+      <h2 class="sp">Or just ask<br><em>your AI chat.</em></h2>
+      <p class="sub fade">Tell ChatGPT or Claude which apartment you want. It finds the floor plan and gives you one link: open it and the plan set is drawn.</p>
+      <div class="acts fade">
+        <a class="btn" href="/beta">Try it from your AI chat &rarr;</a>
+        <a class="ghost mono" href="/beta#connector">Add the connector in 1 minute</a>
+      </div>
+    </div>
+    <div class="aif fade" data-howto data-lang="en"></div>
+  </div>
+</section>
+
+<section class="rv" id="set">
+  <div class="wrap">
+    <h2 class="sp">Six sheets.<br><em>One PDF.</em></h2>
+    <span id="ztip" hidden></span>
+    <div class="viewer fade" id="viewer">
+      <img id="big" src="/img/sheets/A-101_s.jpg" alt="Sheet A-101, floor plan" draggable="false">
+      <span class="tip mono" id="tip">Hover to zoom</span>
+    </div>
+    <p class="cap fade" id="cap" aria-live="polite"><b></b><span></span></p>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+</section>
+
+<section class="rv">
+  <div class="wrap">
+    <p class="facts" id="facts"><span>No cloud.</span> <span>No tokens.</span> <span>Open source.</span></p>
+    <div class="tiles" id="tiles">
+      <figure class="tile fade" aria-label="Runs on your device: the image never leaves it">
+        <svg viewBox="0 0 240 150" aria-hidden="true">
+          <rect class="ln" x="18" y="22" width="150" height="108" rx="10"/><path class="ln" d="M18 40h150"/>
+          <circle class="dt" cx="30" cy="31" r="2.6"/><circle class="dt" cx="39" cy="31" r="2.6"/><circle class="dt" cx="48" cy="31" r="2.6"/>
+          <rect class="chipb" x="74" y="64" width="38" height="38" rx="6"/>
+          <path class="ln" d="M80 64v-6M93 64v-6M106 64v-6M80 102v6M93 102v6M106 102v6M74 70h-6M74 83h-6M74 96h-6M112 70h6M112 83h6M112 96h6"/>
+          <rect class="doc" x="34" y="72" width="16" height="20" rx="2"/>
+          <circle class="pk" cx="50" cy="82" r="3.2"/>
+          <path class="cloud" d="M190 62a14 14 0 0 1 27-4a11 11 0 0 1 3 21h-31a10 10 0 0 1 1-17z"/>
+          <path class="wire" d="M168 76 C178 76 182 76 192 76"/><path class="cut" d="M176 66l12 20"/>
+        </svg>
+        <figcaption>Stays on your device</figcaption>
+      </figure>
+      <figure class="tile fade" aria-label="Zero tokens, zero API calls">
+        <div class="odo" aria-hidden="true"><span class="win"><span class="roll"><i>0</i><i>7</i><i>3</i><i>9</i><i>1</i><i>0</i></span></span></div>
+        <figcaption>Tokens per plan</figcaption>
+      </figure>
+      <figure class="tile fade" aria-label="Open source under Apache-2.0">
+        <svg viewBox="0 0 240 150" aria-hidden="true">
+          <path class="br main" d="M20 96H220"/><path class="br fork" d="M70 96 C 95 96 95 56 120 56 H160 C 185 56 185 96 205 96"/>
+          <circle class="cm c1" cx="40" cy="96" r="5"/><circle class="cm c2" cx="70" cy="96" r="5"/><circle class="cm c3" cx="120" cy="56" r="5"/>
+          <circle class="cm c4" cx="160" cy="56" r="5"/><circle class="cm c5" cx="150" cy="96" r="5"/><circle class="cm c6" cx="205" cy="96" r="6"/>
+        </svg>
+        <figcaption><a href="https://github.com/zeromouseclicks/zero-mouse-clicks">Fork it on GitHub</a></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="rv why" id="why">
+  <div class="wrap">
+    <h2 class="sp">Why zero mouse clicks?</h2>
+    <div class="race fade" id="race">
+      <figure class="lane cad">
+        <figcaption><span>Drafting by hand</span><span class="ctr"><b id="rcA">0</b> clicks</span></figcaption>
+        <div class="pane"><svg viewBox="140 100 700 650" id="raceA" aria-hidden="true"></svg></div>
+      </figure>
+      <figure class="lane ai">
+        <figcaption><span>Zero Mouse Clicks</span><span class="ctr"><b id="rcB">0</b> clicks</span></figcaption>
+        <div class="pane"><svg viewBox="140 100 700 650" id="raceB" aria-hidden="true"></svg></div>
+      </figure>
+    </div>
+    <ul class="tenets" aria-label="Principles">
+      <li class="fade">Read, don't trace.</li><li class="fade">Intent over interface.</li><li class="fade">Rules you can audit.</li><li class="fade">Compute at the edge.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="rv contact" id="contact">
+  <div class="wrap">
+    <h2 class="sp">Talk to a human.</h2>
+    <form class="card fade" id="cform" novalidate>
+      <div class="to"><i></i><span>To</span><b>zeromouseclicks@agentmail.to</b></div>
+      <fieldset class="topics">
+        <legend>What is it about?</legend>
+        <label><input type="radio" name="topic" value="help"><span>It didn't work</span></label>
+        <label><input type="radio" name="topic" value="more" checked><span>CAD, sections or a quote</span></label>
+        <label><input type="radio" name="topic" value="feedback"><span>Feedback</span></label>
+        <label><input type="radio" name="topic" value="other"><span>Other</span></label>
+      </fieldset>
+      <input class="f" type="email" name="email" id="cmail" placeholder="Your email, so we can answer" required autocomplete="email" maxlength="254" aria-label="Your email">
+      <textarea class="f" name="note" id="cnote" placeholder="Your message" maxlength="3000" aria-label="Your message"></textarea>
+      <label class="att" id="catt">
+        <input type="file" id="cfile" accept="image/*,application/pdf" aria-label="Attach the brochure image or PDF">
+        <span class="ph" id="cph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 01-7.1-7.1l8.5-8.5a3.3 3.3 0 014.7 4.7l-8.5 8.5a1.7 1.7 0 01-2.4-2.4l7.8-7.8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+        <span class="tx"><b id="cft">Attach the brochure</b><span id="cfs">Image or PDF, up to 15 MB &middot; optional</span></span>
+        <button class="x" type="button" id="cfx" aria-label="Remove the attachment">&times;</button>
+      </label>
+      <p class="det mono" id="cdet" hidden></p>
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn send" id="csend" type="submit">Send</button>
+      <p class="cmsg mono" id="cmsg" role="status" aria-live="polite"></p>
+    </form>
+    <div class="card sent" id="csent" hidden>
+      <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="1.5"/><path id="ctick" d="M15 27l7 7 15-16" fill="none" stroke="currentColor" stroke-width="2" pathLength="1"/></svg>
+      <b>Sent.</b>
+      <p>We'll answer at <em id="cwho"></em>.</p>
+      <button class="again mono" type="button" id="cagain">Send another</button>
+    </div>
+  </div>
+</section>
+
+<section class="close rv">
+  <div class="wrap">
+    <h2 class="sp">Zero mouse clicks.<br><em>One plan set.</em></h2>
+    <a class="btn fade" href="#request">Make a plan set</a>
+    <p class="note fade">Early prototype. Verify dimensions on site.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <span>&copy; 2026 Zero Mouse Clicks &middot; open source, Apache-2.0</span>
+  <nav aria-label="Footer">
+    <a href="/beta">AI chats (beta)</a>
+    <a href="/how-it-works">How it works</a>
+    <a href="/plan-set">The plan set</a>
+    <a href="/faq">FAQ</a>
+    <a href="#why">Why the name</a>
+    <a href="/es" hreflang="es" lang="es">Español</a>
+    <a href="/fr" hreflang="fr-CA" lang="fr-CA">Français</a>
+    <a href="/#apps">Apps</a>
+    <a href="https://github.com/zeromouseclicks/zero-mouse-clicks">GitHub</a>
+    <a href="#contact" data-topic="other">Contact</a>
+  </nav>
+</footer>
+<a id="clicks" class="mono" href="#why">Why <b>zero mouse clicks</b>?</a>
+
+<script>
+(function () {   // header button: hidden while the tool itself is on screen
+  var b = document.getElementById('hbtn'), h = document.getElementById('request');
+  if (!b || !h || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(function (e) { b.classList.toggle('away', e[0].isIntersecting); }, { threshold: 0.3 }).observe(h);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/motion@12.23.24/dist/motion.js"></script>
+<script>
+(function () {
+  var M = window.Motion;
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var on = !!(M && M.animate && M.scroll && M.inView) && !calm;   // entrances by Motion (motion.dev); without it the page is static
+  var root = document.documentElement;
+  var ease = [0.2, 0.8, 0.2, 1];
+  var touch = window.matchMedia('(hover: none)').matches;
+  var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function all(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
+  function $(id) { return document.getElementById(id); }
+
+  // split headlines into words
+  all('.sp').forEach(function (h) {
+    Array.prototype.slice.call(h.childNodes).forEach(function (node) {
+      if (node.nodeType === 3) {
+        var frag = document.createDocumentFragment();
+        node.textContent.split(' ').forEach(function (w, i, a) {
+          if (w) { var s = document.createElement('span'); s.className = 'wd'; s.textContent = w; frag.appendChild(s); }
+          if (i < a.length - 1) frag.appendChild(document.createTextNode(' '));
+        });
+        h.replaceChild(frag, node);
+      } else if (node.nodeName === 'EM') { node.className = 'wd'; }
+    });
+  });
+  if (on) root.classList.add('m');
+
+  // "Why zero mouse clicks?" chip: hidden while the section itself (or the footer) is on screen
+  (function () {
+    var chip = $('clicks'), seen = new Set();
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); });
+      chip.classList.toggle('off', seen.size > 0);
+    }, { threshold: 0.05 });
+    io.observe($('why')); io.observe(document.querySelector('footer'));
+  })();
+
+  /* ---------- why the name: the click race. Drafting by hand (a click per corner, door and dimension) vs one image ---------- */
+  (function () {
+    var A = $('raceA'), B = $('raceB'), cA = $('rcA'), cB = $('rcB'), host = $('race');
+    if (!A || !B) return;
+    var NS = 'http://www.w3.org/2000/svg', X0 = 140, Y0 = 100, W = 700, H = 650;
+    function el(tag, at, parent) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); parent.appendChild(e); return e; }
+    function pts(d) { return (d.match(/-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?/g) || []).map(function (q) { var a = q.split(','); return [+a[0], +a[1]]; }); }
+    var polys = all('#plan .w').map(function (p) { return pts(p.getAttribute('d')); }).filter(function (v) { return v.length > 2; });
+    var doors = all('#plan .d').map(function (p) { return pts(p.getAttribute('d')); }).filter(function (v) { return v.length === 2; });
+    if (!polys.length) return;
+    // grid on both panes
+    [A, B].forEach(function (svg) {
+      el('rect', { x: X0, y: Y0, width: W, height: H, fill: '#07080a' }, svg);
+      var g = el('g', { 'class': 'gr' }, svg);
+      for (var x = X0; x <= X0 + W; x += 35) el('line', { x1: x, y1: Y0, x2: x, y2: Y0 + H }, g);
+      for (var y = Y0; y <= Y0 + H; y += 35) el('line', { x1: X0, y1: y, x2: X0 + W, y2: y }, g);
+    });
+    // left: toolbar, traced walls, ripples, cursor
+    var tb = el('g', { 'class': 'tb' }, A), tools = [];
+    ['M7 19L19 7', 'M7 19V7M7 7a12 12 0 0 1 12 12', 'M6 13h14M6 9v8M20 9v8', 'M8 8h10M13 8v12'].forEach(function (d, i) {
+      var g = el('g', { transform: 'translate(' + (166 + i * 36) + ',708)' }, tb);
+      el('rect', { x: 0, y: 0, width: 26, height: 26, rx: 6 }, g); el('path', { d: d }, g); tools.push(g);
+    });
+    var trace = el('path', { 'class': 'tw', d: '' }, A), rips = [];
+    for (var r = 0; r < 5; r++) rips.push(el('circle', { 'class': 'rip', cx: 0, cy: 0, r: 0, opacity: 0 }, A));
+    var cur = el('path', { 'class': 'cur', d: 'M0 0L0 24L6.5 18.5L11 28L15.5 26L11 16.8L19 16.8Z' }, A);
+    // the actions: pick a tool, then click every corner; doors (hinge, leaf); a chain of dimensions on top
+    var acts = [], t = 0.3, DT = 0.105;
+    function act(x, y, kind, extra) { t += (kind === 'tool' ? 0.22 : DT); acts.push({ t: t, x: x, y: y, kind: kind, p: extra }); }
+    polys.forEach(function (poly, k) {
+      act(179, 721, 'tool', 0);
+      poly.forEach(function (q, i) { act(q[0], q[1], 'v', { k: k, i: i }); });
+      act(poly[0][0], poly[0][1], 'v', { k: k, i: poly.length });
+    });
+    act(215, 721, 'tool', 1);
+    doors.forEach(function (d) { act(d[0][0], d[0][1], 'd'); act(d[1][0], d[1][1], 'd'); });
+    act(251, 721, 'tool', 2);
+    var xs = [];
+    polys.forEach(function (poly) { poly.forEach(function (q) { if (q[1] < 140) xs.push(Math.round(q[0])); }); });
+    xs = xs.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; }).slice(0, 7);
+    for (var i = 0; i + 1 < xs.length; i++) { act(xs[i], 112, 'm'); act(xs[i + 1], 112, 'm'); act((xs[i] + xs[i + 1]) / 2, 106, 'm'); }
+    var END = t + 0.4, L = END + 1.6;
+    // right: the brochure, a scan, the drawing appears at once
+    var img = el('image', { href: '/img/brochure.jpg', x: 0, y: 0, width: 900, height: 900, opacity: 0 }, B);
+    var clip = el('clipPath', { id: 'rclip' }, B), crect = el('rect', { x: X0, y: Y0, width: 0, height: H }, clip);
+    var vg = el('g', { 'clip-path': 'url(#rclip)' }, B);
+    polys.forEach(function (poly) { el('path', { 'class': 'vw', d: 'M' + poly.map(function (q) { return q.join(','); }).join('L') + 'Z' }, vg); });
+    doors.forEach(function (d) { el('path', { d: 'M' + d[0].join(',') + 'L' + d[1].join(','), stroke: '#9fd0ff', 'stroke-width': 2, fill: 'none' }, vg); });
+    var scan = el('line', { 'class': 'scan', x1: X0, y1: Y0, x2: X0, y2: Y0 + H, opacity: 0 }, B);
+
+    function sg(t, a, b) { var v = (t - a) / (b - a); return v < 0 ? 0 : v > 1 ? 1 : v; }
+    function sm(p) { return p * p * (3 - 2 * p); }
+    function render(t) {
+      var fade = 1 - sm(sg(t, L - 0.5, L));
+      // left
+      var n = 0, last = null, nxt = acts[0];
+      for (var j = 0; j < acts.length; j++) { if (acts[j].t <= t) { n++; last = acts[j]; } else { nxt = acts[j]; break; } }
+      if (n === acts.length) nxt = null;
+      var cx, cy;
+      if (!last) { cx = 330; cy = 520; } else if (!nxt) { cx = last.x; cy = last.y; }
+      else { var f = sm(sg(t, last.t, nxt.t - 0.02)); cx = last.x + (nxt.x - last.x) * f; cy = last.y + (nxt.y - last.y) * f; }
+      if (!last && nxt) { var f0 = sm(sg(t, 0, nxt.t)); cx = 330 + (nxt.x - 330) * f0; cy = 520 + (nxt.y - 520) * f0; }
+      cur.setAttribute('transform', 'translate(' + cx.toFixed(1) + ',' + cy.toFixed(1) + ')');
+      var d = '';
+      polys.forEach(function (poly, k) {
+        var done = -1;
+        for (var j = 0; j < n; j++) if (acts[j].kind === 'v' && acts[j].p.k === k) done = acts[j].p.i;
+        if (done < 0) return;
+        var seq = poly.concat([poly[0]]).slice(0, done + 1);
+        d += 'M' + seq.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join('L');
+        var nx = acts[n];
+        if (nx && nx.kind === 'v' && nx.p.k === k && done + 1 < seq.length + 1 && last && last.kind === 'v') d += 'L' + cx.toFixed(1) + ',' + cy.toFixed(1);
+      });
+      trace.setAttribute('d', d);
+      for (var r = 0; r < rips.length; r++) {
+        var a = acts[n - 1 - r];
+        if (!a) { rips[r].setAttribute('opacity', 0); continue; }
+        var age = t - a.t;
+        rips[r].setAttribute('cx', a.x); rips[r].setAttribute('cy', a.y);
+        rips[r].setAttribute('r', (4 + 26 * sg(age, 0, 0.45)).toFixed(1));
+        rips[r].setAttribute('opacity', (1 - sg(age, 0, 0.45)).toFixed(2));
+      }
+      var tool = -1; for (var j = 0; j < n; j++) if (acts[j].kind === 'tool') tool = acts[j].p;
+      tools.forEach(function (g, i) { g.setAttribute('class', i === tool ? 'on' : ''); });
+      cA.textContent = n;
+      A.style.opacity = fade;
+      // right
+      img.setAttribute('opacity', (sm(sg(t, 0.1, 0.6)) * (1 - 0.75 * sm(sg(t, 2.6, 3.4)))).toFixed(2));
+      var sp = sm(sg(t, 0.8, 2.5)), sx = X0 + W * sp;
+      crect.setAttribute('width', (W * sp).toFixed(1));
+      scan.setAttribute('x1', sx); scan.setAttribute('x2', sx); scan.setAttribute('opacity', (sg(t, 0.75, 0.9) * (1 - sg(t, 2.45, 2.7))).toFixed(2));
+      B.style.opacity = fade;
+      cB.textContent = '0';
+    }
+    var calmNow = window.matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = null, vis = false, raf = 0;
+    function frame(ms) { if (t0 === null) t0 = ms; render(((ms - t0) / 1000) % L); if (vis) raf = requestAnimationFrame(frame); }
+    render(calmNow ? END : 0.01);
+    if (calmNow || !('IntersectionObserver' in window)) { render(END); return; }
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting && !vis) { vis = true; t0 = null; raf = requestAnimationFrame(frame); }
+        else if (!e.isIntersecting) { vis = false; cancelAnimationFrame(raf); }
+      });
+    }, { threshold: 0.25 }).observe(host);
+  })();
+
+  // the three small loops start when they are seen
+  (function () {
+    var tl = $('tiles'); if (!tl || !('IntersectionObserver' in window)) { if (tl) tl.classList.add('play'); return; }
+    new IntersectionObserver(function (es) { es.forEach(function (e) { tl.classList.toggle('play', e.isIntersecting); }); }, { threshold: 0.2 }).observe(tl);
+  })();
+
+
+  /* ---------- how it works: one timeline, drawn as a pure function of time ---------- */
+  (function () {
+    var X0 = 140, X1 = 840, T = 12.4, SEG = [0, 1.9, 4.9, 7.9, T];
+    var NAMES = ['Drop the plan', 'Three tiny models read it', 'Plain rules draw it', 'One PDF, six sheets'];
+    var stage = $('stage'), sv = $('sv'), gBro = $('gBro'), gMask = $('gMask'), gScan = $('gScan');
+    var cutA = $('cutAr'), cutB = $('cutBr'), scan = $('scan'), knob = $('knob'), now = $('now');
+    var walls = all('#plan .w'), marks = all('#plan .o, #plan .g, #plan .d, #plan .da'), notes = all('#plan .c, #plan .t, #plan .ct');
+    var sheets = all('.sh', stage), steps = all('.step'), huds = [1, 2, 3, 4].map(function (i) { return all('.chip', $('hud' + i)); });
+    function cx(el) { try { var b = el.getBBox(); return b.x + b.width / 2; } catch (e) { return (X0 + X1) / 2; } }
+    var wx = walls.map(cx), mx = marks.map(cx);
+    function k(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+    function sg(t, a, b) { return k((t - a) / (b - a)); }
+    function sm(p) { return p * p * (3 - 2 * p); }
+    function back(p) { var c = 1.4; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); }
+    function mix(a, b, p) { return a + (b - a) * p; }
+    function chips(list, t, t0, gap, t1) {       // in one by one from t0, all out at t1
+      list.forEach(function (c, i) {
+        var p = sm(sg(t, t0 + i * gap, t0 + i * gap + 0.35)) * (1 - sg(t, t1, t1 + 0.3));
+        c.style.opacity = p; c.style.transform = 'translateY(' + (1 - p) * 10 + 'px)';
+      });
+    }
+    var W = 1, H = 1, last = -1;
+    function size() { var r = stage.getBoundingClientRect(); W = r.width || 1; H = r.height || 1; }
+    function render(t) {
+      var i, s = t < SEG[1] ? 0 : t < SEG[2] ? 1 : t < SEG[3] ? 2 : 3;
+      if (s !== last) {
+        last = s; now.firstChild.textContent = '0' + (s + 1); now.lastChild.textContent = NAMES[s];
+        steps.forEach(function (b, j) { b.classList.toggle('on', j === s); });
+      }
+      steps.forEach(function (b, j) { b.style.setProperty('--f', sg(t, SEG[j], SEG[j + 1]).toFixed(3)); });
+      var fade = sm(sg(t, 0, 0.25)) * (1 - sm(sg(t, T - 0.4, T)));
+      // 01 the brochure drops in like a sheet of paper
+      var d = sg(t, 0.15, 1.15);
+      gBro.setAttribute('transform', 'translate(0 ' + mix(-760, 0, back(d)).toFixed(1) + ') rotate(' + mix(-7, 0, sm(d)).toFixed(2) + ' 490 425)');
+      chips(huds[0], t, 1.0, 0, 2.2);
+      // 02 scan to the right: what the models see
+      var a = sm(sg(t, 2.1, 4.3)), xa = mix(X0, X1, a);
+      cutA.setAttribute('x', xa); cutA.setAttribute('width', Math.max(0, X1 - xa));
+      gMask.style.opacity = t > 1.3 ? 1 : 0;
+      chips(huds[1], t, 2.4, 0.42, 5.2);
+      // 03 scan back to the left: the drawing
+      var b = sm(sg(t, 5.1, 7.0)), xb = mix(X1, X0, b);
+      cutB.setAttribute('width', Math.max(0, xb - X0));
+      for (i = 0; i < walls.length; i++) { var p = sm(k((wx[i] + 130 - xb) / 260)); walls[i].style.strokeDashoffset = 1 - p; walls[i].style.fillOpacity = 0.12 * p; }
+      for (i = 0; i < marks.length; i++) marks[i].style.opacity = k((mx[i] + 20 - xb) / 90);
+      for (i = 0; i < notes.length; i++) notes[i].style.opacity = sg(t, 6.5 + i * 0.07, 7.0 + i * 0.07);
+      chips(huds[2], t, 6.9, 0.12, 8.0);
+      var line = t < 4.6 ? xa : xb;
+      scan.setAttribute('x1', line); scan.setAttribute('x2', line); knob.setAttribute('cx', line);
+      gScan.style.opacity = Math.min(sg(t, 1.9, 2.1), 1 - sg(t, 4.3, 4.6)) + Math.min(sg(t, 4.9, 5.1), 1 - sg(t, 7.0, 7.3));
+      // 04 the drawing becomes a sheet, the set fans out, then stacks into one PDF
+      var q = sm(sg(t, 7.9, 8.7));
+      sv.style.transform = 'scale(' + (1 - 0.5 * q) + ') translateY(' + (-8 * q) + '%)';
+      sv.style.opacity = (1 - sm(sg(t, 8.2, 8.7))) * fade;
+      var st = sm(sg(t, 10.6, 11.3));
+      var n = sheets.length, per = Math.ceil(n / 2), mid = (n - 1) / 2, gs = per > 3 ? 0.78 : 1;
+      for (i = 0; i < n; i++) {
+        var c = i % per, r = (i / per) | 0, rowN = r === 0 ? per : n - per, o = i === 0 ? 0 : 0.06 * i;
+        var f = back(sg(t, 8.8 + o, 9.7 + o));
+        var gx = (c - (rowN - 1) / 2) * (0.96 / per) * W, gy = (r === 0 ? -0.19 : 0.11) * H;
+        var x = mix(gx * f, (i - mid) * 0.012 * W, st), y = mix(mix(-0.04 * H, gy, f), -0.03 * H - i * 0.006 * H, st);
+        var sc = mix(mix(i === 0 ? 1.7 : 0.7, gs, f), 1.55, st), ro = mix(0, (i - mid) * 2.4, st);
+        var op = (i === 0 ? sm(sg(t, 8.2, 8.7)) : sg(t, 8.8 + o, 9.1 + o)) * fade;
+        sheets[i].style.opacity = op; sheets[i].style.zIndex = n - i;
+        sheets[i].style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + ro.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
+      }
+      chips(huds[3], t, 11.1, 0, T - 0.4);
+    }
+    var t = 0, target = null, hover = false, prev = null, seen = true, started = false;
+    function frame(ms) {
+      var dt = prev === null ? 0 : Math.min(0.05, (ms - prev) / 1000); prev = ms;
+      if (seen && !document.hidden && !root.classList.contains('working')) {
+        if (hover && target !== null) t += (target - t) * Math.min(1, dt * 9);
+        else if (started) { t += dt; if (t >= T) t = 0; }
+        render(t);
+      }
+      requestAnimationFrame(frame);
+    }
+    function point(e) { var r = stage.getBoundingClientRect(); target = k((e.clientX - r.left) / r.width) * (T - 0.5); }
+    stage.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hover = true; point(e); } });
+    stage.addEventListener('pointermove', function (e) { hover = true; point(e); }, { passive: true });
+    ['pointerleave', 'pointerup', 'pointercancel'].forEach(function (n) { stage.addEventListener(n, function (e) { if (n === 'pointerleave' || e.pointerType !== 'mouse') hover = false; }); });
+    steps.forEach(function (b, j) {
+      function go() { hover = false; t = SEG[j] + (j === 0 ? 0 : 0.05); if (calm) render(j === 3 ? 10.2 : SEG[j + 1] - 0.05); }
+      b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') go(); });
+      b.addEventListener('click', go); b.addEventListener('focus', go);
+    });
+    size(); window.addEventListener('resize', size);
+    if (window.ResizeObserver) new ResizeObserver(size).observe(stage);
+    if (window.IntersectionObserver) new IntersectionObserver(function (en) { seen = en[0].isIntersecting; }).observe(stage);
+    if (calm) { render(7.6); return; }
+    render(0); requestAnimationFrame(frame);
+    setTimeout(function () { started = true; }, on ? 900 : 0);
+  })();
+
+  /* ---------- what you get: six sheets, zoom where the pointer is ---------- */
+  (function () {
+    var SHEETS = [
+      ['G-001', 'Cover & index', 'Key figures to quote, the source image, the sheet index and what was read, assumed or left out.'],
+      ['A-101', 'Floor plan', 'Axes, chained dimensions, doors and windows, and the function and approximate area of each space in large letters.'],
+      ['A-102', 'Quantity takeoff', 'Per space: floor, ceiling, walls net of openings and skirting. Every door and window with its size and area.'],
+      ['A-103', 'Floor finishes', 'The finish of each room, read from the textures in the brochure, with areas per finish.'],
+      ['A-104', 'Walls & ceilings', 'The ceiling and the net wall area of every space, drawn and written on the plan.'],
+      ['A-105', 'Electrical', 'A schematic proposal of light points, outlets and switches.']
+    ];
+    var viewer = $('viewer'), big = $('big'), cap = $('cap'), thumbs = $('thumbs'), tip = $('tip');
+    var ZOOM = 2.8, cur = -1, auto = true, seen = false, t0 = null, DWELL = 3600, btns = [];
+    if (touch) { tip.textContent = 'Tap to zoom'; $('ztip').textContent = 'Tap a sheet to zoom in.'; }
+    SHEETS.forEach(function (s, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'th fade';
+      b.setAttribute('aria-label', 'Sheet ' + s[0] + ', ' + s[1]);
+      b.innerHTML = '<img src="/img/sheets/' + s[0] + '_s.jpg" alt="Sheet ' + s[0] + '" loading="lazy"><span>' + s[0] + '</span><i></i>';
+      function pickIt() { stop(); show(i); }
+      b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') pickIt(); });
+      b.addEventListener('click', pickIt); b.addEventListener('focus', pickIt);
+      thumbs.appendChild(b); btns.push(b);
+    });
+    function show(i) {
+      if (i === cur) return;
+      cur = i; var s = SHEETS[i], full = '/img/sheets/' + s[0] + '.jpg';
+      btns.forEach(function (b, j) { b.classList.toggle('on', j === i); });
+      cap.firstChild.textContent = s[0] + ' ' + s[1]; cap.lastChild.textContent = s[2];
+      big.alt = 'Sheet ' + s[0] + ', ' + s[1];
+      big.src = '/img/sheets/' + s[0] + '_s.jpg';
+      var im = new Image(); im.onload = function () { if (cur === i) big.src = full; }; im.src = full;
+      if (on) { M.animate(big, { opacity: [0.35, 1] }, { duration: 0.35 }); M.animate(cap, { opacity: [0, 1], y: [6, 0] }, { duration: 0.35 }); }
+    }
+    function at(e) {
+      var r = viewer.getBoundingClientRect();
+      viewer.style.setProperty('--ox', (k01((e.clientX - r.left) / r.width) * 100).toFixed(2) + '%');
+      viewer.style.setProperty('--oy', (k01((e.clientY - r.top) / r.height) * 100).toFixed(2) + '%');
+    }
+    function k01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+    function stop() { auto = false; btns.forEach(function (x) { x.style.setProperty('--f', 0); }); }
+    function zoom(z) { viewer.classList.toggle('z', z); viewer.style.setProperty('--z', z ? ZOOM : 1); if (z) stop(); }
+    viewer.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { at(e); zoom(true); } });
+    viewer.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' || viewer.classList.contains('z')) at(e); }, { passive: true });
+    viewer.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') zoom(false); });
+    viewer.addEventListener('click', function (e) { if (touch) { at(e); zoom(!viewer.classList.contains('z')); } });
+    show(0);
+    // until someone touches it, the sheets turn by themselves
+    if (window.IntersectionObserver) new IntersectionObserver(function (en) { seen = en[0].isIntersecting; t0 = null; }, { threshold: 0.4 }).observe(viewer);
+    function tick(ms) {
+      if (!auto) return;
+      if (seen && !document.hidden) {
+        if (t0 === null) t0 = ms;
+        var f = (ms - t0) / DWELL;
+        if (f >= 1) { btns[cur].style.setProperty('--f', 0); show((cur + 1) % SHEETS.length); t0 = ms; f = 0; }
+        btns[cur].style.setProperty('--f', f.toFixed(3));
+      }
+      requestAnimationFrame(tick);
+    }
+    if (!calm) requestAnimationFrame(tick);
+  })();
+
+  /* ---------- the tool: everything runs in this browser (app/client.js -> app/engine.js) ---------- */
+  var MAXB = 40 * 1024 * 1024;
+  var form = $('req'), drop = $('drop'), input = $('file'), thumb = $('thumb'), mine = $('mine'), mineSrc = $('mineSrc'), lives = all('.lv'), dzt = $('dzt'), dzs = $('dzs');
+  var areaIn = $('area'), msg = $('msg'), send = $('send'), work = $('work'), wl = $('wl'), clock = $('clock'), pbar = $('pbar'), wait = $('wait');
+  var doneBox = $('done'), dl = $('dl');
+  var picked = null, url = null, pdfUrl = null, liveUrl = null, busy = false, t0 = 0, timer = null, lock = null, rows = {}, order = [], at = -1;
+  var STEPS = {
+    boot: ['Loading the engine', 'Python, three small models and fonts, about 35 MB. Only the first time: after this it stays on your device.'],
+    area: ['Looking for the area', 'Reading the text printed on the plan to find the private area, so you do not have to type it.'],
+    locate: ['Finding the plan', 'A quick first pass finds the drawing on the page and crops out logos, text and margins.'],
+    read: ['Reading walls, doors and windows', 'Three small neural networks look at every pixel, at three zoom levels, and vote. This is the slow part.'],
+    texts: ['Reading labels and dimensions', 'Room names and printed measurements are read to name each space and check the scale.'],
+    draw: ['Drawing the sheets', 'Plain rules square the walls, set the scale, add dimensions, measure every area and draw six A3 sheets.']
+  };
+  var SEE = { found: 'Found the plan', seen: 'What the models see', drawn: 'Walls squared, rooms measured' };
+  function say(t, bad) { msg.textContent = t; msg.className = 'msg mono' + (bad ? ' err' : ''); }
+  function shake() { if (on) M.animate(form, { x: [0, -8, 8, -5, 5, 0] }, { duration: 0.42 }); }
+  function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+
+  /* ---------- 3D view of the plan (app/view3d.js + three.js, loaded only when asked) ---------- */
+  var lastScene = null, v3js = null;
+  function v3load() {
+    if (window.ZMC3D) return Promise.resolve(window.ZMC3D);
+    if (v3js) return v3js;
+    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v1'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
+    v3js.catch(function () { v3js = null; });
+    return v3js;
+  }
+  (function () {
+    var b = $('v3b'), box = $('v3'), rooms = $('v3rooms');
+    if (!b) return;
+    function onBtn(el) { Array.prototype.forEach.call(box.querySelectorAll('.v3t button'), function (x) { x.classList.toggle('on', x === el); }); }
+    b.addEventListener('click', function () {
+      if (!lastScene) return;
+      box.hidden = false; document.documentElement.style.overflow = 'hidden';
+      $('v3h').textContent = 'Building the 3D view…';
+      v3load().then(function (Z) { return Z.open(lastScene, $('v3c')); }).then(function (r) {
+        rooms.innerHTML = '';
+        r.rooms.forEach(function (n) {
+          var x = document.createElement('button'); x.type = 'button'; x.textContent = n.charAt(0) + n.slice(1).toLowerCase();
+          x.title = 'Stand in ' + n.toLowerCase(); x.addEventListener('click', function () { window.ZMC3D.stand(n); onBtn(x); $('v3h').textContent = 'Drag to look around · pick another room or the dollhouse'; });
+          rooms.appendChild(x);
+        });
+        onBtn($('v3house'));
+        $('v3h').innerHTML = 'Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.';
+      }, function () { $('v3h').textContent = 'The 3D view could not load (it needs WebGL and a connection to cdn.jsdelivr.net).'; });
+    });
+    $('v3house').addEventListener('click', function () { if (window.ZMC3D) { window.ZMC3D.house(); onBtn($('v3house')); } });
+    $('v3x').addEventListener('click', function () { if (window.ZMC3D) window.ZMC3D.close(); box.hidden = true; document.documentElement.style.overflow = ''; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) $('v3x').click(); });
+    $('v3glb').addEventListener('click', function () {
+      if (!window.ZMC3D) return;
+      window.ZMC3D.glb().then(function (blob) {
+        var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'apartment-3d.glb';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      });
+    });
+  })();
+
+  /* ---------- check a contractor's quote against this plan (app/quote.js; all in the browser) ---------- */
+  var lastQ = null, qCsvUrl = null;
+  var Q_LBL = { floor: 'floor', demo_floor: 'floor', skirting: 'skirting', demo_skirting: 'skirting', walls: 'walls, net of openings',
+    walls_ceiling: 'walls + ceilings', ceiling: 'ceilings', demo_ceiling: 'ceilings', wall_tile: 'wall tiling', demo_wall_tile: 'tile removal', door: 'doors', window: 'windows' };
+  var Q_WHY = { other: 'not a plan quantity', global: 'lump sum: nothing to measure', noroom: 'no such room on this plan', unit: 'unit not comparable', info: '' };
+  function resetQuote() {
+    $('qres').hidden = true; $('qmsg').textContent = ''; $('qtext').value = ''; $('qfile').value = '';
+    if (qCsvUrl) { URL.revokeObjectURL(qCsvUrl); qCsvUrl = null; }
+    $('qk').hidden = !lastQ;
+  }
+  function fmt(v, d) { return v == null || !isFinite(v) ? '' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 }); }
+  function uTxt(u) { return { m2: 'm²', ft2: 'sq ft', m: 'm', ft: 'ft', u: 'u', gl: 'lump', m3: 'm³' }[u] || (u || ''); }
+  function quoteCheck(src) {
+    if (!lastQ || !window.ZMCQuote) { $('qmsg').textContent = 'Make the plan set first.'; return; }
+    var Z = window.ZMCQuote;
+    $('qmsg').textContent = typeof src === 'string' ? 'Reading the quote…' : (/^image\//.test(src.type) ? 'Reading the photo of the quote (about 20 s the first time)…' : 'Reading the quote…');
+    $('qres').hidden = true;
+    (typeof src === 'string' ? Z.readText(src) : Z.readFile(src)).then(function (rows) {
+      var c = Z.analyze(rows, lastQ);               // por ítems, o global (un total y una lista de lo que incluye)
+      if (c && c.lump) return quoteLump(c);
+      if (c && c.rows.length) return quoteRender(c);
+      $('qmsg').textContent = 'No items found. Paste the lines with description, unit and quantity, or try the Excel / CSV version.';
+    }).catch(function (e) {
+      $('qmsg').textContent = String(e && e.message || e) === 'pdf_no_text' ? 'That PDF is a scanned image: take a screenshot of it and drop the image, or paste the lines.' : 'Could not read that file. Paste the lines instead.';
+    });
+  }
+  function quoteLump(c) {
+    var tb = $('qtab').querySelector('tbody'), cur = c.currency ? ' ' + c.currency : '', csv = [['included in the quote', 'compared with', 'plan measures', 'plan unit', 'unit price in the quote', 'value at that price']];
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+    tb.innerHTML = ''; $('qtab').querySelector('thead tr').innerHTML = '<th>Included in the quote</th><th>Plan measures</th><th>Value</th>';
+    var valued = 0, missing = [];
+    c.rows.forEach(function (r) {
+      var tr = document.createElement('tr'), has = r.plan != null;
+      tr.className = has ? 'ok' : r.status === 'noroom' ? 'over' : 'skip';
+      var what = has ? (Q_LBL[r.cat] || r.cat) + (r.note ? ' · ' + r.note : '') : r.status === 'noroom' ? 'this plan has no ' + (r.scope.indexOf('patio') >= 0 ? 'patio, balcony or terrace' : r.scope.join(', ')) + ': ask what it refers to' : 'fixture or furniture: not measured on the plan';
+      if (r.status === 'noroom') missing.push(r.desc);
+      if (r.value) valued += r.value;
+      tr.innerHTML = '<td>' + esc(r.desc) + '<small>' + esc(what) + '</small></td><td>' + (has ? fmt(r.plan, r.dim === 'u' ? 0 : 1) + ' ' + uTxt(r.dim) : '—') + '</td><td>' +
+        (r.value ? fmt(r.value, 0) + '<small>at ' + fmt(r.price, 0) + ' / ' + uTxt(r.unit) + '</small>' : '—') + '</td>';
+      tb.appendChild(tr);
+      csv.push([r.desc, has ? (Q_LBL[r.cat] || r.cat) + (r.note ? ' (' + r.note + ')' : '') : (r.status === 'noroom' ? 'not on this plan' : 'not measured'), has ? r.plan : '', has ? r.dim : '', r.price || '', r.value ? Math.round(r.value) : '']);
+    });
+    var t = 'Lump-sum quote: no quantities to check, only a list of what it includes. ';
+    if (c.total) t += 'Total ' + fmt(c.total, 0) + cur + (c.perM2 ? ' for ' + fmt(c.floor, 1) + ' m² of net interior, about ' + fmt(c.perM2, 0) + cur + ' per m². ' : '. ');
+    if (valued && c.total) t += 'The unit prices it does give account for about ' + fmt(valued, 0) + cur + ' (' + fmt(100 * valued / c.total, 0) + ' % of the total). ';
+    if (missing.length) t += missing.length === 1 ? 'One item refers to a space this plan does not have. ' : missing.length + ' items refer to spaces this plan does not have. ';
+    t += 'Ask the contractor to price each line by quantity: download the quote request above, with the plan\u2019s quantities, and check it here when it comes back.';
+    $('qsum').textContent = t;
+    if (qCsvUrl) URL.revokeObjectURL(qCsvUrl);
+    var txt = csv.map(function (r) { return r.map(function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
+    qCsvUrl = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv' })); $('qcsv').href = qCsvUrl;
+    $('qmsg').textContent = ''; $('qres').hidden = false;
+  }
+  function quoteRender(c) {
+    var tb = $('qtab').querySelector('tbody'), s = c.sum, csv = [['item', 'unit', 'quote qty', 'unit price', 'total', 'compared with', 'plan qty (plan unit)', 'quote qty (plan unit)', 'difference %', 'status', 'possible overcharge']];
+    tb.innerHTML = ''; $('qtab').querySelector('thead tr').innerHTML = '<th>Item in the quote</th><th>Quote</th><th>Plan</th><th>Diff.</th>';
+    c.rows.forEach(function (r) {
+      var tr = document.createElement('tr'), checked = r.plan != null && r.status !== 'info';
+      tr.className = checked ? r.status : 'skip';
+      var what = checked ? (Q_LBL[r.cat] || r.cat) + (r.note ? ' · ' + r.note : (r.scope && r.scope.length ? '' : ' · whole apartment')) : (r.status === 'info' ? r.note : Q_WHY[r.status] || '');
+      var diff = !checked ? '—' : r.dim === 'u' ? (r.qtyPlanUnit - r.plan > 0 ? '+' : '') + fmt(r.qtyPlanUnit - r.plan, 0) : (r.diff > 0 ? '+' : '') + fmt(100 * r.diff, 0) + ' %';
+      if (checked && r.overMoney) diff += '<small>≈ ' + fmt(r.overMoney, 0) + ' over</small>';
+      var td = function (html) { var x = document.createElement('td'); x.innerHTML = html; tr.appendChild(x); };
+      var esc = function (t) { return String(t).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+      td(esc(r.desc) + '<small>' + esc(what) + '</small>');
+      td(fmt(r.qty) + ' ' + uTxt(r.unit));
+      td(checked ? fmt(r.plan, r.dim === 'u' ? 0 : 1) + ' ' + uTxt(r.dim) : '—');
+      td(diff);
+      tb.appendChild(tr);
+      csv.push([r.desc, r.unit || '', r.qty, r.price, r.total, checked ? (Q_LBL[r.cat] || r.cat) + (r.note ? ' (' + r.note + ')' : '') : '', checked ? r.plan : '', checked ? r.qtyPlanUnit : '',
+        checked && r.diff != null ? Math.round(1000 * r.diff) / 10 : '', checked ? r.status : (r.status === 'info' ? 'info' : 'not checked'), r.overMoney ? Math.round(r.overMoney) : '']);
+    });
+    var t = s.checked + ' of ' + (s.checked + s.notChecked) + ' items checked against the plan. ';
+    t += s.over ? s.over + ' above the plan beyond normal waste' + (s.overMoney ? ', about ' + fmt(s.overMoney, 0) + ' at their own unit prices' : '') + '. ' : 'None above the plan beyond normal waste. ';
+    if (s.under) t += s.under + ' below the plan (missing work, or done by others?). ';
+    $('qsum').textContent = t;
+    if (qCsvUrl) URL.revokeObjectURL(qCsvUrl);
+    var txt = csv.map(function (r) { return r.map(function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
+    qCsvUrl = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv' })); $('qcsv').href = qCsvUrl;
+    $('qmsg').textContent = ''; $('qres').hidden = false;
+  }
+  (function () {
+    var a = $('qtpl');
+    if (a) a.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (!lastQ || !window.ZMCQuote) return;
+      var lang = /^es/i.test(navigator.language) ? 'es' : /^fr/i.test(navigator.language) ? 'fr' : 'en';
+      $('qmsg').textContent = 'Preparing the Excel…';
+      window.ZMCQuote.template(lastQ, lang).then(function (blob) {
+        var u = URL.createObjectURL(blob), x = document.createElement('a');
+        x.href = u; x.download = (lang === 'es' ? 'solicitud-de-cotizacion' : lang === 'fr' ? 'demande-de-soumission' : 'quote-request') + '.xlsx';
+        document.body.appendChild(x); x.click(); x.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+        $('qmsg').textContent = '';
+      }, function () { $('qmsg').textContent = 'Could not prepare the Excel. Try again.'; });
+    });
+  })();
+  (function () {
+    var f = $('qfile'), d = $('qdrop');
+    if (!f) return;
+    f.addEventListener('change', function () { if (f.files && f.files[0]) quoteCheck(f.files[0]); });
+    ['dragenter', 'dragover'].forEach(function (ev) { d.addEventListener(ev, function () { d.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { d.addEventListener(ev, function () { d.classList.remove('over'); }); });
+    $('qgo').addEventListener('click', function () { var t = $('qtext').value.trim(); if (t) quoteCheck(t); });
+  })();
+  window.ZMCQuoteUI = { use: function (q, sc) { lastQ = q; resetQuote(); if (sc !== undefined) { lastScene = sc; $('v3b').hidden = !sc; } }, check: quoteCheck };   // para pruebas y para el modo de chats de IA
+  var client = null;
+  function engine() {
+    if (!client) client = new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = '/app/client.js?v13';
+      s.onload = function () { res(window.ZMC); }; s.onerror = function () { client = null; rej(Object.assign(new Error('step client · app/client.js did not load'), { code: 'boot' })); };
+      document.head.appendChild(s);
+    });
+    return client;
+  }
+  function pick(f) {
+    if (!f || busy) return;
+    if (f.type && !/^image\//.test(f.type)) { say('Use an image: JPG, PNG or WEBP. For a PDF brochure, take a screenshot of the plan.', true); drop.classList.add('bad'); return; }
+    if (f.size > MAXB) { say('That image is over 40 MB. Try a smaller one.', true); return; }
+    picked = f; drop.classList.remove('bad'); drop.classList.add('has'); say('');
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(f); thumb.src = url; drop.classList.add('pic');
+    thumb.onerror = function () { drop.classList.remove('pic'); };
+    dzt.textContent = f.name || 'floor plan';
+    dzs.textContent = (f.size / 1048576).toFixed(1) + ' MB · change';
+    if (on) M.animate(drop, { scale: [0.96, 1] }, { type: 'spring', stiffness: 380, damping: 16 });
+    engine().then(function (Z) { Z.warm(); }, function () {});      // start loading the engine right away
+  }
+  function blank() {
+    dzt.textContent = touch ? 'Take a photo or choose an image' : 'Drop the floor plan here';
+    dzs.innerHTML = (touch ? 'of the floor plan' : 'or choose an image') + ' &middot; JPG, PNG, WEBP';
+  }
+  blank();
+  // if the phone kills the tab mid-run (out of memory), the page comes back blank: say what happened instead of nothing
+  try {
+    var last = JSON.parse(localStorage.getItem('zmcRun') || 'null');
+    localStorage.removeItem('zmcRun');
+    if (last && Date.now() - last.t < 20 * 60000) {
+      var sk = last.s === 'vector' ? 'draw' : last.s, nm = STEPS[sk] ? STEPS[sk][0] : sk;
+      say('Your ' + (ios ? 'iPhone' : 'device') + ' stopped the last run at \u201c' + nm + '\u201d, most likely because it ran out of memory. Close other tabs and apps and try again, or use a computer.', true);
+      var tech0 = 'killed · step ' + last.s + ' · ' + mmss(last.e) + ' · ' + ((navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] || '');
+      $('detail').textContent = 'Detail: ' + tech0; $('detail').hidden = false;
+      window.zmcContact = { topic: 'help', detail: tech0, note: 'The page reloaded in the middle of the plan set.' };
+    }
+  } catch (x) {}
+  function forget() { try { localStorage.removeItem('zmcRun'); } catch (x) {} }
+  input.addEventListener('change', function () { pick(input.files[0]); });
+  ['dragenter', 'dragover'].forEach(function (n) {
+    drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (n) {
+    drop.addEventListener(n, function () { drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) pick(e.dataTransfer.files[0]); });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+  areaIn.addEventListener('input', function () { areaIn.classList.remove('bad'); });
+
+  // "54", "54,4 m2", "580 sq ft", "580 sf" -> m²
+  var areaKind = null;   // 'gross' when it is in sq ft (US listings measure to the outside of the walls)
+  // unit: two small options next to the field; US visitors start in sq ft. Typing the unit flips it.
+  var uM2 = $('u_m2'), uFt = $('u_ft');
+  if (/^en-us$/i.test(navigator.language || '')) uFt.checked = true;
+  areaIn.addEventListener('input', function () {
+    var t = areaIn.value.toLowerCase();
+    if (/ft|sf|sq|pie|′|'/.test(t)) uFt.checked = true; else if (/m2|m²|mt|m\b/.test(t)) uM2.checked = true;
+  });
+  function parseArea(t) {
+    areaKind = null;
+    t = (t || '').trim().toLowerCase();
+    if (!t) return null;
+    var m = t.match(/(\d{1,3}(?:[ .,]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)/);
+    if (!m) return NaN;
+    var n = m[1];
+    if (/^\d{1,3}([ .,]\d{3})+$/.test(n) && !/[.,]\d{1,2}$/.test(n)) n = n.replace(/[ .,]/g, '');
+    else n = n.replace(/ /g, '').replace(',', '.');
+    var v = parseFloat(n);
+    var tail = t.slice(m.index + m[1].length);
+    var ft = /ft|sf|sq|pie|′|'/.test(tail) || (!/m/.test(tail) && uFt.checked);
+    if (ft) { v = v * 0.09290304; areaKind = 'gross'; }
+    return v >= 12 && v <= 2000 ? Math.round(v * 100) / 100 : NaN;
+  }
+
+  // while it works: a live view of the plan, the steps with what each one does, and a clock
+  function begin(noArea) {
+    busy = true; send.disabled = true; say(''); $('detail').hidden = true; t0 = performance.now(); at = -1;
+    order = ['boot'].concat(noArea ? ['area'] : [], ['locate', 'read', 'texts', 'draw']);
+    wl.innerHTML = ''; rows = {};
+    order.forEach(function (key) {
+      var li = document.createElement('li');
+      li.innerHTML = '<i></i><div><b></b><span></span></div><em class="mono"></em>';
+      li.querySelector('b').textContent = STEPS[key][0]; li.querySelector('span').textContent = STEPS[key][1];
+      wl.appendChild(li); rows[key] = { li: li, t: null };
+    });
+    lives.forEach(function (x) { x.removeAttribute('src'); }); mineSrc.src = url; mine.classList.remove('seeing');
+    drop.classList.remove('seeing'); drop.classList.add('busy'); form.classList.add('work'); work.hidden = false; root.classList.add('working');
+    pbar.style.transform = 'scaleX(0)'; clock.textContent = '0:00';
+    wait.textContent = 'This takes a minute or two. It all happens on your device, so nothing is uploaded and the speed depends on it. Keep this tab open.';
+    timer = setInterval(function () {
+      var s = (performance.now() - t0) / 1000; clock.textContent = mmss(s);
+      if (s > 100) wait.textContent = 'Still working, and nothing is stuck. Slower devices and phones need a little longer. Keep this tab open.';
+    }, 250);
+    if (on) M.animate(work, { opacity: [0, 1], y: [14, 0] }, { duration: 0.5, ease: ease });
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { lock = l; }, function () {}); } catch (e) {}
+    if (window.innerWidth <= 980) drop.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    progress('boot', 0);
+  }
+  function idle() {
+    busy = false; send.disabled = false; clearInterval(timer);
+    drop.classList.remove('busy', 'seeing'); mine.classList.remove('seeing'); form.classList.remove('work'); work.hidden = true; root.classList.remove('working');
+    if (lock) { try { lock.release(); } catch (e) {} lock = null; }
+  }
+  function progress(s, f) {
+    if (s !== 'done') try { localStorage.setItem('zmcRun', JSON.stringify({ s: s, t: Date.now(), e: Math.round((performance.now() - t0) / 1000) })); } catch (x) {}
+    var key = s === 'vector' ? 'draw' : s, i = s === 'done' ? order.length : order.indexOf(key), now = (performance.now() - t0) / 1000;
+    if (i > at) {
+      order.forEach(function (kk, j) {
+        var r = rows[kk];
+        if (j < i && !r.li.classList.contains('ok')) {
+          r.li.classList.remove('on'); r.li.classList.add('ok');
+          r.li.querySelector('em').textContent = mmss(now - (r.t === null ? now : r.t));
+        }
+        if (j === i) { r.li.classList.add('on'); r.t = now; }
+      });
+      at = i;
+    }
+    pbar.style.transform = 'scaleX(' + (s === 'boot' ? 0.15 * f : f).toFixed(3) + ')';
+  }
+  function preview(kind, blob) {
+    if (!busy) return;
+    var old = liveUrl; liveUrl = URL.createObjectURL(blob);
+    lives.forEach(function (x) { x.src = liveUrl; });
+    if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 1500);
+    all('.lvT').forEach(function (x) { x.textContent = SEE[kind] || ''; });
+    all('.lvL').forEach(function (x) { x.style.visibility = kind === 'drawn' ? 'hidden' : ''; });
+    drop.classList.add('seeing'); mine.classList.add('seeing');
+    if (on) M.animate(lives, { opacity: [0, 1], scale: [1.04, 1] }, { duration: 0.6, ease: ease });
+  }
+  function fail(e) {
+    idle(); forget();
+    var c = e && e.code;
+    if (c === 'no_area') {
+      areaIn.classList.add('bad'); areaIn.focus();
+      say("We couldn't read the area or the dimensions on the plan. Type the area and try again.", true);
+    } else if (c === 'bad_image') say("This image couldn't be opened. Try a JPG or PNG.", true);
+    else if (c === 'old') say('This browser is too old for the engine. Update it (on iPhone: iOS 16.4 or later) or try on a computer.', true);
+    else if (c === 'boot') say('The engine could not load on this device. Try again; if it keeps failing, send us the detail below.', true);
+    else say("We couldn't draw this plan. Try a sharper or straighter image, or write to us.", true);
+    shake();
+    var dev = (navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] || '';
+    var tech = (c || 'error') + ' · ' + String(e && e.message || '').slice(0, 400) + ' · ' + dev + ' · ' + mmss((performance.now() - t0) / 1000);
+    if (c !== 'no_area' && c !== 'bad_image') { $('detail').textContent = 'Detail: ' + tech; $('detail').hidden = false; }
+    window.zmcContact = { topic: 'help', detail: c === 'no_area' ? '' : tech, file: picked,
+      note: c === 'no_area' ? '' : "The plan set did not work for this floor plan." };
+  }
+  function show(r) {
+    var s = r.summary, secs = (performance.now() - t0) / 1000;
+    progress('done', 1); forget();
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(r.pdf); dl.href = pdfUrl;
+    var base = (picked && picked.name || 'floor-plan').replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_').slice(0, 40);
+    dl.setAttribute('download', base + '_plan-set.pdf');
+    // iPhone/iPad: a plain download leaves no trace (and Chrome on iOS may do nothing), so we hand the PDF to the share sheet
+    pdfFile = null;
+    try { var pf = new File([r.pdf], base + '_plan-set.pdf', { type: 'application/pdf' }); if (ios && navigator.canShare && navigator.canShare({ files: [pf] })) pdfFile = pf; } catch (e) {}
+    dl.textContent = ios ? 'Save PDF' : 'Download PDF';
+    $('openpdf').href = pdfUrl;
+    $('dlhow').textContent = pdfFile ? 'Tap Save PDF, then \u201cSave to Files\u201d: it lands in the Files app.' : 'Tap Save PDF to open it, then Share \u2192 \u201cSave to Files\u201d.';
+    $('dlhint').hidden = !ios;
+    lastQ = s.q || null; resetQuote(); lastScene = s.scene || null; $('v3b').hidden = !lastScene;
+    var sc = s.scale || {}, scl = '';
+    if (sc.src === 'dims') {
+      scl = ' Scale from ' + sc.n + ' dimensions printed on the plan (\u00b1' + (100 * (sc.spread || 0)).toFixed(1) + ' %)' +
+        (sc.stretch ? ', stretched image corrected' : '') + (sc.adj ? '; walls matched to ' + sc.adj + ' of them' : '') + '.';
+      if (s.area && Math.abs(sc.area_dev || 0) > 0.06) scl += ' The ' + Number(s.area).toFixed(1) + ' m\u00b2 area does not match the plan (' + (100 * sc.area_dev).toFixed(0) + ' %): check it.';
+    }
+    $('sum').textContent = (s.sheets > 0 ? s.sheets + ' sheets' : 'Plan set') + ', A3, drawn in ' + mmss(secs) + '. Footprint ' + s.W.toFixed(2) + ' × ' + s.H.toFixed(2) +
+      ' m, net interior ' + Number(s.net || s.area).toFixed(1) + ' m\u00b2' +
+      (s.area ? ' (' + (sc.area_kind === 'gross' ? 'built' : 'private') + ' area ' + Number(s.area).toFixed(1) + ' m\u00b2' + (s.area_read ? ', read from the plan' : '') + ').' : '.') + scl +
+      (s.photo ? ' Photo straightened (perspective and tilt) before reading.' : '');
+    var ul = $('rooms'); ul.innerHTML = '';
+    s.rooms.forEach(function (x) {
+      var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b');
+      a.textContent = x.name; b.textContent = x.area.toFixed(2) + ' m²'; li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+    window.zmcContact = { topic: 'more', file: picked, area: String(s.area),
+      detail: 'Plan set made: ' + s.area + ' m², ' + s.rooms.length + ' spaces, ' + s.sheets + ' sheets, ' + mmss(secs) };
+    var tick = $('tick');
+    function reveal() {
+      form.hidden = true; doneBox.hidden = false; idle();
+      if (!on) return;
+      tick.style.strokeDashoffset = 1;
+      M.animate(doneBox, { opacity: [0, 1], y: [24, 0] }, { duration: 0.7, ease: ease });
+      M.animate(0, 1, { duration: 0.8, delay: 0.25, ease: 'easeOut', onUpdate: function (v) { tick.style.strokeDashoffset = 1 - v; } });
+      M.animate(all('li', ul), { opacity: [0, 1], x: [-12, 0] }, { duration: 0.5, delay: M.stagger(0.06, { startDelay: 0.4 }) });
+    }
+    if (on) M.animate(form, { opacity: 0, y: -16, filter: 'blur(8px)' }, { duration: 0.4, delay: 0.5 }).then(reveal); else reveal();
+    if (!touch) dl.click();                       // desktop: download straight away; phones: tap the button
+  }
+  var pdfFile = null;
+  dl.addEventListener('click', function (e) {
+    if (!ios) return;                             // computers and Android: a normal download
+    e.preventDefault();
+    if (pdfFile) navigator.share({ files: [pdfFile], title: pdfFile.name }).catch(function (err) { if (!err || err.name !== 'AbortError') window.open(pdfUrl, '_blank'); });
+    else window.open(pdfUrl, '_blank');
+  });
+  $('again').addEventListener('click', function () {
+    doneBox.hidden = true; form.hidden = false; form.style.opacity = 1; form.style.filter = 'none'; form.style.transform = 'none';
+    picked = null; input.value = ''; areaIn.value = ''; thumb.removeAttribute('src');
+    drop.classList.remove('has', 'pic'); blank(); say('');
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var area = parseArea(areaIn.value);
+    if (!picked) { drop.classList.add('bad'); say('Add the floor plan image first.', true); shake(); return; }
+    if (area !== null && isNaN(area)) { areaIn.classList.add('bad'); say(/\d/.test(areaIn.value) ? 'That area looks off. Check the number and the unit (m\u00b2 or sq ft).' : 'Write the area as a number, like 54.4.', true); shake(); return; }
+    begin(area === null);
+    engine().then(function (Z) { return Z.generate(picked, area, progress, preview, areaKind); }).then(show, fail);
+  });
+
+  /* ---------- link from an AI chat (beta): /?plan=<image url>&area=54&unit=m2 opens the plan and starts, zero clicks;
+     /?page=<project page> finds the floor plans on that page and lets the visitor pick one (also from the field under the tool) ---------- */
+  (function () {
+    var FN = 'https://ebqxcaelgmxofwtofrdc.supabase.co/functions/v1/zmc-ai/', RELAY = FN + 'img?url=';
+    var q; try { q = new URLSearchParams(location.search); } catch (x) { q = new URLSearchParams(''); }
+    function setArea(a, un) {
+      if (a && /^\d{1,5}([.,]\d{1,2})?$/.test(String(a))) areaIn.value = String(a);
+      if (un === 'sqft') uFt.checked = true; else if (un === 'm2') uM2.checked = true;
+    }
+    function grab(u) {
+      return fetch(u).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+        .then(function (b) { if (!/^image\//.test(b.type)) throw new Error('not an image'); return b; });
+    }
+    function loadPlan(src, go, why) {
+      say(why || 'Loading the floor plan…');
+      return grab(src).catch(function () { return grab(RELAY + encodeURIComponent(src)); }).then(function (b) {
+        var nm = (src.split(/[?#]/)[0].split('/').pop() || 'floor-plan').slice(0, 80);
+        try { nm = decodeURIComponent(nm); } catch (x) {}
+        if (!/\.(jpe?g|png|webp|gif|avif)$/i.test(nm)) nm += '.' + ((b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg'));
+        pick(new File([b], nm, { type: b.type }));
+        say('');
+        if (go) setTimeout(function () {
+          if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true }));
+        }, 500);
+      }).catch(function () {
+        say('That site does not let us load the image. Open it, save it and drop it here: ', true);
+        var ln = document.createElement('a'); ln.href = src; ln.target = '_blank'; ln.rel = 'noopener noreferrer'; ln.textContent = 'open the image';
+        msg.appendChild(ln);
+      });
+    }
+
+    // the project page: the same server the AI chats use (find_floor_plans) reads it once, respecting robots.txt
+    var pgurl = $('pgurl'), pgmsg = $('pgmsg'), pgc = $('pgc'), busyPg = false;
+    function pgsay(t) { pgmsg.textContent = t; }
+    function bestArea(areas) {
+      if (!areas || !areas.length) return null;
+      var pri = areas.filter(function (x) { return x.unit === 'm2' && /priv|neta|net\b|interior/i.test(x.text) && !/constru|built|total|gross/i.test(x.text); });
+      return pri[0] || areas.filter(function (x) { return x.unit === 'm2'; })[0] || areas[0];
+    }
+    function findPlans(page, auto) {
+      if (busyPg) return; busyPg = true;
+      pgc.hidden = true; pgc.innerHTML = '';
+      pgsay('Reading the page for floor plans…');
+      fetch(FN + 'mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_floor_plans', arguments: { page_url: page } } }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          var res = j && j.result, sc = res && res.structuredContent;
+          if (!res || res.isError || !sc) {
+            var t = res && res.content && res.content[0] && res.content[0].text || 'Could not read that page.';
+            pgsay(t.replace(/Ask the user to/g, 'You can').replace(/drop it at https:\/\/zeromouseclicks\.com/g, 'drop it above'));
+            return;
+          }
+          var ar = bestArea(sc.areas);
+          if (ar) setArea(ar.value, ar.unit);
+          var imgs = (sc.images || []).filter(function (i) { return /\.(jpe?g|png|webp|avif|gif)(\?|#|$)/i.test(i.url) || i.likely_floor_plan; });
+          var likely = imgs.filter(function (i) { return i.likely_floor_plan; });
+          var show = (likely.length ? likely.concat(imgs.filter(function (i) { return !i.likely_floor_plan; }).slice(0, Math.max(0, 6 - likely.length))) : imgs).slice(0, 9);
+          if (!show.length) { pgsay('No images found on that page (the site may build it with JavaScript). Save the floor plan image or take a screenshot of it, and drop it above.'); return; }
+          if (auto && likely.length === 1) {
+            pgsay('Found the floor plan' + (ar ? ' and the area (' + ar.value + (ar.unit === 'm2' ? ' m²' : ' sq ft') + ')' : '') + '.');
+            loadPlan(likely[0].url, true, 'Loading the floor plan from the project page…');
+            return;
+          }
+          pgsay((likely.length ? 'Pick the floor plan (' + likely.length + ' look like plans by their names)' : 'Pick the image that is the floor plan') +
+            (ar ? '. Area read from the page: ' + ar.value + (ar.unit === 'm2' ? ' m²' : ' sq ft') + '.' : '.'));
+          show.forEach(function (it) {
+            var bt = document.createElement('button'), im = document.createElement('img');
+            bt.type = 'button'; bt.title = it.alt || it.url.split('/').pop();
+            im.alt = it.alt || 'candidate image'; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.src = it.url;
+            im.onerror = function () { if (im.src.indexOf(RELAY) !== 0) im.src = RELAY + encodeURIComponent(it.url); else bt.remove(); };
+            bt.appendChild(im);
+            if (it.likely_floor_plan) { var tag = document.createElement('b'); tag.textContent = 'plan'; bt.appendChild(tag); }
+            bt.addEventListener('click', function () { pgc.hidden = true; pgsay(''); loadPlan(it.url, true, 'Loading the floor plan you picked…'); });
+            pgc.appendChild(bt);
+          });
+          pgc.hidden = false;
+        }).catch(function () { pgsay('Could not reach the page reader. Save the floor plan image and drop it above.'); })
+        .then(function () { busyPg = false; });
+    }
+    $('pggo').addEventListener('click', function () {
+      var v = pgurl.value.trim();
+      if (!/^https?:\/\/\S+\.\S+/i.test(v)) { if (/^\S+\.\S+/.test(v)) v = 'https://' + v; else { pgsay('Paste a full link, like https://developer.com/project.'); return; } }
+      if (/\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i.test(v)) { loadPlan(v, false); return; }     // it is already the image
+      findPlans(v, false);
+    });
+    pgurl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('pggo').click(); } });
+
+    var src = q.get('plan'), page = q.get('page');
+    if (src && /^https?:\/\//i.test(src)) {
+      setArea(q.get('area'), q.get('unit'));
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (x) {}
+      loadPlan(src, q.get('go') !== '0', 'Loading the floor plan from your AI chat link… (beta)');
+    } else if (page && /^https?:\/\//i.test(page)) {
+      setArea(q.get('area'), q.get('unit'));
+      pgurl.value = page;
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (x) {}
+      findPlans(page, q.get('go') !== '0');
+    }
+  })();
+
+  /* ---------- contact card: straight to zeromouseclicks@agentmail.to, no email app ---------- */
+  (function () {
+    var FN = 'https://ebqxcaelgmxofwtofrdc.supabase.co/functions/v1/zmc-request', MAXB = 15 * 1024 * 1024;
+    var cform = $('cform'), cmail = $('cmail'), cnote = $('cnote'), catt = $('catt'), cfile = $('cfile'), cph = $('cph'),
+        cft = $('cft'), cfs = $('cfs'), cdet = $('cdet'), csend = $('csend'), cmsg = $('cmsg'), csent = $('csent');
+    var att = null, attUrl = null, det = '', area = '', sending = false;
+    function csay(t, bad) { cmsg.textContent = t; cmsg.className = 'cmsg mono' + (bad ? ' err' : ''); }
+    function attach(f) {
+      if (attUrl) { URL.revokeObjectURL(attUrl); attUrl = null; }
+      att = null; catt.classList.remove('has'); cph.style.backgroundImage = '';
+      cft.textContent = 'Attach the brochure'; cfs.innerHTML = 'Image or PDF, up to 15 MB &middot; optional';
+      if (!f) return;
+      if (!/^image\/|^application\/pdf$/.test(f.type || 'image/')) { csay('Attach an image or a PDF.', true); return; }
+      if (f.size > MAXB) { csay('That file is over 15 MB. Try a smaller one.', true); return; }
+      att = f; catt.classList.add('has'); csay('');
+      if (/^image\/(jpeg|png|webp|gif)$/.test(f.type)) { attUrl = URL.createObjectURL(f); cph.style.backgroundImage = 'url("' + attUrl + '")'; }
+      cft.textContent = f.name || 'brochure'; cfs.textContent = (f.size / 1048576).toFixed(1) + ' MB · attached';
+    }
+    cfile.addEventListener('change', function () { attach(cfile.files[0]); });
+    $('cfx').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cfile.value = ''; attach(null); });
+    ['dragenter', 'dragover'].forEach(function (n) { catt.addEventListener(n, function (e) { e.preventDefault(); catt.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (n) { catt.addEventListener(n, function () { catt.classList.remove('over'); }); });
+    catt.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) attach(e.dataTransfer.files[0]); });
+    [cmail, cnote].forEach(function (x) { x.addEventListener('input', function () { x.classList.remove('bad'); }); });
+    function topic(v) { all('input[name=topic]', cform).forEach(function (r) { r.checked = r.value === v; }); }
+
+    // every "Write to us" opens this card, carrying what the visitor was doing
+    function open(t) {
+      var ctx = window.zmcContact || {};
+      if (!csent.hidden) { csent.hidden = true; cform.hidden = false; }
+      topic(t === 'help' || t === 'more' ? (ctx.topic === 'help' ? 'help' : t) : t || 'other');
+      if (ctx.file && !att) attach(ctx.file);
+      det = ctx.detail || ''; area = ctx.area || '';
+      cdet.textContent = det ? 'Included: ' + det : ''; cdet.hidden = !det;
+      if (ctx.note && !cnote.value) cnote.value = ctx.note;
+      setTimeout(function () { (cmail.value ? cnote : cmail).focus({ preventScroll: true }); }, 450);
+      cform.classList.remove('ping'); void cform.offsetWidth; cform.classList.add('ping');
+    }
+    all('a[href="#contact"]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        $('contact').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+        open(a.getAttribute('data-topic'));
+      });
+    });
+
+    function done(email) {
+      $('cwho').textContent = email; cform.hidden = true; csent.hidden = false;
+      csent.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+      var tick = $('ctick');
+      if (!on) return;
+      tick.style.strokeDashoffset = 1;
+      M.animate(csent, { opacity: [0, 1], y: [18, 0] }, { duration: 0.6, ease: ease });
+      M.animate(0, 1, { duration: 0.8, delay: 0.2, ease: 'easeOut', onUpdate: function (v) { tick.style.strokeDashoffset = 1 - v; } });
+    }
+    $('cagain').addEventListener('click', function () {
+      cnote.value = ''; cfile.value = ''; attach(null); det = ''; cdet.hidden = true; window.zmcContact = null;
+      csent.hidden = true; cform.hidden = false; csay('');
+    });
+    cform.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (sending) return;
+      var email = cmail.value.trim(), note = cnote.value.trim();
+      var badMail = !email || !cmail.checkValidity(), empty = !note && !att;
+      if (badMail) cmail.classList.add('bad');
+      if (empty) cnote.classList.add('bad');
+      if (badMail || empty) {
+        csay(badMail ? 'Check your email address, so we can answer.' : 'Write a message or attach the brochure.', true);
+        if (on) M.animate(cform, { x: [0, -8, 8, -5, 5, 0] }, { duration: 0.42 });
+        (badMail ? cmail : cnote).focus();
+        return;
+      }
+      var fd = new FormData(cform);
+      fd.set('email', email); fd.set('note', note);
+      fd.set('topic', (cform.querySelector('input[name=topic]:checked') || {}).value || 'other');
+      if (det) fd.set('detail', det.slice(0, 1200));
+      if (area) fd.set('area', area);
+      if (att) fd.set('file', att, att.name || 'brochure'); else fd.delete('file');
+      sending = true; csend.disabled = true; csend.textContent = 'Sending…'; csay('');
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', FN);
+      xhr.upload.onprogress = function (ev) { if (ev.lengthComputable && att) csend.textContent = 'Sending… ' + Math.round(100 * ev.loaded / ev.total) + '%'; };
+      function end() { sending = false; csend.disabled = false; csend.textContent = 'Send'; }
+      xhr.onload = function () {
+        var r = {}; try { r = JSON.parse(xhr.responseText); } catch (x) {}
+        end();
+        if (xhr.status === 200 && r.ok) return done(email);
+        var t = { email: 'Check your email address, so we can answer.', size: 'That file is over 15 MB.', type: 'Attach a JPG, PNG, WEBP, HEIC or PDF.',
+                  busy: 'Too many messages right now. Please try again in an hour.', empty: 'Write a message or attach the brochure.' }[r.error];
+        csay(t || 'It could not be sent. Please try again in a moment.', true);
+        cmsg.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+      };
+      xhr.onerror = function () { end(); csay('It could not be sent. Check your connection and try again.', true); };
+      xhr.send(fd);
+    });
+  })();
+
+  if (!on) return;
+
+  function words(el, delay) {
+    M.animate(all('.wd', el), { opacity: [0, 1], filter: ['blur(16px)', 'blur(0px)'], y: [34, 0] },
+      { duration: 0.95, ease: ease, delay: M.stagger(0.075, { startDelay: delay || 0 }) });
+  }
+  function fades(el, delay) {
+    M.animate(all('.fade', el), { opacity: [0, 1], y: [22, 0] }, { duration: 0.9, ease: ease, delay: M.stagger(0.1, { startDelay: delay || 0 }) });
+  }
+
+  // hero straight away; the other sections when they enter
+  var hero = document.querySelector('.hero');
+  words(hero, 0.1); fades(hero, 0.25);
+  all('.rv').slice(1).forEach(function (s) {
+    M.inView(s, function () { words(s, 0); fades(s, 0.3); }, { amount: 0.25 });
+  });
+
+  // the stage leans away as you scroll past; the sheet viewer tilts up into place
+  var stage = $('stage'), viewer = $('viewer');
+  M.scroll(M.animate(stage, { rotateX: [0, -14], scale: [1, 0.92], opacity: [1, 0.4] }, { ease: 'linear' }),
+    { target: stage, offset: ['center 35%', 'end start'] });
+  stage.parentNode.style.perspective = '1400px'; viewer.parentNode.style.perspective = '1600px';
+  M.scroll(M.animate(viewer, { rotateX: [22, 0], scale: [0.86, 1] }, { ease: 'easeOut' }),
+    { target: viewer, offset: ['start end', 'start 45%'] });
+
+  // three facts light up one after another with the scroll
+  var facts = $('facts');
+  all('span', facts).forEach(function (s, i) {
+    M.scroll(M.animate(s, { color: ['#33332f', '#f5f5f3'] }, { ease: 'linear' }),
+      { target: facts, offset: ['start ' + (88 - i * 9) + '%', 'start ' + (70 - i * 9) + '%'] });
+  });
+
+  // progress line
+  M.scroll(M.animate('#bar', { scaleX: [0, 1] }, { ease: 'linear' }));
+
+  // magnetic buttons
+  all('.btn').forEach(function (b) {
+    b.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse' || b.disabled) return;
+      var r = b.getBoundingClientRect();
+      M.animate(b, { x: (e.clientX - r.left - r.width / 2) * 0.22, y: (e.clientY - r.top - r.height / 2) * 0.35 }, { duration: 0.2 });
+    });
+    b.addEventListener('pointerleave', function () { M.animate(b, { x: 0, y: 0 }, { type: 'spring', stiffness: 300, damping: 12 }); });
+  });
+})();
+</script>
+<script src="/howto.js?v=2" defer></script>
+<script src="/app/quote.js?v3" defer></script>
 </body>
 </html>
