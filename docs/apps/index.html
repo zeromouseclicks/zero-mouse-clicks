@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apps for construction: one file in, one deliverable out — Zero Mouse Clicks</title>
-<meta name="description" content="Free, open-source apps for construction that run in your browser: brochure floor plan to plan set, quote check, 3D walk-through, Gantt to Last Planner, IFC takeoff. One file in, one deliverable out. Nothing is uploaded.">
+<meta name="description" content="Free, open-source apps for construction that run in your browser: New CAD (brochure floor plan to plan set, quantities and 3D), New Project (Gantt to Lean / Last Planner), IFC takeoff and schedule risk. One file in, one deliverable out. Nothing is uploaded.">
 <link rel="canonical" href="https://zeromouseclicks.com/apps/">
 <meta name="theme-color" content="#000000">
 <meta property="og:site_name" content="Zero Mouse Clicks">
@@ -22,10 +22,8 @@
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "ItemList", "@id": "https://zeromouseclicks.com/apps/#list", "name": "Zero Mouse Clicks apps",
  "itemListElement": [
-  {"@type": "ListItem", "position": 1, "item": {"@type": "WebApplication", "name": "Plan Set", "url": "https://zeromouseclicks.com/", "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "description": "Brochure floor plan in, six A3 drawing sheets with dimensions and quantities out."}},
-  {"@type": "ListItem", "position": 2, "item": {"@type": "WebApplication", "name": "Quote Check", "url": "https://zeromouseclicks.com/#request", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "description": "Contractor's quote in, quantities checked against the plan out."}},
-  {"@type": "ListItem", "position": 4, "item": {"@type": "WebApplication", "name": "New Project", "alternateName": "Gantt to Lean / Last Planner", "url": "https://zeromouseclicks.com/apps/lean-planner/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "description": "MS Project or Excel schedule in, line of balance, takt plan and Last Planner levels out."}},
-  {"@type": "ListItem", "position": 3, "item": {"@type": "WebApplication", "name": "3D Walkthrough", "url": "https://zeromouseclicks.com/#request", "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "description": "Floor plan in, dollhouse view, walk-through and GLB model out."}}
+  {"@type": "ListItem", "position": 1, "item": {"@type": "WebApplication", "name": "New CAD", "alternateName": "Brochure floor plan to plan set, quantities and 3D", "url": "https://zeromouseclicks.com/apps/new-cad/", "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "description": "Brochure floor plan in, six A3 drawing sheets with dimensions and quantities, a contractor quote check and a 3D walk-through out.", "featureList": ["Plan set: six A3 sheets in one PDF", "Quantities and a quote template (Excel)", "Quote check against the plan", "3D dollhouse and walk-through, GLB export"]}},
+  {"@type": "ListItem", "position": 2, "item": {"@type": "WebApplication", "name": "New Project", "alternateName": "Gantt to Lean / Last Planner", "url": "https://zeromouseclicks.com/apps/lean-planner/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "description": "MS Project or Excel schedule in, line of balance, takt plan and Last Planner levels out."}}
  ],
  "publisher": {"@type": "Organization", "name": "Zero Mouse Clicks", "url": "https://zeromouseclicks.com/"}}
 </script>
@@ -59,6 +57,10 @@
   .st.plan { color:var(--mute); }
   .card .go { margin-left:auto; color:var(--fg); font-size:13px; }
   .card.soon { opacity:.82; }
+  .card.wide { grid-column:1 / -1; min-height:0; }
+  .card.wide .ico { height:120px; }
+  .card .sub2 { margin-top:4px; color:var(--mute); }
+  @media (max-width:620px) { .card.wide .ico { height:80px; } }
 
   /* line drawings inside the cards */
   .ico .ln { fill:none; stroke:#3b3b37; stroke-width:1.2; }
@@ -118,47 +120,26 @@
 
   <section class="sec" id="lineup" aria-labelledby="lineup-h">
     <span class="label mono">02 / The lineup</span>
-    <h2 id="lineup-h">Six apps. <em>Four to use today, two on the way.</em></h2>
+    <h2 id="lineup-h">Four apps. <em>Two to use today, two on the way.</em></h2>
 
     <div class="grid">
-      <a class="card" href="/#request" style="--d:0s">
-        <div class="top"><span class="mono">01 · Floor plans</span><span class="st live mono">Live</span></div>
-        <svg class="ico" viewBox="0 0 300 108" aria-hidden="true">
+      <a class="card wide" href="/apps/new-cad/" style="--d:0s" id="new-cad">
+        <div class="top"><span class="mono">01 · Floor plans · quantities · 3D</span><span class="st live mono">Live</span></div>
+        <svg class="ico" viewBox="0 0 900 108" aria-hidden="true">
           <rect class="ln" x="22" y="18" width="92" height="72" rx="3"/><path class="ln" d="M22 54h46M68 18v36"/><text x="22" y="102">brochure.jpg</text>
-          <path class="ln" d="M128 54h34" /><path class="ln" d="M156 49l6 5l-6 5"/>
-          <path class="hi" style="--len:420" d="M180 18h98v72h-98zM180 54h50M230 18v36M190 10h78M278 26v56"/><text x="182" y="102">A-101 … A-105.pdf</text>
+          <path class="ln" d="M132 54h40"/><path class="ln" d="M166 49l6 5l-6 5"/>
+          <path class="hi" style="--len:420" d="M196 18h98v72h-98zM196 54h50M246 18v36M206 10h78M294 26v56"/><text x="198" y="102">A-101 … A-105.pdf</text>
+          <path class="ln" d="M340 22h110M340 40h110M340 58h110M340 76h110"/><path class="ok" d="M462 18l5 5l9 -9M462 54l5 5l9 -9M462 72l5 5l9 -9"/><path class="warm" d="M463 35l12 10M475 35l-12 10"/><text x="340" y="102">quantities · quote check</text>
+          <path class="hi" style="--len:520" d="M560 62l60 -26l60 26l-60 26zM560 62v-30M620 36v-30M680 62v-30M620 88v-30M560 32l60 -26l60 26l-60 26zM620 58v-26"/><text x="560" y="102">3D · GLB</text>
         </svg>
-        <h3>Plan Set</h3>
-        <p>A brochure floor plan in. Six A3 drawing sheets out, with dimensions, room areas and quantities to quote.</p>
-        <div class="foot"><span class="chip mono">Web</span><span class="chip mono">AI chats</span><span class="go">Open →</span></div>
+        <h3>New CAD</h3>
+        <p class="sub2 mono">Brochure floor plan to plan set, quantities and 3D</p>
+        <p>A developer's floor plan image (or the link to its listing) in. Six A3 drawing sheets with dimensions and room areas, the quantities to quote, a check of any contractor's quote, and a 3D walk-through out.</p>
+        <div class="foot"><span class="chip mono">Web</span><span class="chip mono">AI chats</span><span class="chip mono">PDF</span><span class="chip mono">Excel</span><span class="chip mono">GLB</span><span class="go">Open →</span></div>
       </a>
 
-      <a class="card" href="/#request" style="--d:.08s">
-        <div class="top"><span class="mono">02 · Cost control</span><span class="st live mono">Live · in Plan Set</span></div>
-        <svg class="ico" viewBox="0 0 300 108" aria-hidden="true">
-          <path class="ln" d="M24 22h120M24 40h120M24 58h120M24 76h120"/><text x="24" y="100">contractor_quote.xlsx</text>
-          <path class="ln" d="M170 22h70M170 40h70M170 58h70M170 76h70"/>
-          <path class="ok" d="M252 18l5 5l9 -9M252 54l5 5l9 -9M252 72l5 5l9 -9"/><path class="warm" d="M253 35l12 10M265 35l-12 10"/>
-          <path class="hi" style="--len:120" d="M150 50l10 0"/><text x="170" y="100">+23 % floor</text>
-        </svg>
-        <h3>Quote Check</h3>
-        <p>A contractor's quote in (Excel, PDF or a photo). Every quantity checked against the plan out.</p>
-        <div class="foot"><span class="chip mono">Web</span><span class="go">Open →</span></div>
-      </a>
-
-      <a class="card" href="/#request" style="--d:.16s">
-        <div class="top"><span class="mono">03 · 3D</span><span class="st beta mono">Beta · in Plan Set</span></div>
-        <svg class="ico" viewBox="0 0 300 108" aria-hidden="true">
-          <path class="ln" d="M40 70l60 -26l60 26l-60 26z"/><text x="40" y="104">plan</text>
-          <path class="hi" style="--len:520" d="M170 62l60 -26l60 26l-60 26zM170 62v-30M230 36v-30M290 62v-30M230 88v-30M170 32l60 -26l60 26l-60 26zM230 58v-26"/>
-        </svg>
-        <h3>3D Walkthrough</h3>
-        <p>The plan you just read in. A dollhouse view, a walk-through at eye level and a GLB model out.</p>
-        <div class="foot"><span class="chip mono">Web</span><span class="chip mono">GLB</span><span class="go">Open →</span></div>
-      </a>
-
-      <a class="card" href="/apps/lean-planner/" style="--d:.24s" id="lean-planner">
-        <div class="top"><span class="mono">04 · Lean construction</span><span class="st beta mono">Beta</span></div>
+      <a class="card" href="/apps/lean-planner/" style="--d:.08s" id="lean-planner">
+        <div class="top"><span class="mono">02 · Lean construction</span><span class="st beta mono">Beta</span></div>
         <svg class="ico" viewBox="0 0 300 108" aria-hidden="true">
           <path class="ln" d="M20 20h50M34 34h56M52 48h40M66 62h60M80 76h44"/><text x="20" y="100">schedule.xml</text>
           <path class="hi" style="--len:520" d="M160 90l30 -70M184 90l30 -70M208 90l30 -70M232 90l30 -70M256 90l30 -70"/><path class="ln" d="M150 90h140"/>
@@ -168,8 +149,8 @@
         <div class="foot"><span class="chip mono">Web</span><span class="chip mono">MS Project XML</span><span class="chip mono">Excel</span><span class="go">Open →</span></div>
       </a>
 
-      <div class="card soon" style="--d:.32s">
-        <div class="top"><span class="mono">05 · BIM</span><span class="st plan mono">Planned</span></div>
+      <div class="card soon" style="--d:.16s">
+        <div class="top"><span class="mono">03 · BIM</span><span class="st plan mono">Planned</span></div>
         <svg class="ico" viewBox="0 0 300 108" aria-hidden="true">
           <path class="ln" d="M30 80v-50l30 -14l30 14v50l-30 14z M30 30l30 14l30 -14M60 44v50"/><text x="30" y="106">model.ifc</text>
           <path class="hi" style="--len:300" d="M150 22h120M150 40h120M150 58h120M150 76h120M230 16v66"/><text x="150" y="98">m² · m³ · units · $</text>
@@ -179,8 +160,8 @@
         <div class="foot"><span class="chip mono">Web</span><span class="chip mono">IFC 2x3 · IFC4</span></div>
       </div>
 
-      <div class="card soon" style="--d:.40s">
-        <div class="top"><span class="mono">06 · Planning</span><span class="st plan mono">Planned</span></div>
+      <div class="card soon" style="--d:.24s">
+        <div class="top"><span class="mono">04 · Planning</span><span class="st plan mono">Planned</span></div>
         <svg class="ico" viewBox="0 0 300 108" aria-hidden="true">
           <path class="ln" d="M20 90h260"/><path class="hi" style="--len:400" d="M30 88C90 88 110 20 150 20S210 88 270 88"/>
           <path class="ln" d="M150 20v70M190 44v46"/><text x="134" y="104">P50</text><text x="180" y="104">P80</text>
