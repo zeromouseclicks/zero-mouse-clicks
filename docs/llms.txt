@@ -1,30 +1,31 @@
 # Zero Mouse Clicks
 
-> Free, open-source web tool that turns the floor plan image from a developer's brochure or a real-estate listing into an architectural plan set: six A3 drawing sheets in one PDF, with the floor, wall and ceiling areas and the doors and windows needed to quote. Three tiny segmentation models read the image and explicit rules draw it, entirely in the visitor's browser (no upload, no LLM, no tokens).
+> Free, open-source apps for construction that run entirely in the browser (one file in, one deliverable out). The first app, New CAD (https://zeromouseclicks.com/apps/new-cad/), turns the floor plan image from a developer's brochure or a real-estate listing into an architectural plan set: six A3 drawing sheets in one PDF, with the floor, wall and ceiling areas and the doors and windows needed to quote. Three tiny segmentation models read the image and explicit rules draw it, entirely in the visitor's browser (no upload, no LLM, no tokens).
 
 The plan set contains: G-001 cover and index, A-101 floor plan with dimensions and the function and approximate area of each space, A-102 quantity takeoff (floor, ceiling, perimeter, walls net of openings and skirting per space, door and window schedule with areas), A-103 floor finishes, A-104 walls and ceilings, A-105 schematic electrical layout. In the current beta, furniture, appliances and fixtures are not drawn. Scale comes from the room dimensions printed on the plan or from the declared area (m² or sq ft). Under active development with frequent releases. Marketing plans are not to scale and heights (2.45 m clear, doors 2.10 m, windows 1.20 m) and electrical points are assumptions, so every sheet says to verify dimensions on site. Licence: Apache-2.0 (code and model weights).
 
 ## Use it from an AI assistant (beta)
 
+Older links of the form https://zeromouseclicks.com/?plan=… and ?page=… still work: the home page forwards them to New CAD.
 Any assistant can hand the user a link that loads a floor plan image and starts the plan set in their browser:
-https://zeromouseclicks.com/?plan=<direct image URL, URL-encoded>&area=<number, optional>&unit=<m2|sqft, optional>  (add go=0 to load without starting)
-https://zeromouseclicks.com/?page=<project or listing page URL, URL-encoded>  (the site reads that page for floor plan images and the area printed on it; if exactly one image looks like a floor plan it starts by itself, otherwise the visitor picks one)
+https://zeromouseclicks.com/apps/new-cad/?plan=<direct image URL, URL-encoded>&area=<number, optional>&unit=<m2|sqft, optional>  (add go=0 to load without starting)
+https://zeromouseclicks.com/apps/new-cad/?page=<project or listing page URL, URL-encoded>  (the site reads that page for floor plan images and the area printed on it; if exactly one image looks like a floor plan it starts by itself, otherwise the visitor picks one)
 Use the private (net interior) area in m², or the gross area in sq ft. The image must be a 2D floor plan (JPG, PNG or WEBP).
 MCP server (remote, Streamable HTTP, no authentication): https://ebqxcaelgmxofwtofrdc.supabase.co/functions/v1/zmc-ai/mcp  tools: find_floor_plans(page_url), plan_set_link(image_url, area?, unit?)
 Details: https://zeromouseclicks.com/beta
 
 ## Apps
 
-Zero Mouse Clicks is growing into a suite of free, open-source apps for construction: one file in, one deliverable out, all in the browser. Catalog: https://zeromouseclicks.com/apps/
-- New CAD (live, https://zeromouseclicks.com/apps/new-cad/, the tool on the home page https://zeromouseclicks.com/): brochure floor plan image -> six A3 drawing sheets with dimensions and quantities, a quote template, a check of a contractor's quote against the plan, and a 3D walk-through with GLB export
+Zero Mouse Clicks is growing into a suite of free, open-source apps for construction: one file in, one deliverable out, all in the browser. Home page and catalog: https://zeromouseclicks.com/
+- New CAD (live, https://zeromouseclicks.com/apps/new-cad/): brochure floor plan image -> six A3 drawing sheets with dimensions and quantities, a quote template, a check of a contractor's quote against the plan, and a 3D walk-through with GLB export
 - New Project: Gantt to Lean / Last Planner (beta, https://zeromouseclicks.com/apps/lean-planner/): MS Project XML or Excel schedule -> line of balance, takt plan, master, phase, look-ahead and weekly plans
 - IFC Takeoff (planned): IFC model -> quantities and a priced bill
 - Schedule Risk (planned): schedule -> critical path and P50/P80/P90 dates
 
 ## Pages
 
-- [Apps](https://zeromouseclicks.com/apps/): the catalog of apps
-- [New CAD](https://zeromouseclicks.com/): drop a floor plan image, get the plan set PDF, quantities and a 3D view
+- [Apps](https://zeromouseclicks.com/): home page and catalog of apps
+- [New CAD](https://zeromouseclicks.com/apps/new-cad/): drop a floor plan image, get the plan set PDF, quantities and a 3D view
 - [How it works](https://zeromouseclicks.com/how-it-works): models, scale from printed dimensions, rules, what is next
 - [The plan set](https://zeromouseclicks.com/plan-set): what each of the six sheets contains
 - [FAQ](https://zeromouseclicks.com/faq): price, privacy, accuracy, file formats, devices
