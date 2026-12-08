@@ -19,7 +19,7 @@ Zero Mouse Clicks is growing into a suite of free, open-source apps for construc
 - Plan Set (live): brochure floor plan image -> six A3 drawing sheets with dimensions and quantities (the tool at https://zeromouseclicks.com/)
 - Quote Check (live, inside Plan Set): contractor's quote -> quantities checked against the plan
 - 3D Walkthrough (beta, inside Plan Set): floor plan -> dollhouse view, walk-through and GLB
-- Gantt -> Last Planner (in development): MS Project XML or Excel schedule -> line of balance, takt plan, master, phase, look-ahead and weekly plans
+- Gantt -> Last Planner (beta, https://zeromouseclicks.com/apps/lean-planner/): MS Project XML or Excel schedule -> line of balance, takt plan, master, phase, look-ahead and weekly plans
 - IFC Takeoff (planned): IFC model -> quantities and a priced bill
 - Schedule Risk (planned): schedule -> critical path and P50/P80/P90 dates
 
