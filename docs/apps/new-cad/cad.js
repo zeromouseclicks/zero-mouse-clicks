@@ -24,30 +24,135 @@
       else focus(area);
     },
     run: function () { var b = $('send'); if (b) { b.click(); } },
-    pdf: function () { if (!click('dl')) say('Draw the plan set first: <b>open</b> a plan, then <b>run</b>.'); },
-    '3d': function () { if (!click('v3b')) say('The 3D view opens once the plan set is drawn.'); },
-    xls: function () { if (!click('qtpl')) say('Quantities are ready once the plan set is drawn.'); },
-    quote: function () { var q = $('qfile'); if (done && !done.hidden && q) q.click(); else say('Draw the plan set first, then check a quote against it.'); },
-    help: function () { body.classList.add('helpopen'); var c = $('contact'); if (c) c.scrollTop = 0; },
+    model: function () { setTab('model'); },
+    sheets: function () { if (!setTab('sheets')) say('Draw the plan set first: <b>open</b> a plan, then <b>run</b>.'); },
+    pdf: function () { if (!setTab('pdf')) say('Draw the plan set first: <b>open</b> a plan, then <b>run</b>.'); },
+    '3d': function () { if (!setTab('3d')) say('The 3D view opens once the plan set is drawn.'); },
+    xls: function () { if (!setTab('qty')) say('Quantities are ready once the plan set is drawn.'); },
+    quote: function () { if (!setTab('quote')) say('Draw the plan set first, then check a quote against it.'); },
+    help: function () { setTab('help'); },
+    tour: function () { if (tour) tour.start(); },
+    contact: function () { body.classList.add('helpopen'); var c = $('contact'); if (c) c.scrollTop = 0; },
     grid: function () { body.classList.toggle('nogrid'); var g = $('zsGrid'); if (g) g.classList.toggle('on', !body.classList.contains('nogrid')); }
   };
-  var alias = { o: 'open', l: 'link', a: 'area', r: 'run', go: 'run', plan: 'run', p: 'pdf', '3': '3d', q: 'quote', h: 'help', '?': 'help', g: 'grid', excel: 'xls', quantities: 'xls' };
+  var alias = { o: 'open', l: 'link', a: 'area', r: 'run', go: 'run', plan: 'run', p: 'pdf', '3': '3d', q: 'quote', h: 'help', '?': 'help', g: 'grid', excel: 'xls', quantities: 'xls', qty: 'xls', s: 'sheets', m: 'model' };
 
-  document.querySelectorAll('.zs-ribbon [data-do]').forEach(function (b) {
+  document.querySelectorAll('[data-do]').forEach(function (b) {
     b.addEventListener('click', function () { var a = actions[b.getAttribute('data-do')]; if (a) a(); });
   });
 
-  // side bar: views of the canvas
-  var steps = document.querySelectorAll('#steps .step');
-  document.querySelectorAll('.zs-side [data-view]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var v = b.getAttribute('data-view');
-      if (v === 'grid') { actions.grid(); b.classList.toggle('on', !body.classList.contains('nogrid')); return; }
-      document.querySelectorAll('.zs-side [data-view]:not([data-view="grid"])').forEach(function (x) { x.classList.toggle('on', x === b); });
-      var s = v === 'sheets' ? steps[3] : steps[1]; if (s) s.click();
-    });
+  // views of the canvas: the model, every result of the plan set, and help
+  var demo = document.querySelector('.demo'), tab = 'model', before = 'model', R = null, v3 = $('v3'), v3b = $('v3b');
+  function vpBtn(t) { return document.querySelector('.zs-side [data-tab="' + t + '"]'); }
+  function setTab(t) {
+    var b = vpBtn(t);
+    if (b && b.disabled) return false;
+    if (t === tab) return true;
+    if (tab === '3d' && v3 && !v3.hidden && $('v3x')) $('v3x').click();   // stop the 3D view when it is not on screen
+    if (t !== 'help') before = t;
+    tab = t;
+    document.querySelectorAll('.zs-side [data-tab]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-tab') === t); x.setAttribute('aria-selected', x.getAttribute('data-tab') === t); });
+    document.querySelectorAll('.zs-vp').forEach(function (v) { v.hidden = v.getAttribute('data-vp') !== t; });
+    if (demo) demo.classList.toggle('vp-on', t !== 'model');
+    if (t === 'pdf' && R && $('vpPdf').getAttribute('src') !== R.url) $('vpPdf').src = R.url;
+    if (t === '3d' && v3 && v3.hidden && v3b && !v3b.hidden) v3b.click();
+    if (t !== 'model' && demo && matchMedia('(max-width: 900px)').matches) demo.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    return true;
+  }
+  document.querySelectorAll('.zs-side [data-tab]').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); }); });
+  document.querySelectorAll('.zs-side [data-view="grid"]').forEach(function (b) {
+    b.addEventListener('click', function () { actions.grid(); b.classList.toggle('on', !body.classList.contains('nogrid')); });
   });
   var gb = document.querySelector('.zs-side [data-view="grid"]'); if (gb) gb.classList.add('on');
+
+  // the 3D viewer and the quote check live in their views
+  if (v3 && $('vp3d')) $('vp3d').appendChild(v3);
+  if (v3b) v3b.addEventListener('click', function () { setTab('3d'); });
+  if ($('vp3dGo') && v3b) $('vp3dGo').addEventListener('click', function () { v3b.click(); });
+  var qk = $('qk'); if (qk && $('vpQuote')) $('vpQuote').appendChild(qk);
+
+  // downloads from the views go through the panel's own buttons (they know how to save on an iPhone)
+  document.querySelectorAll('[data-dl]').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); click(a.getAttribute('data-dl') === 'xls' ? 'qtpl' : 'dl'); });
+  });
+
+  // a plan set is ready: fill every view
+  function n2(v) { return v == null || !isFinite(v) ? '–' : Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function cap(t) { t = String(t || ''); return t.charAt(0) + t.slice(1).toLowerCase(); }
+  function quantities(q) {
+    var k = $('vpQk'), tb = $('vpQt'); if (!k || !tb) return;
+    if (!q) { k.innerHTML = ''; tb.innerHTML = '<tbody><tr><td>No quantities for this plan.</td></tr></tbody>'; return; }
+    if ($('vpQh') && q.height) $('vpQh').textContent = Number(q.height).toFixed(2);
+    var K = [['Floor', q.floor, 'm²', 'net interior'], ['Ceilings', q.ceiling, 'm²', 'flat, assumed'], ['Walls', q.walls, 'm²', 'net of openings'],
+             ['Skirting', q.skirting, 'm', 'less door widths'], ['Doors', q.doors, 'u', n2(q.door_area) + ' m²'], ['Windows', q.windows, 'u', n2(q.window_area) + ' m²']];
+    if (q.exterior) K.push(['Balconies', q.exterior, 'm²', 'exterior floor']);
+    k.innerHTML = K.map(function (x) { return '<div class="zs-kpi"><small>' + x[0] + '</small><b>' + (x[2] === 'u' ? x[1] : n2(x[1])) + '<em>' + (x[2] === 'u' ? '' : x[2]) + '</em></b><i>' + x[3] + '</i></div>'; }).join('');
+    var h = '<thead><tr><th>Space</th><th>Floor m²</th><th>Ceiling m²</th><th>Perimeter m</th><th>Walls m²</th><th>Skirting m</th><th>Doors</th><th>Windows</th></tr></thead><tbody>';
+    (q.rooms || []).forEach(function (r) {
+      h += '<tr' + (r.exterior ? ' class="ext"' : '') + '><td>' + esc(cap(r.name)) + '</td><td>' + n2(r.floor) + '</td><td>' + n2(r.ceiling) + '</td><td>' + n2(r.perim) +
+        '</td><td>' + n2(r.walls) + '</td><td>' + n2(r.skirting) + '</td><td>' + (r.doors || 0) + '</td><td>' + (r.windows || 0) + '</td></tr>';
+    });
+    h += '</tbody><tfoot><tr><td>Total interior</td><td>' + n2(q.floor) + '</td><td>' + n2(q.ceiling) + '</td><td></td><td>' + n2(q.walls) + '</td><td>' + n2(q.skirting) +
+      '</td><td>' + (q.doors || 0) + '</td><td>' + (q.windows || 0) + '</td></tr></tfoot>';
+    tb.innerHTML = h;
+  }
+  var PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/', pdfjs = null, job = 0;
+  function sheets(r) {
+    var box = $('vpSheets'), note = $('vpSheetsNote'), my = ++job; if (!box) return;
+    box.innerHTML = ''; note.hidden = true;
+    var n = (r.summary && r.summary.sheets) || 6, cells = [];
+    for (var i = 0; i < n; i++) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'zs-sheet';
+      b.innerHTML = '<span class="pg wait"></span><span><b>Sheet ' + (i + 1) + '</b><em></em></span>';
+      (function (p) { b.addEventListener('click', function () { openPage(p); }); })(i + 1);
+      box.appendChild(b); cells.push(b);
+    }
+    $('vpSheetsMeta').textContent = n + ' sheets · A3';
+    if (!pdfjs) pdfjs = import(PDFJS + 'pdf.min.mjs').then(function (L) { L.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; return L; });
+    pdfjs.then(function (L) { return r.pdf.arrayBuffer().then(function (buf) { return L.getDocument({ data: buf }).promise; }); }).then(function (doc) {
+      var chain = Promise.resolve();
+      for (var p = 1; p <= doc.numPages; p++) (function (p) {
+        chain = chain.then(function () {
+          if (my !== job) return;
+          return doc.getPage(p).then(function (page) {
+            var cell = cells[p - 1]; if (!cell) { cell = cells[0].cloneNode(true); box.appendChild(cell); cells.push(cell); }
+            var vp1 = page.getViewport({ scale: 1 }), sc = Math.min(3, 1100 / vp1.width), vp = page.getViewport({ scale: sc });
+            var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+            var pg = cell.querySelector('.pg'); pg.style.aspectRatio = vp.width + '/' + vp.height;
+            return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
+              pg.classList.remove('wait'); pg.innerHTML = ''; pg.appendChild(c);
+              return page.getTextContent().then(function (tc) {      // the sheet number and title printed in the title block
+                var txt = tc.items.map(function (x) { return x.str; }), num = txt.filter(function (t) { return /^[A-Z]{1,2}-\d{3}$/.test(t.trim()); }).pop();
+                if (num) cell.querySelector('b').textContent = num.trim();
+              });
+            });
+          });
+        });
+      })(p);
+      return chain;
+    }).catch(function () {
+      if (my !== job) return;
+      cells.forEach(function (c) { c.querySelector('.pg').classList.remove('wait'); });
+      note.hidden = false; note.innerHTML = 'The sheet previews could not load here (they need a connection to cdn.jsdelivr.net). Open <b>PDF</b> to see every sheet.';
+    });
+  }
+  function openPage(p) {
+    if (!R) return;
+    setTab('pdf'); var f = $('vpPdf'), u = R.url + '#page=' + p + '&view=Fit';
+    f.src = 'about:blank'; setTimeout(function () { f.src = u; }, 30);
+  }
+  document.addEventListener('zmc:result', function (e) {
+    R = e.detail; if (!R) return;
+    $('vpPdfMeta').textContent = R.name + ' · ' + Math.max(1, Math.round(R.pdf.size / 1024)) + ' KB';
+    $('vpPdfNew').href = R.url; $('vpPdf').removeAttribute('src');
+    sheets(R); quantities(R.summary && R.summary.q);
+    setTimeout(function () { outputs(); setTab('sheets'); }, 60);
+  });
+  document.addEventListener('zmc:reset', function () {
+    R = null; job++; setTab('model');
+    if ($('vpPdf')) $('vpPdf').removeAttribute('src');
+    setTimeout(outputs, 0);
+  });
   if ($('zsGrid')) $('zsGrid').addEventListener('click', function () { actions.grid(); if (gb) gb.classList.toggle('on', !body.classList.contains('nogrid')); });
 
   // command line
@@ -104,12 +209,12 @@
   var wasReady = false;
   function outputs() {
     var ready = done && !done.hidden;
-    document.querySelectorAll('.zs-ribbon [data-out]').forEach(function (b) {
+    document.querySelectorAll('.zs-ribbon [data-out], .zs-side [data-out]').forEach(function (b) {
       b.disabled = !ready;
-      if (b.getAttribute('data-do') === '3d') b.disabled = !ready || !$('v3b') || $('v3b').hidden;
+      if (b.getAttribute('data-do') === '3d' || b.getAttribute('data-tab') === '3d') b.disabled = !ready || !$('v3b') || $('v3b').hidden;
     });
-    if (ready && !wasReady) { state('Plan set ready'); say('Plan set ready: <b>pdf</b> to download, <b>3d</b> to walk through, <b>quote</b> to check a quote.'); }
-    if (!ready && wasReady) state('Ready');
+    if (ready && !wasReady) { state('Plan set ready'); say('Plan set ready: see it in <b>sheets</b>, <b>pdf</b>, <b>3d</b>, <b>quantities</b> and <b>quote</b>, on the left.'); }
+    if (!ready && wasReady) { state('Ready'); setTab('model'); }
     wasReady = ready;
   }
   if (done && window.MutationObserver) {
@@ -137,4 +242,24 @@
   }
   document.querySelectorAll('a[href="#contact"]').forEach(function (a) { a.addEventListener('click', function () { body.classList.add('helpopen'); }); });
   if (location.hash === '#contact') body.classList.add('helpopen');
+
+  // help: the ? button, and the guided tour (once per browser, skippable, again from Help)
+  if ($('helpBtn')) $('helpBtn').addEventListener('click', function () { setTab(tab === 'help' ? before : 'help'); });
+  document.querySelectorAll('[data-close-help]').forEach(function (b) { b.addEventListener('click', function () { setTab(before); }); });
+  document.querySelectorAll('[data-tour]').forEach(function (b) { b.addEventListener('click', function () { setTab('model'); if (tour) tour.start(); }); });
+  var wide = function () { return matchMedia('(min-width: 901px)').matches; };
+  var tour = window.ZSTour && window.ZSTour({ key: 'cad:toured', steps: [
+    { title: 'Welcome to New CAD', before: function () { setTab('model'); },
+      text: 'It turns the floor plan of a brochure or a listing into a plan set: <b>sheets</b>, a <b>PDF</b>, a <b>3D</b> model, <b>quantities</b> and a <b>quote check</b>. It all runs in your browser; nothing is uploaded.' },
+    { sel: '#drop', title: 'Open a floor plan', text: 'Drop a JPG or PNG here, click to pick one, or drag it anywhere on the window. A straight phone photo of a brochure works too.' },
+    { sel: '#pg', title: 'No image at hand?', text: 'Paste the link of the project or listing page, and New CAD finds the floor plans on it.' },
+    { sel: '#area', title: 'The area, if you know it', text: 'Optional. If the plan prints dimensions or the area, New CAD reads them.' },
+    { sel: '#send', title: 'Draw the plan set', text: 'One button. It takes about a minute the first time, while the small models load in your browser.' },
+    { sel: '#zsViews', title: 'Every result, right here', text: '<b>Model</b> shows how the plan is read. When the set is ready, open <b>Sheets</b>, <b>PDF</b>, <b>3D</b>, <b>Quantities</b> and <b>Quote</b> here. Each one also downloads.' },
+    { sel: '.zs-ribbon', title: 'The ribbon', text: 'The same steps as buttons: open, scale, draw, then the outputs.' },
+    { sel: '.zs-cmd', title: 'Prefer the keyboard?', text: 'Just type: <b>open</b>, <b>area 55</b>, <b>run</b>, <b>sheets</b>, <b>pdf</b>, <b>3d</b>, <b>quote</b>, <b>help</b>. Ctrl+O opens a plan.' },
+    { sel: '#helpBtn', title: 'Questions?', text: 'Help answers the common questions, and you can take this tour again from there.' }
+  ] });
+  // first visit: start the tour, unless the page was opened to draw a plan straight away (a link from an AI chat)
+  if (tour && !/[?&](plan|page)=/.test(location.search) && location.hash !== '#contact') tour.auto(700);
 })();
