@@ -49,6 +49,18 @@
                              radial-gradient(closest-side at 60% 60%, rgba(46,230,168,.12), transparent),
                              radial-gradient(closest-side at 78% 70%, rgba(167,139,250,.16), transparent); filter:blur(20px); }
   .hero h1 { font-size:clamp(42px, 7vw, 84px); }
+  /* "AI" drawn like the AI Builder Academy mark: an A and a cairn of stones for the i, its dot glowing */
+  .hero h1 .aim { display:inline-block; height:.86em; vertical-align:-.06em; margin-right:.2em; color:var(--fg, #f5f5f3); }
+  .hero h1 .aim svg { height:100%; width:auto; display:block; overflow:visible; }
+  .hero h1 .aim .st, .hero h1 .aim .dot { transform-box:view-box; }
+  .hero h1 .aim .st > path { animation:aiDrop .56s cubic-bezier(.55,0,1,.45) both; }
+  .hero h1 .aim .s1 > path { animation-delay:.25s; } .hero h1 .aim .s2 > path { animation-delay:.5s; }
+  .hero h1 .aim .dot > path { animation:aiFloat 1.6s cubic-bezier(.2,.7,.3,1) .9s both; }
+  .hero h1 .aim .glow { animation:aiFloat 1.6s cubic-bezier(.2,.7,.3,1) .9s both, aiPulse 5.3s ease-in-out 2.5s infinite; }
+  @keyframes aiDrop { from { transform:translateY(-150px) rotate(8deg); opacity:0; } 1% { opacity:1; } }
+  @keyframes aiFloat { from { transform:translateY(-60px); opacity:0; } }
+  @keyframes aiPulse { 50% { opacity:.45; } }
+  @media (prefers-reduced-motion:reduce) { .hero h1 .aim path { animation:none !important; } }
   .hero .lead { max-width:560px; margin:22px auto 0; }
 
   .shelf { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; max-width:960px; margin:64px auto 0; }
@@ -132,7 +144,7 @@
 
 <main class="home">
   <section class="hero" id="apps" aria-labelledby="hero-h">
-    <h1 id="hero-h">AI construction apps.<br><em>Zero mouse clicks.</em></h1>
+    <h1 id="hero-h"><span class="aim" role="img" aria-label="AI"><svg viewBox="4 28 184 172" aria-hidden="true"><defs><filter id="aiG1" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="14"/></filter><filter id="aiG2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M18 190 L66 40 L114 190" fill="none" stroke="currentColor" stroke-width="20" stroke-linejoin="miter"/><path d="M42 132 H90" stroke="currentColor" stroke-width="20"/><g class="st s0" transform="translate(151 170) rotate(-2)"><path d="M-27.0 -14.4 L-18.4 -20.0 L19.4 -18.0 L27.0 -4.8 L24.3 16.0 L5.4 20.0 L-21.6 18.0 L-27.0 4.0Z" fill="#e9e7e1"/></g><g class="st s1" transform="translate(151 134) rotate(4)"><path d="M-21.2 -9.5 L-9.2 -17.0 L19.3 -13.6 L23.0 4.1 L13.8 17.0 L-13.8 15.6 L-23.0 5.4Z" fill="#d8d5cc"/></g><g class="st s2" transform="translate(151 102) rotate(-3)"><path d="M-25.0 -6.6 L-15.0 -15.2 L10.0 -16.5 L25.0 -7.3 L23.0 10.6 L0.0 16.5 L-21.0 13.2Z" fill="#efede8"/></g><g class="dot" transform="translate(151 56) rotate(5)"><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff" filter="url(#aiG1)" class="glow"/><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff" filter="url(#aiG2)" class="glow"/><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff"/></g></svg></span>construction apps.<br><em>Zero mouse clicks.</em></h1>
     <p class="lead">Drop the file you already have. Get the drawing, schedule or takeoff you would otherwise make by hand. Free, in your browser, nothing uploaded.</p>
 
     <div class="shelf">
