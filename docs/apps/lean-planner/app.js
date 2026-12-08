@@ -8,7 +8,7 @@ const L = window.Lean;
 /* ---------------- words ---------------- */
 const I = {
   en: {
-    nav_apps: 'Apps', nav_ai: 'AI chats', home: 'Home', kicker: '04 · Lean construction · in development',
+    nav_apps: 'Apps', nav_ai: 'AI chats', home: 'Home', kicker: 'New Project · Gantt to Lean / Last Planner · beta',
     h1: 'Drop your Gantt.<br><em>Get the whole Last Planner set.</em>',
     lead: 'The MS Project or Excel schedule you already have becomes a master plan, a phase pull plan, a takt plan, a line of balance, a six-week lookahead with its constraint log and a weekly work plan with PPC. No retyping, no setup.',
     drop: 'Drop your schedule here', drop_types: 'MS Project .xml · Excel .xlsx · .csv', private: 'Read in your browser. Nothing is uploaded.',
@@ -61,7 +61,7 @@ const I = {
     yes: 'yes', no: 'no',
   },
   es: {
-    nav_apps: 'Apps', nav_ai: 'Chats de IA', home: 'Inicio', kicker: '04 · Lean construction · en desarrollo',
+    nav_apps: 'Apps', nav_ai: 'Chats de IA', home: 'Inicio', kicker: 'New Project · Gantt a Lean / Last Planner · beta',
     h1: 'Suelta tu Gantt.<br><em>Recibe todo el set de Last Planner.</em>',
     lead: 'La programación de MS Project o Excel que ya tienes se convierte en programa maestro, plan de fase (pull), plan takt, línea de balance, lookahead de seis semanas con su registro de restricciones y plan semanal con PPC. Sin volver a digitar nada.',
     drop: 'Suelta aquí tu programación', drop_types: 'MS Project .xml · Excel .xlsx · .csv', private: 'Se lee en tu navegador. No se sube nada.',
