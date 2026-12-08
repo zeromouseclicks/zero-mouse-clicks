@@ -1,0 +1,92 @@
+ID,Name,Duration,Start,Finish,Predecessors,Outline Level,Resource Names,% Complete
+1,Preliminaries,20 days,2027-02-01,2027-02-26,,1,,0%
+2,Setting out,5 days,2027-02-01,2027-02-05,,2,General contractor,0%
+3,Site set-up and hoarding,10 days,2027-02-03,2027-02-16,2SS+2 days,2,General contractor,0%
+4,Excavation and earthworks,15 days,2027-02-08,2027-02-26,2,2,General contractor,0%
+5,Foundations,43 days,2027-02-15,2027-04-14,,1,,0%
+6,Piles,20 days,2027-02-15,2027-03-12,4SS+5 days,2,Piles crew,0%
+7,Pile caps and grade beams,15 days,2027-03-15,2027-04-02,6,2,Structure crew,0%
+8,Slab on grade,8 days,2027-04-05,2027-04-14,7,2,Structure crew,0%
+9,Structure,71 days,2027-04-15,2027-07-22,,1,,0%
+10,Structure (columns and slab) Floor 1,11 days,2027-04-15,2027-04-29,8,2,Structure crew,0%
+11,Structure (columns and slab) Floor 2,10 days,2027-04-30,2027-05-13,10,2,Structure crew,0%
+12,Structure (columns and slab) Floor 3,9 days,2027-05-14,2027-05-26,11,2,Structure crew,0%
+13,Structure (columns and slab) Floor 4,9 days,2027-05-27,2027-06-08,12,2,Structure crew,0%
+14,Structure (columns and slab) Floor 5,8 days,2027-06-09,2027-06-18,13,2,Structure crew,0%
+15,Structure (columns and slab) Floor 6,8 days,2027-06-21,2027-06-30,14,2,Structure crew,0%
+16,Structure (columns and slab) Floor 7,8 days,2027-07-01,2027-07-12,15,2,Structure crew,0%
+17,Structure (columns and slab) Floor 8,8 days,2027-07-13,2027-07-22,16,2,Structure crew,0%
+18,Structure complete,0 days,2027-07-23,2027-07-23,17,2,,0%
+19,Shell and core,76 days,2027-05-27,2027-09-09,,1,,0%
+20,Masonry walls,75 days,2027-05-27,2027-09-08,,2,,0%
+21,Floor 1,10 days,2027-05-27,2027-06-09,12,3,Masonry walls crew,0%
+22,Floor 2,10 days,2027-06-10,2027-06-23,21;13,3,Masonry walls crew,0%
+23,Floor 3,9 days,2027-06-24,2027-07-06,22;14,3,Masonry walls crew,0%
+24,Floor 4,9 days,2027-07-07,2027-07-19,23;15,3,Masonry walls crew,0%
+25,Floor 5,9 days,2027-07-20,2027-07-30,24;16,3,Masonry walls crew,0%
+26,Floor 6,9 days,2027-08-02,2027-08-12,25;17,3,Masonry walls crew,0%
+27,Floor 7,9 days,2027-08-13,2027-08-25,26;17,3,Masonry walls crew,0%
+28,Floor 8,10 days,2027-08-26,2027-09-08,27;17,3,Masonry walls crew,0%
+29,Plumbing and electrical rough-in,72 days,2027-06-02,2027-09-09,,2,,0%
+30,Floor 1,6 days,2027-06-02,2027-06-09,21SS+4 days,3,Plumbing and electrical rough-in crew,0%
+31,Floor 2,6 days,2027-06-16,2027-06-23,30;22SS+4 days,3,Plumbing and electrical rough-in crew,0%
+32,Floor 3,6 days,2027-06-30,2027-07-07,31;23SS+4 days,3,Plumbing and electrical rough-in crew,0%
+33,Floor 4,6 days,2027-07-13,2027-07-20,32;24SS+4 days,3,Plumbing and electrical rough-in crew,0%
+34,Floor 5,6 days,2027-07-26,2027-08-02,33;25SS+4 days,3,Plumbing and electrical rough-in crew,0%
+35,Floor 6,6 days,2027-08-06,2027-08-13,34;26SS+4 days,3,Plumbing and electrical rough-in crew,0%
+36,Floor 7,6 days,2027-08-19,2027-08-26,35;27SS+4 days,3,Plumbing and electrical rough-in crew,0%
+37,Floor 8,7 days,2027-09-01,2027-09-09,36;28SS+4 days,3,Plumbing and electrical rough-in crew,0%
+38,Finishes,94 days,2027-06-10,2027-10-19,,1,,0%
+39,Plastering,74 days,2027-06-10,2027-09-21,,2,,0%
+40,Floor 1,8 days,2027-06-10,2027-06-21,30,3,Plastering crew,0%
+41,Floor 2,8 days,2027-06-24,2027-07-05,40;31,3,Plastering crew,0%
+42,Floor 3,8 days,2027-07-08,2027-07-19,41;32,3,Plastering crew,0%
+43,Floor 4,8 days,2027-07-21,2027-07-30,42;33,3,Plastering crew,0%
+44,Floor 5,7 days,2027-08-03,2027-08-11,43;34,3,Plastering crew,0%
+45,Floor 6,7 days,2027-08-16,2027-08-24,44;35,3,Plastering crew,0%
+46,Floor 7,7 days,2027-08-27,2027-09-06,45;36,3,Plastering crew,0%
+47,Floor 8,8 days,2027-09-10,2027-09-21,46;37,3,Plastering crew,0%
+48,Tiling,72 days,2027-06-24,2027-10-01,,2,,0%
+49,Floor 1,6 days,2027-06-24,2027-07-01,40FS+2 days,3,Tiling crew,0%
+50,Floor 2,6 days,2027-07-08,2027-07-15,49;41FS+2 days,3,Tiling crew,0%
+51,Floor 3,6 days,2027-07-22,2027-07-29,50;42FS+2 days,3,Tiling crew,0%
+52,Floor 4,6 days,2027-08-04,2027-08-11,51;43FS+2 days,3,Tiling crew,0%
+53,Floor 5,6 days,2027-08-16,2027-08-23,52;44FS+2 days,3,Tiling crew,0%
+54,Floor 6,6 days,2027-08-27,2027-09-03,53;45FS+2 days,3,Tiling crew,0%
+55,Floor 7,6 days,2027-09-09,2027-09-16,54;46FS+2 days,3,Tiling crew,0%
+56,Floor 8,6 days,2027-09-24,2027-10-01,55;47FS+2 days,3,Tiling crew,0%
+57,Skim coat and painting,73 days,2027-06-29,2027-10-07,,2,,0%
+58,Floor 1,7 days,2027-06-29,2027-07-07,49SS+3 days,3,Skim coat and painting crew,0%
+59,Floor 2,7 days,2027-07-13,2027-07-21,58;50SS+3 days,3,Skim coat and painting crew,0%
+60,Floor 3,6 days,2027-07-27,2027-08-03,59;51SS+3 days,3,Skim coat and painting crew,0%
+61,Floor 4,6 days,2027-08-09,2027-08-16,60;52SS+3 days,3,Skim coat and painting crew,0%
+62,Floor 5,6 days,2027-08-19,2027-08-26,61;53SS+3 days,3,Skim coat and painting crew,0%
+63,Floor 6,6 days,2027-09-01,2027-09-08,62;54SS+3 days,3,Skim coat and painting crew,0%
+64,Floor 7,6 days,2027-09-14,2027-09-21,63;55SS+3 days,3,Skim coat and painting crew,0%
+65,Floor 8,7 days,2027-09-29,2027-10-07,64;56SS+3 days,3,Skim coat and painting crew,0%
+66,"Doors, joinery and kitchens",70 days,2027-07-08,2027-10-13,,2,,0%
+67,Floor 1,4 days,2027-07-08,2027-07-13,58,3,"Doors, joinery and kitchens crew",0%
+68,Floor 2,4 days,2027-07-22,2027-07-27,67;59,3,"Doors, joinery and kitchens crew",0%
+69,Floor 3,4 days,2027-08-04,2027-08-09,68;60,3,"Doors, joinery and kitchens crew",0%
+70,Floor 4,4 days,2027-08-17,2027-08-20,69;61,3,"Doors, joinery and kitchens crew",0%
+71,Floor 5,4 days,2027-08-27,2027-09-01,70;62,3,"Doors, joinery and kitchens crew",0%
+72,Floor 6,4 days,2027-09-09,2027-09-14,71;63,3,"Doors, joinery and kitchens crew",0%
+73,Floor 7,4 days,2027-09-22,2027-09-27,72;64,3,"Doors, joinery and kitchens crew",0%
+74,Floor 8,4 days,2027-10-08,2027-10-13,73;65,3,"Doors, joinery and kitchens crew",0%
+75,Fixtures and final finishes,70 days,2027-07-14,2027-10-19,,2,,0%
+76,Floor 1,3 days,2027-07-14,2027-07-16,67,3,Fixtures and final finishes crew,0%
+77,Floor 2,3 days,2027-07-28,2027-07-30,76;68,3,Fixtures and final finishes crew,0%
+78,Floor 3,3 days,2027-08-10,2027-08-12,77;69,3,Fixtures and final finishes crew,0%
+79,Floor 4,3 days,2027-08-23,2027-08-25,78;70,3,Fixtures and final finishes crew,0%
+80,Floor 5,3 days,2027-09-02,2027-09-06,79;71,3,Fixtures and final finishes crew,0%
+81,Floor 6,3 days,2027-09-15,2027-09-17,80;72,3,Fixtures and final finishes crew,0%
+82,Floor 7,3 days,2027-09-28,2027-09-30,81;73,3,Fixtures and final finishes crew,0%
+83,Floor 8,4 days,2027-10-14,2027-10-19,82;74,3,Fixtures and final finishes crew,0%
+84,Envelope and equipment,55 days,2027-07-30,2027-10-14,,1,,0%
+85,Facade and windows,55 days,2027-07-30,2027-10-14,18FS+5 days,2,Facade and windows crew,0%
+86,Elevator,30 days,2027-08-13,2027-09-23,18FS+15 days,2,Elevator crew,0%
+87,Site utilities and landscaping,25 days,2027-08-27,2027-09-30,85SS+20 days,2,General contractor,0%
+88,Handover,20 days,2027-10-20,2027-11-16,,1,,0%
+89,Final cleaning and inspection,10 days,2027-10-20,2027-11-02,83;85;86;87,2,General contractor,0%
+90,Punch list and handover to owners,10 days,2027-11-03,2027-11-16,89,2,General contractor,0%
+91,Project handover,0 days,2027-11-17,2027-11-17,90,2,,0%
