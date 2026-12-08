@@ -13,8 +13,19 @@ Use the private (net interior) area in m², or the gross area in sq ft. The imag
 MCP server (remote, Streamable HTTP, no authentication): https://ebqxcaelgmxofwtofrdc.supabase.co/functions/v1/zmc-ai/mcp  tools: find_floor_plans(page_url), plan_set_link(image_url, area?, unit?)
 Details: https://zeromouseclicks.com/beta
 
+## Apps
+
+Zero Mouse Clicks is growing into a suite of free, open-source apps for construction: one file in, one deliverable out, all in the browser. Catalog: https://zeromouseclicks.com/apps/
+- Plan Set (live): brochure floor plan image -> six A3 drawing sheets with dimensions and quantities (the tool at https://zeromouseclicks.com/)
+- Quote Check (live, inside Plan Set): contractor's quote -> quantities checked against the plan
+- 3D Walkthrough (beta, inside Plan Set): floor plan -> dollhouse view, walk-through and GLB
+- Gantt -> Last Planner (beta, https://zeromouseclicks.com/apps/lean-planner/): MS Project XML or Excel schedule -> line of balance, takt plan, master, phase, look-ahead and weekly plans
+- IFC Takeoff (planned): IFC model -> quantities and a priced bill
+- Schedule Risk (planned): schedule -> critical path and P50/P80/P90 dates
+
 ## Pages
 
+- [Apps](https://zeromouseclicks.com/apps/): the catalog of apps
 - [Tool](https://zeromouseclicks.com/): drop a floor plan image, get the plan set PDF
 - [How it works](https://zeromouseclicks.com/how-it-works): models, scale from printed dimensions, rules, what is next
 - [The plan set](https://zeromouseclicks.com/plan-set): what each of the six sheets contains
