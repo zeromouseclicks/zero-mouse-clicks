@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="it-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6a8"/><stop offset="1" stop-color="#04614a"/></linearGradient>
+<radialGradient id="it-gl" cx=".3" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<clipPath id="it-cl"><path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z"/></clipPath>
+</defs>
+<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="url(#it-bg)"/>
+<g stroke="#f2fff9" stroke-width="12" stroke-linejoin="round">
+<path d="M256 96L396 168L256 240L116 168Z" fill="#f2fff9" fill-opacity=".95"/>
+<path d="M116 196L240 260V412L116 348Z" fill="#f2fff9" fill-opacity=".55"/>
+<path d="M396 196L272 260V412L396 348Z" fill="#f2fff9" fill-opacity=".3"/>
+</g>
+<g stroke="#043d2f" stroke-width="6" stroke-opacity=".55"><path d="M150 230V250M180 246V266M210 262V282"/></g>
+<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="url(#it-gl)"/>
+<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>
+</svg>
