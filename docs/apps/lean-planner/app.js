@@ -49,92 +49,25 @@ const I = {
     l_window: 'tasks in the window', l_open: 'constraints open', l_late: 'overdue', l_ready: 'made ready',
     week_of: 'Week of {0}', done: 'Done', reason: 'Reason if not done', ppc: 'PPC this week', ppc_of: '{0} of {1} commitments',
     pareto: 'Reasons for variance', hist: 'PPC by week', no_reasons: 'No misses recorded yet.', no_hist: 'Close a week to start the history.',
-    nothing_ready: 'Nothing is ready this week: release the constraints in the log above.', none_blocked: 'All tasks of the week are ready.',
+    nothing_ready: 'Nothing is ready this week: release constraints in the Constraints view.', none_blocked: 'All tasks of the week are ready.',
     reasons: ['Prerequisite work', 'Information / design', 'Materials', 'Labour', 'Equipment', 'Weather', 'Space / access', 'Changed priorities', 'Under-estimated', 'Other'],
     dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    e_mpp: 'An .mpp file is MS Project\'s closed binary format and cannot be read in a browser. In Project: File › Save As › XML format (*.xml), then drop that file here.',
+    e_mpp: 'An .mpp file is a closed binary format that a browser cannot read. In your scheduling software use Save As › XML (*.xml), then open that file here.', no_rep_short: 'No work repeats by zone in this schedule.',
     e_xls: 'Old .xls files are not supported: save the sheet as .xlsx or .csv and drop it again.',
     e_columns: 'We could not find the task and date columns. Use headers such as Name, Start, Finish, Duration, Predecessors (or Nombre, Comienzo, Fin, Duración, Predecesoras).',
     e_dates: 'The tasks have no dates we can read. Add Start and Finish columns (or Start and Duration).', e_other: 'We could not read this file: {0}',
     pull_need: 'needs {0}', phase_end: 'End of {0}', pull_w: 'wk −{0}', pull_ms: 'milestone',
     sh: ['Master plan', 'Milestones', 'Takt plan', 'Takt crews', 'Lookahead', 'Constraint log', 'Weekly plan', 'PPC history'],
     yes: 'yes', no: 'no',
-  },
-  es: {
-    nav_apps: 'Apps', nav_ai: 'Chats de IA', home: 'Inicio', kicker: 'New Project · Gantt a Lean / Last Planner · beta',
-    h1: 'Suelta tu Gantt.<br><em>Recibe todo el set de Last Planner.</em>',
-    lead: 'La programación de MS Project o Excel que ya tienes se convierte en programa maestro, plan de fase (pull), plan takt, línea de balance, lookahead de seis semanas con su registro de restricciones y plan semanal con PPC. Sin volver a digitar nada.',
-    drop: 'Suelta aquí tu programación', drop_types: 'MS Project .xml · Excel .xlsx · .csv', private: 'Se lee en tu navegador. No se sube nada.',
-    samples: 'Archivos de ejemplo:', reading: 'Leyendo…', sample_name: 'Ejemplo: torre residencial de 8 pisos',
-    meta: '{0} tareas · {1} → {2} · {3}',
-    t_master: 'Maestro', t_pull: 'Fases (pull)', t_takt: 'Takt', t_lob: 'Línea de balance', t_look: 'Intermedio', t_week: 'Semanal',
-    x_xlsx: 'Excel ↓', x_print: 'PDF ↓',
-    h_master: 'Programa maestro', w_master: 'Solo fases e hitos: el plan en el que todos están de acuerdo, con el tren takt propuesto dibujado encima.',
-    h_pull: 'Plan de fase (pull)', w_pull: 'Se lee de derecha a izquierda, como en una sesión pull: desde el hito de la fase hacia el inicio, cada nota es una entrega que otro oficio necesita.',
-    phase: 'Fase',
-    h_takt: 'Plan takt', w_takt: 'El trabajo repetitivo por zonas, a un solo ritmo. Cada oficio tiene una zona por takt y avanza: ningún oficio espera, dos oficios nunca comparten zona.',
-    takt_time: 'Tiempo takt', buffer: 'Una zona vacía entre oficios', workdays: 'Semana laboral', wd5: 'Lun–Vie', wd6: 'Lun–Sáb',
-    h_lob: 'Línea de balance', w_lob: 'Cada línea es un oficio subiendo por el edificio. Tu Gantt es la línea continua; el plan takt, la punteada. Líneas que se tocan son dos oficios en una misma zona; líneas que se abren son cuadrillas esperando.',
-    show_takt: 'Mostrar plan takt',
-    h_look: 'Programa intermedio (lookahead) de seis semanas y restricciones', w_look: 'Todo lo que viene en las próximas seis semanas, con las restricciones que encontramos en la misma programación. Libera una restricción cuando se resuelva: la tarea queda lista y puede entrar al plan semanal.',
-    status: 'Semana del', h_log: 'Registro de restricciones',
-    h_week: 'Plan semanal', w_week: 'Solo se comprometen tareas listas. El viernes marca lo cumplido: el PPC mide qué tan confiables fueron las promesas, no cuánto se construyó, y cada incumplimiento necesita su causa.',
-    close_week: 'Cerrar la semana y planear la siguiente →', h_blocked: 'No comprometidas: restricciones abiertas', h_how: 'Cómo lee tu Gantt',
-    how1: 'Las <b>zonas</b> salen del nombre de la tarea o de su fila resumen: «Piso 3», «Nivel 2», «Floor 3», «Zona B», «Torre 1», «P3»…',
-    how2: 'El <b>oficio</b> es el nombre de la tarea sin la zona, o su fila resumen («Mampostería › Piso 3»). Un oficio que se repite en tres o más zonas entra al tren takt.',
-    how3: 'Las <b>restricciones</b> salen de la programación: predecesoras sin terminar, primera ejecución de cada oficio, materiales de largo plazo de entrega, cuadrillas que deben crecer para sostener el takt y oficios que comparten zona.',
-    how4: '<b>MS Project .mpp</b> es un formato cerrado: en Project usa <i>Archivo › Guardar como › XML</i>. Desde Excel sirve cualquier hoja con columnas de nombre, comienzo y fin (o duración).',
-    k_tasks: 'tareas leídas de tu Gantt', k_grid: 'zonas × oficios repetitivos', k_takt: 'días hábiles menos en el trabajo repetitivo con takt de {0} días',
-    k_takt_neg: 'días hábiles más con takt de {0} días (prueba un takt más corto)',
-    k_clash: 'veces que dos oficios comparten zona en tu Gantt', k_idle: 'días de cuadrilla esperando entre zonas', k_cons: 'restricciones por liberar en las próximas 6 semanas',
-    k_ready: 'tareas listas para comprometer esta semana',
-    d: 'd', wd: 'días hábiles', today: 'semana', start: 'Comienzo', finish: 'Fin', days: 'Días', milestones: 'Hitos',
-    takt_train: 'Tren takt (propuesto)', gantt: 'Gantt', takt: 'Takt',
-    orig_rep: 'Trabajo repetitivo en tu Gantt', takt_rep: 'Con takt', finish_cmp: 'La última zona termina', periods: '{0} takts de {1} d',
-    crews_h: ['Oficio', 'Trabajo por zona (prom. / máx.)', '¿Cabe en el takt?', 'Tamaño de cuadrilla', 'Días de espera en tu Gantt'],
-    fits: 'sí, sobran {0} d', grow: 'crecer ×{0}', same: 'la misma',
-    no_rep: 'No encontramos trabajo que se repita por zonas. Nombra las tareas por ubicación («Mampostería – Piso 3») o agrúpalas bajo una fila resumen por piso o zona, y aquí aparecen el plan takt y la línea de balance.',
-    zone: 'Zona', trade: 'Oficio', task: 'Tarea', cons: 'Restricciones', state: 'Estado', ready: 'lista', blocked: 'restringida', resp: 'Responsable', due: 'Fecha límite', released: 'Liberada', type: 'Tipo', what: 'Qué tiene que pasar',
-    c_prereq: 'Prerrequisito', c_design: 'Información', c_material: 'Materiales', c_labor: 'Mano de obra', c_space: 'Espacio',
-    cd_prereq: 'Terminar antes: {0}', cd_design: 'Primera ejecución del oficio: acordar método, muestra y planos de taller',
-    cd_material: 'Pedir material de largo plazo de entrega (unas 3 semanas antes)', cd_labor: 'Cuadrilla ×{0} para sostener un takt de {1} días',
-    cd_space: 'Comparte zona con {0} durante {1} d: resecuenciar o partir la zona',
-    l_window: 'tareas en la ventana', l_open: 'restricciones abiertas', l_late: 'vencidas', l_ready: 'listas',
-    week_of: 'Semana del {0}', done: 'Cumplida', reason: 'Causa si no se cumplió', ppc: 'PPC de la semana', ppc_of: '{0} de {1} compromisos',
-    pareto: 'Causas de incumplimiento', hist: 'PPC por semana', no_reasons: 'Aún no hay incumplimientos registrados.', no_hist: 'Cierra una semana para empezar el histórico.',
-    nothing_ready: 'Nada está listo esta semana: libera las restricciones del registro de arriba.', none_blocked: 'Todas las tareas de la semana están listas.',
-    reasons: ['Trabajo previo', 'Información / diseño', 'Materiales', 'Mano de obra', 'Equipos', 'Clima', 'Espacio / acceso', 'Cambio de prioridades', 'Mala estimación', 'Otra'],
-    dow: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
-    e_mpp: 'Un archivo .mpp es el formato binario cerrado de MS Project y no se puede leer en el navegador. En Project: Archivo › Guardar como › Formato XML (*.xml), y suelta aquí ese archivo.',
-    e_xls: 'Los .xls antiguos no se admiten: guarda la hoja como .xlsx o .csv y suéltala de nuevo.',
-    e_columns: 'No encontramos las columnas de tarea y fechas. Usa encabezados como Nombre, Comienzo, Fin, Duración, Predecesoras (o Name, Start, Finish, Duration, Predecessors).',
-    e_dates: 'Las tareas no tienen fechas legibles. Agrega columnas de Comienzo y Fin (o Comienzo y Duración).', e_other: 'No pudimos leer este archivo: {0}',
-    pull_need: 'necesita {0}', phase_end: 'Fin de {0}', pull_w: 'sem −{0}', pull_ms: 'hito',
-    sh: ['Programa maestro', 'Hitos', 'Plan takt', 'Cuadrillas takt', 'Intermedio', 'Restricciones', 'Plan semanal', 'Histórico PPC'],
-    yes: 'sí', no: 'no',
   }
 };
 const qs = new URLSearchParams(location.search);
-// English first; Spanish is kept for later and can be opened with ?lang=es
-let LANG = qs.get('lang') === 'es' ? 'es' : 'en';
+const LANG = 'en';
 if (!I[LANG]) LANG = 'en';
 const t = (k, ...a) => { let s = I[LANG][k]; if (s == null) s = I.en[k]; if (s == null) return k; if (typeof s !== 'string') return s; a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); }); return s; };
 const fmt = (dn, o) => new Intl.DateTimeFormat(LANG === 'es' ? 'es' : 'en', Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, o)).format(L.toDate(dn));
 const fmtY = dn => fmt(dn, { year: 'numeric' });
 const num = (x, d) => new Intl.NumberFormat(LANG, { maximumFractionDigits: d == null ? 1 : d }).format(x);
-
-function applyLang() {
-  document.documentElement.lang = LANG;
-  document.querySelectorAll('[data-i]').forEach(el => {
-    const v = t(el.dataset.i);
-    if (el.hasAttribute('data-html') || /<[a-z]/i.test(v)) el.innerHTML = v; else el.textContent = v;
-  });
-  document.querySelectorAll('[data-lang]').forEach(a => {
-    if (a.dataset.lang === LANG) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-    a.style.background = a.dataset.lang === LANG ? '#1c1c1a' : ''; a.style.color = a.dataset.lang === LANG ? 'var(--fg)' : '';
-  });
-  for (const k of ['xml', 'xlsx', 'csv']) { const a = $('#s-' + k); a.href = `samples/sample-${k === 'xlsx' && LANG === 'en' ? 'en' : LANG}.${k}`; }
-}
 
 /* ---------------- state ---------------- */
 const COLORS = ['#9fd0ff', '#a0ffc8', '#ffd27a', '#ff9f9f', '#c7a6ff', '#7fe3e0', '#ffb27a', '#e3f07f', '#f2a6d8', '#b4c0cc', '#8fb3ff', '#d9b38c'];
@@ -148,7 +81,7 @@ function initState() {
   KEY = 'lp:' + (A.name || FILE) + ':' + A.leaves.length + ':' + A.start;
   let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   const def = {
-    released: {}, resp: {}, done: {}, reason: {}, history: [], status: null, T: null, buffer: false, excluded: null, wd: 5
+    released: {}, resp: {}, done: {}, reason: {}, history: [], status: null, T: null, buffer: false, excluded: null, wd: 5, collapsed: [], zoom: null
   };
   S = Object.assign(def, saved || {});
   if (S.excluded == null) S.excluded = A.trades.filter(tr => tr.isStructure).map(tr => tr.key);
@@ -163,21 +96,21 @@ const included = () => new Set(A.trades.map(tr => tr.key).filter(k => !S.exclude
 
 /* ---------------- loading ---------------- */
 async function load(file, sample) {
-  const drop = $('#drop'); drop.classList.add('busy'); $('#err').hidden = true;
+  $('#err').hidden = true;
+  status('Reading ' + file.name + '…');
   try {
-    IS_SAMPLE = !!sample; FILE = file.name;
-    RAW = await L.readFile(file);
+    const raw = await L.readFile(file);
+    IS_SAMPLE = !!sample; FILE = file.name; RAW = raw;
     analyse(true);
-    $('#loaded').hidden = false;
     $('#loaded-name').textContent = sample ? t('sample_name') : file.name;
-    showAll(true);
+    render();
   } catch (e) {
     const m = String(e && e.message || e);
     const map = { mpp: 'e_mpp', xls: 'e_xls', columns: 'e_columns', dates: 'e_dates' };
     $('#err').textContent = map[m] ? t(map[m]) : t('e_other', m);
     $('#err').hidden = false; console.error(e);
-    if (!A) showAll(false);
-  } finally { drop.classList.remove('busy'); }
+    if (A) render(); else status('No schedule open');
+  }
 }
 function analyse(fresh) {
   const wd = S && !fresh ? S.wd : null;
@@ -186,8 +119,12 @@ function analyse(fresh) {
     initState();
     if (S.wd === 6) A = L.analyse(RAW, { workdays: [1, 2, 3, 4, 5, 6] });
   }
+  // summary spans, for tables that give none
+  for (const tk of A.tasks) if (tk.summary) {
+    const kids = A.leaves.filter(l => l.path.includes(tk));
+    if (kids.length) { tk.s0 = Math.min(...kids.map(k => k.start)); tk.f0 = Math.max(...kids.map(k => k.finish)); }
+  }
 }
-function showAll(on) { for (const id of ['kpis', 'tabs']) $('#' + id).hidden = !on; document.querySelectorAll('.sec').forEach(s => { if (!s.classList.contains('how')) s.hidden = !on; }); if (on) render(); }
 
 /* ---------------- render ---------------- */
 function compute() {
@@ -196,27 +133,136 @@ function compute() {
   CONS = L.constraints(A, S.status, 6, K ? S.T : null);
   WEEK = L.weekPlan(A, S.status, CONS, S.released);
 }
+const RENDER = { gantt: () => renderGantt(), master: () => renderMaster(), pull: () => renderPull(), takt: () => renderTakt(), lob: () => renderLob(),
+  lookahead: () => renderLook(), constraints: () => renderLook(), weekly: () => renderWeek(), help: () => {} };
 function render() {
+  if (!A) return;
   compute();
   $('#loaded-meta').textContent = t('meta', A.leaves.length, fmtY(A.start), fmtY(A.finish), A.source === 'table' ? (FILE.split('.').pop() || '').toUpperCase() : A.source);
-  renderKpis(); renderMaster(); renderPull(); renderTakt(); renderLob(); renderLook(); renderWeek();
+  renderKpis(); renderRibbon();
+  RENDER[VIEW]();
 }
 
-function renderKpis() {
+function kpiList() {
   const idle = A.trades.filter(tr => included().has(tr.key)).reduce((s, tr) => s + tr.idle, 0);
   const open = CONS.list.filter(c => !isReleased(c)).length;
-  const k = [
-    ['', A.leaves.length, t('k_tasks')],
-    ['', `${A.zones.length}<small> × </small>${A.trades.length}`, t('k_grid')],
-    K ? [K.gain >= 0 ? 'good' : 'bad', (K.gain >= 0 ? '−' : '+') + Math.abs(K.gain) + '<small> d</small>', K.gain >= 0 ? t('k_takt', S.T) : t('k_takt_neg', S.T)] : ['', '—', t('k_takt', '—')],
-    [A.clashes.length ? 'bad' : 'good', A.clashes.length, t('k_clash')],
-    [idle ? 'bad' : 'good', idle + '<small> d</small>', t('k_idle')],
-    ['', `${WEEK.sound.length}<small> / ${open}</small>`, t('k_ready') + ' / ' + t('k_cons')],
+  return [
+    ['', 'gantt', A.leaves.length, t('k_tasks')],
+    ['', 'takt', `${A.zones.length}<small> × </small>${A.trades.length}`, t('k_grid')],
+    K ? [K.gain >= 0 ? 'good' : 'bad', 'takt', (K.gain >= 0 ? '−' : '+') + Math.abs(K.gain) + '<small> d</small>', K.gain >= 0 ? t('k_takt', S.T) : t('k_takt_neg', S.T)] : ['', 'takt', '—', t('k_takt', '—')],
+    [A.clashes.length ? 'bad' : 'good', 'lob', A.clashes.length, t('k_clash')],
+    [idle ? 'bad' : 'good', 'lob', idle + '<small> d</small>', t('k_idle')],
+    [open ? 'bad' : 'good', 'constraints', open, t('k_cons')],
+    ['good', 'weekly', WEEK.sound.length, t('k_ready')],
   ];
-  $('#kpis').innerHTML = k.map((x, i) => `<div class="kpi ${x[0]}" style="animation-delay:${i * 60}ms"><b>${x[1]}</b><span>${esc(x[2])}</span></div>`).join('');
 }
+function renderKpis() {
+  $('#kpis').innerHTML = kpiList().map((x, i) => `<div class="kpi ${x[0]}" data-go="${x[1]}" style="animation-delay:${i * 50}ms"><b>${x[2]}</b><span>${esc(x[3])}</span></div>`).join('');
+}
+function renderRibbon() {
+  $('#T').value = S.T; $('#Tv').textContent = S.T + ' ' + t('d'); $('#buf').checked = S.buffer; $('#wd').value = String(S.wd);
+  $('#status').value = L.iso(S.status);
+  $('#trades').innerHTML = A.trades.length ? A.trades.map(tr => `<button type="button" class="chip ${S.excluded.includes(tr.key) ? 'off' : ''}" data-k="${esc(tr.key)}"><i style="background:${colorOf(tr)}"></i>${esc(tr.name)}</button>`).join('') : `<span class="dim">${esc(t('no_rep_short'))}</span>`;
+  const open = CONS.list.filter(c => !isReleased(c)).length;
+  const n = WEEK.sound.length, d = WEEK.sound.filter(r => S.done[wid(r.task)]).length;
+  $('#rk').innerHTML = `<div class="${K && K.gain >= 0 ? 'good' : ''}"><b>${K ? (K.gain >= 0 ? '−' : '+') + Math.abs(K.gain) + ' d' : '—'}</b>with takt</div>
+    <div class="${A.clashes.length ? 'bad' : 'good'}"><b>${A.clashes.length}</b>zone clashes</div>
+    <div class="${open ? 'bad' : 'good'}"><b>${open}</b>open constraints</div>
+    <div><b>${n ? Math.round(d / n * 100) : 0}%</b>PPC this week</div>`;
+  const n2 = n;
+  $('#statusbar').innerHTML = `<span class="zs-cell"><i></i><b>Ready</b></span>
+    <span class="zs-cell">${A.leaves.length} tasks · ${A.zones.length} zones × ${A.trades.length} trades</span>
+    <span class="zs-cell">${esc(t('week_of', fmtY(S.status)))}</span>
+    <span class="zs-cell acc">Takt <b>${S.T} d</b></span>
+    <span class="zs-cell">PPC <b>${n2 ? Math.round(d / n2 * 100) : 0}%</b> · ${d}/${n2}</span>
+    <span class="zs-cell">${S.wd === 6 ? 'Mon–Sat' : 'Mon–Fri'}</span>
+    <span class="grow"></span><span class="zs-cell" style="border-right:0">${esc(A.source === 'table' ? 'Table' : A.source)} · read locally</span>`;
+}
+function status(msg) { $('#statusbar').innerHTML = `<span class="zs-cell"><b>${esc(msg)}</b></span>`; }
 
-function width(el) { return Math.max(680, Math.floor(el.clientWidth - 26)); }
+function width() { return Math.max(680, Math.floor($('#stage').clientWidth - 40 - 26)); }
+
+/* ----- the Gantt: task sheet + timeline, like any scheduling tool ----- */
+const ZOOM = [7, 11, 16, 24, 36, 56, 84];
+function renderGantt() {
+  const el = $('#c-gantt');
+  const rows = [];
+  const hidden = new Set(S.collapsed);
+  for (const tk of A.tasks) { if (tk.path.some(p => hidden.has(String(p.uid)))) continue; rows.push(tk); }
+  if (S.zoom == null) { // fit the whole project in the timeline
+    const avail = el.clientWidth - 590, weeks = (A.finish + 21 - L.mondayOf(A.start) + 7) / 7;
+    S.zoom = 0; ZOOM.forEach((z, i) => { if (z * weeks <= avail) S.zoom = i; });
+  }
+  const ww = ZOOM[S.zoom], t0 = L.mondayOf(A.start) - 7, t1 = A.finish + 21;
+  const x = d => (d - t0) / 7 * ww, W = Math.ceil(x(t1)), RH = 24, H = rows.length * RH;
+  const pos = new Map(rows.map((r, i) => [r, i]));
+  // header
+  let hd = '', bg = '';
+  let y = L.toDate(t0).getUTCFullYear(), m = L.toDate(t0).getUTCMonth();
+  for (;;) {
+    const dn = L.dayOf(y, m + 1, 1), nx = L.dayOf(m === 11 ? y + 1 : y, m === 11 ? 1 : m + 2, 1);
+    if (dn > t1) break;
+    const a = Math.max(0, x(dn)), b = Math.min(W, x(nx));
+    const lab = fmt(dn, { day: undefined, month: ww < 12 ? 'short' : 'long', year: m === 0 || dn <= t0 + 31 ? 'numeric' : undefined });
+    if (b - a > lab.length * 6.6 + 10) hd += `<text x="${a + 6}" y="16" style="fill:var(--zs-fg)">${esc(lab)}</text>`;
+    hd += `<line x1="${x(dn)}" x2="${x(dn)}" y1="0" y2="44" stroke="#2a2a27"/>`;
+    bg += `<line x1="${x(dn)}" x2="${x(dn)}" y1="0" y2="${H}" stroke="#1d1d1b"/>`;
+    m++; if (m > 11) { m = 0; y++; }
+  }
+  for (let d = L.mondayOf(t0); d <= t1; d += 7) {
+    if (ww >= 16) hd += `<text x="${x(d) + 3}" y="38">${L.toDate(d).getUTCDate()}</text>`;
+    hd += `<line x1="${x(d)}" x2="${x(d)}" y1="26" y2="44" stroke="#1d1d1b"/>`;
+    if (ww >= 16) bg += `<line x1="${x(d)}" x2="${x(d)}" y1="0" y2="${H}" stroke="#121211"/>`;
+  }
+  hd = `<line x1="0" x2="${W}" y1="24" y2="24" stroke="#1d1d1b"/>` + hd;
+  // bars
+  let bars = '', links = '';
+  rows.forEach((tk, i) => {
+    const yy = i * RH;
+    bg += `<rect class="rb" data-i="${i}" x="0" y="${yy}" width="${W}" height="${RH}" fill="${tk.summary ? '#0e0e0d' : 'transparent'}"/>`;
+    if (tk.summary) {
+      if (tk.s0 == null) return;
+      const a = x(tk.s0), b = x(tk.f0 + 1);
+      bars += `<path d="M${a} ${yy + 8}h${b - a}v8l-4 -4h${-(b - a) + 8}l-4 4z" fill="#d9d9d4"><title>${esc(tk.name)}</title></path>`;
+    } else if (tk.milestone) {
+      const cx = x(tk.start);
+      bars += `<path d="M${cx} ${yy + 5}l7 7-7 7-7-7z" fill="var(--zs-acc)"><title>${esc(tk.name)} · ${esc(fmtY(tk.start))}</title></path><text x="${cx + 11}" y="${yy + 16}" style="fill:var(--zs-fg)">${esc(fmt(tk.start))}</text>`;
+    } else {
+      const a = x(tk.start), b = Math.max(a + 3, x(tk.finish + 1));
+      bars += `<rect x="${a}" y="${yy + 6}" width="${b - a}" height="12" rx="3" fill="${taskColor(tk)}"><title>${esc(tk.name)} · ${esc(fmt(tk.start))} → ${esc(fmt(tk.finish))} · ${tk.dur} d</title></rect>`;
+      if (tk.res && ww >= 11) bars += `<text x="${b + 6}" y="${yy + 16}">${esc(trunc(tk.res, 28))}</text>`;
+    }
+    if (!tk.summary) for (const p of tk.predTasks) {
+      const j = pos.get(p.task); if (j == null || p.task.summary) continue;
+      const fy = j * RH + 12, ty = yy + 12;
+      const fx = p.type === 'SS' || p.type === 'SF' ? x(p.task.start) : x(p.task.finish + 1);
+      const tx = tk.milestone ? x(tk.start) - 7 : x(tk.start);
+      links += `<path d="M${fx} ${fy}h6V${ty}H${tx - 1}" fill="none" stroke="#4a4a46" stroke-width="1"/><path d="M${tx - 1} ${ty}l-4 -3v6z" fill="#4a4a46"/>`;
+    }
+  });
+  const sx = x(S.status);
+  bars += `<line x1="${sx}" x2="${sx}" y1="0" y2="${H}" stroke="var(--zs-acc)" stroke-dasharray="3 3" opacity=".8"/>`;
+  if (K) {
+    // the proposed takt train as a ghost band behind the work it replaces
+    const f = rows.findIndex(r => r.repTrade && included().has(r.repTrade.key));
+    if (f >= 0) bg += `<rect x="${x(K.startDay)}" y="0" width="${x(K.endDay + 1) - x(K.startDay)}" height="${H}" fill="var(--zs-acc)" opacity=".035"/>`;
+  }
+  const predTxt = tk => tk.preds.map(p => p.uid + (p.type !== 'FS' ? p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + num(p.lag) + 'd' : '')).join(';');
+  const sheet = rows.map((tk, i) => {
+    const ind = (tk.level - 1) * 14;
+    const tw = tk.summary ? `<span class="tw" data-tw="${esc(tk.uid)}">${hidden.has(String(tk.uid)) ? '▸' : '▾'}</span>` : '<span class="tw"></span>';
+    const s0 = tk.summary ? tk.s0 : tk.start, f0 = tk.summary ? tk.f0 : tk.finish;
+    const dur = tk.summary && s0 != null ? A.cal.span(s0, f0) : tk.dur;
+    return `<div class="r ${tk.summary ? 'sum' : ''}" data-i="${i}"><span class="n">${esc(tk.uid)}</span><span class="nm" style="padding-left:${8 + ind}px" title="${esc(tk.name)}">${tw}${tk.milestone ? '◆ ' : ''}${esc(tk.name)}</span>
+      <span class="d">${num(dur)} d</span><span class="d">${s0 != null ? esc(fmt(s0)) : ''}</span><span class="d">${f0 != null ? esc(fmt(f0)) : ''}</span><span class="d">${esc(predTxt(tk))}</span></div>`;
+  }).join('');
+  el.innerHTML = `<div class="g" style="grid-template-columns:auto ${W}px">
+    <div class="h grid"><div class="cols"><span>ID</span><span>Task name</span><span>Dur.</span><span>Start</span><span>Finish</span><span>Pred.</span></div></div>
+    <div class="h tl"><svg width="${W}" height="44">${hd}</svg></div>
+    <div class="grid">${sheet}</div>
+    <div class="tl"><svg width="${W}" height="${H}" id="gsvg">${bg}${links}${bars}</svg></div></div>`;
+  if (!el.dataset.scrolled) { el.dataset.scrolled = 1; el.scrollLeft = Math.max(0, x(A.start) - 40); }
+}
 function timeAxis(t0, t1, x, y0, y1, monthly) {
   let s = '';
   const d0 = L.toDate(t0);
@@ -494,18 +540,47 @@ function exportXLSX() {
   sheets.push({ name: sh[7], rows: [[t('status'), 'PPC %', t('done'), 'N'], ...S.history.map(h => [D(h.week), h.ppc, h.done, h.n])] });
   const blob = L.writeXLSX(sheets);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = (FILE.replace(/\.[^.]+$/, '') || 'schedule') + '-last-planner.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+  a.download = (FILE.replace(/\.[^.]+$/, '') || 'schedule') + '-new-project.xlsx'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-/* ---------------- events ---------------- */
+/* ---------------- shell: views, ribbon, events ---------------- */
+let VIEW = 'gantt';
+function setView(v) {
+  if (!RENDER[v]) v = 'gantt';
+  VIEW = v;
+  document.querySelectorAll('#side [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
+  if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+  $('#stage').scrollTop = 0;
+  if (A) RENDER[v]();
+}
+function setTab(rt) {
+  document.querySelectorAll('[data-rt]').forEach(b => b.classList.toggle('on', b.dataset.rt === rt));
+  document.querySelectorAll('[data-rp]').forEach(p => { p.hidden = p.dataset.rp !== rt; });
+}
+
 function bind() {
-  const drop = $('#drop'), inp = $('#file');
-  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
+  const inp = $('#file'), drop = $('#drop');
+  $('#open').addEventListener('click', () => inp.click());
   inp.addEventListener('change', () => { if (inp.files[0]) load(inp.files[0]); inp.value = ''; });
-  ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || e.target === document.documentElement) drop.classList.remove('over'); }));
-  document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) load(f); });
+  let depth = 0;
+  document.addEventListener('dragenter', e => { e.preventDefault(); depth++; drop.hidden = false; });
+  document.addEventListener('dragover', e => e.preventDefault());
+  document.addEventListener('dragleave', e => { e.preventDefault(); if (--depth <= 0) { depth = 0; drop.hidden = true; } });
+  document.addEventListener('drop', e => { e.preventDefault(); depth = 0; drop.hidden = true; const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) load(f); });
+  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => loadSample(b.dataset.sample)));
+
+  document.querySelectorAll('.rtabs [data-rt]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.rt)));
+  document.addEventListener('click', e => {
+    const go = e.target.closest('[data-rt-go]'); if (go) { e.preventDefault(); setTab(go.dataset.rtGo); }
+    const k = e.target.closest('[data-go]'); if (k) setView(k.dataset.go);
+    const v = e.target.closest('#side [data-v]'); if (v) setView(v.dataset.v);
+    const tw = e.target.closest('[data-tw]');
+    if (tw) { const id = tw.dataset.tw; S.collapsed = S.collapsed.includes(id) ? S.collapsed.filter(x => x !== id) : S.collapsed.concat(id); save(); renderGantt(); }
+  });
+  window.addEventListener('hashchange', () => setView(location.hash.slice(1)));
+
   $('#T').addEventListener('input', e => { S.T = +e.target.value; save(); render(); });
   $('#buf').addEventListener('change', e => { S.buffer = e.target.checked; save(); render(); });
   $('#wd').addEventListener('change', e => { S.wd = +e.target.value; analyse(false); S.T = L.defaultTakt(A, included()); save(); render(); });
@@ -513,51 +588,59 @@ function bind() {
     const b = e.target.closest('[data-k]'); if (!b) return;
     const k = b.dataset.k; S.excluded = S.excluded.includes(k) ? S.excluded.filter(x => x !== k) : S.excluded.concat(k); save(); render();
   });
-  $('#showTakt').addEventListener('change', renderLob);
+  $('#showTakt').addEventListener('change', () => { if (VIEW === 'lob') renderLob(); });
+  $('#showInsights').addEventListener('change', e => { $('#app').classList.toggle('noins', !e.target.checked); if (A) RENDER[VIEW](); });
+  document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => {
+    S.zoom = Math.max(0, Math.min(ZOOM.length - 1, (S.zoom == null ? 3 : S.zoom) + +b.dataset.zoom)); save(); if (VIEW !== 'gantt') setView('gantt'); else renderGantt();
+  }));
+  $('#collapse').addEventListener('click', () => {
+    const tops = A.tasks.filter(tk => tk.summary && tk.level === Math.min(...A.tasks.filter(x => x.summary).map(x => x.level))).map(tk => String(tk.uid));
+    S.collapsed = S.collapsed.length ? [] : tops; save(); if (VIEW !== 'gantt') setView('gantt'); else renderGantt();
+  });
   $('#phase').addEventListener('change', renderPull);
   const setStatus = d => { if (d == null || isNaN(d)) return; S.status = L.mondayOf(d); save(); render(); };
   $('#status').addEventListener('change', e => setStatus(L.parseDay(e.target.value)));
   $('#prevW').addEventListener('click', () => setStatus(S.status - 7));
   $('#nextW').addEventListener('click', () => setStatus(S.status + 7));
-  $('#lookahead').addEventListener('change', e => {
-    const r = e.target.dataset.rel; if (r) { S.released[r] = e.target.checked; save(); compute(); renderKpis(); renderLook(); renderWeek(); }
+  $('#stage').addEventListener('change', e => {
+    const r = e.target.dataset.rel; if (r) { S.released[r] = e.target.checked; save(); render(); }
     const p = e.target.dataset.resp; if (p) { S.resp[p] = e.target.value; save(); }
+    const d = e.target.dataset.done; if (d) { S.done[d] = e.target.checked; if (e.target.checked) delete S.reason[d]; save(); renderKpis(); renderRibbon(); renderWeek(); }
+    const rs = e.target.dataset.reason; if (rs) { S.reason[rs] = e.target.value; save(); renderWeek(); }
   });
-  $('#weekly').addEventListener('change', e => {
-    const d = e.target.dataset.done; if (d) { S.done[d] = e.target.checked; if (e.target.checked) delete S.reason[d]; save(); renderWeek(); }
-    const r = e.target.dataset.reason; if (r) { S.reason[r] = e.target.value; save(); renderWeek(); }
+  // hover a row in the sheet or the timeline: highlight both
+  $('#c-gantt').addEventListener('mouseover', e => {
+    const r = e.target.closest('[data-i]'); const i = r ? r.dataset.i : null;
+    document.querySelectorAll('#c-gantt .r.hov').forEach(x => x.classList.remove('hov'));
+    document.querySelectorAll('#c-gantt rect.rb[fill="#161615"]').forEach(x => x.setAttribute('fill', x.dataset.f));
+    if (i == null) return;
+    const row = $(`#c-gantt .r[data-i="${i}"]`), rb = $(`#c-gantt rect.rb[data-i="${i}"]`);
+    if (row) row.classList.add('hov');
+    if (rb) { rb.dataset.f = rb.getAttribute('fill'); rb.setAttribute('fill', '#161615'); }
   });
   $('#close').addEventListener('click', () => {
     const rows = WEEK.sound, n = rows.length, d = rows.filter(r => S.done[wid(r.task)]).length;
     const reasons = t('reasons').map(() => 0);
     for (const r of rows) { const id = wid(r.task); if (!S.done[id] && S.reason[id] != null && S.reason[id] !== '') reasons[+S.reason[id]]++; }
     if (n) S.history.push({ week: S.status, ppc: Math.round(d / n * 100), done: d, n, reasons });
-    S.status += 7; save(); render();
-    document.getElementById('weekly').scrollIntoView({ behavior: 'smooth' });
+    S.status += 7; save(); setView('weekly'); render();
   });
   $('#xlsx').addEventListener('click', exportXLSX);
-  $('#print').addEventListener('click', () => window.print());
-  document.querySelectorAll('[data-lang]').forEach(a => a.addEventListener('click', e => {
-    e.preventDefault(); LANG = a.dataset.lang;
-    history.replaceState(null, '', '?lang=' + LANG + location.hash); applyLang();
-    if (IS_SAMPLE) loadSample(); else if (A) render();
-  }));
-  // highlight the section in view
-  const tabs = [...document.querySelectorAll('#tabs a')];
-  const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) tabs.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
-  document.querySelectorAll('.sec[id]').forEach(s => io.observe(s));
-  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (A) { renderMaster(); renderTakt(); renderLob(); } }, 200); });
+  $('#print').addEventListener('click', () => { document.querySelectorAll('.view').forEach(v => { const k = v.dataset.view; if (RENDER[k] && k !== 'gantt' && k !== 'help') RENDER[k](); }); window.print(); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (A && ['master', 'takt', 'lob'].includes(VIEW)) RENDER[VIEW](); }, 200); });
 }
 
-async function loadSample() {
-  const kind = ['xml', 'csv', 'xlsx'].includes(qs.get('sample')) ? qs.get('sample') : 'xml';
-  const name = `sample-${LANG}.${kind}`;
+async function loadSample(kind) {
+  kind = ['xml', 'csv', 'xlsx'].includes(kind) ? kind : 'xml';
+  const name = `sample-en.${kind}`;
   try {
-    const r = await fetch('samples/' + name); if (!r.ok) throw new Error(r.status);
+    const r = await fetch('/apps/lean-planner/samples/' + name); if (!r.ok) throw new Error(r.status);
     await load(new File([await r.blob()], name), true);
-  } catch (e) { showAll(false); }
+  } catch (e) { status('Could not load the sample: ' + e.message); }
 }
 
-applyLang(); bind(); showAll(false); loadSample();
-window.__lp = { get A() { return A; }, get K() { return K; }, get S() { return S; }, get WEEK() { return WEEK; }, get CONS() { return CONS; } };
+bind();
+setView(location.hash.slice(1) || 'gantt');
+loadSample(qs.get('sample'));
+window.__lp = { get A() { return A; }, get K() { return K; }, get S() { return S; }, get WEEK() { return WEEK; }, get CONS() { return CONS; }, setView };
 })();
