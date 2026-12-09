@@ -1,11 +1,21 @@
-/* "Learn AI": the bridge to AI Builder Academy, on every page and app of Zero Mouse Clicks */
-.learn-ai { display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 12px 0 9px; border-radius:999px; flex:none;
-  background:linear-gradient(180deg, #161615, #0e0e0d); border:1px solid #2c2c29; color:#f5f5f3 !important; text-decoration:none;
-  font:600 12.5px/1 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing:-.005em; white-space:nowrap;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.05); transition:border-color .2s, box-shadow .2s; }
-.learn-ai svg { height:17px; width:auto; display:block; overflow:visible; }
-.learn-ai svg .lai-dot { filter:drop-shadow(0 0 10px rgba(159,208,255,.9)); }
-.learn-ai:hover { border-color:#9fd0ff; box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 0 22px rgba(159,208,255,.25); }
-.learn-ai:focus-visible { outline:2px solid #9fd0ff; outline-offset:2px; }
-@media (max-width:480px) { header .hr { gap:8px; } .learn-ai { height:28px; padding:0 10px 0 8px; font-size:12px; gap:6px; } .learn-ai svg { height:15px; } }
+/* "Learn AI": the bridge to AI Builder Academy, on every page and app of Zero Mouse Clicks.
+   Reads "Learn" + the academy's AI mark; glows in the blue of the mark's dot. */
+.learn-ai { position:relative; display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 13px 0 15px; border-radius:999px; flex:none; isolation:isolate;
+  color:#fff !important; text-decoration:none; white-space:nowrap; font:600 14px/1 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing:-.01em;
+  background:linear-gradient(120deg, #1d5590, #123a66 45%, #0c2240) padding-box, linear-gradient(120deg, #cfe8ff, #9fd0ff 35%, #4d9dff 70%, #9fd0ff) border-box;
+  border:1.5px solid transparent;
+  box-shadow:0 0 0 1px rgba(159,208,255,.12), 0 0 18px rgba(110,180,255,.45), 0 0 42px rgba(77,157,255,.25), inset 0 0 14px rgba(159,208,255,.18);
+  animation:lai-glow 3.2s ease-in-out infinite; transition:transform .2s, box-shadow .2s; }
+.learn-ai::before { content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1;
+  background:radial-gradient(120% 140% at 85% 20%, rgba(159,208,255,.35), transparent 55%), linear-gradient(120deg, rgba(159,208,255,.14), rgba(77,157,255,.06)); }
+.learn-ai span { background:linear-gradient(180deg, #ffffff, #d6ecff); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.learn-ai svg { height:22px; width:auto; display:block; overflow:visible; }
+.learn-ai svg .lai-dot { filter:drop-shadow(0 0 6px rgba(159,208,255,1)) drop-shadow(0 0 14px rgba(77,157,255,.8)); }
+.learn-ai:hover { transform:translateY(-1px); box-shadow:0 0 0 1px rgba(159,208,255,.3), 0 0 26px rgba(110,180,255,.7), 0 0 60px rgba(77,157,255,.4), inset 0 0 16px rgba(159,208,255,.25); }
+.learn-ai:focus-visible { outline:2px solid #9fd0ff; outline-offset:3px; }
+@keyframes lai-glow { 50% { box-shadow:0 0 0 1px rgba(159,208,255,.2), 0 0 26px rgba(110,180,255,.65), 0 0 56px rgba(77,157,255,.35), inset 0 0 16px rgba(159,208,255,.24); } }
+@media (prefers-reduced-motion:reduce) { .learn-ai { animation:none; } }
+.zs-title .learn-ai { height:30px; font-size:13px; padding:0 11px 0 13px; } .zs-title .learn-ai svg { height:19px; }
+@media (max-width:480px) { header .hr { gap:8px; } .learn-ai { height:32px; font-size:13px; padding:0 11px 0 13px; gap:7px; } .learn-ai svg { height:19px; }
+  .zs-title .learn-ai { height:28px; font-size:12.5px; padding:0 9px 0 11px; } .zs-title .learn-ai svg { height:17px; } }
 @media print { .learn-ai { display:none !important; } }
