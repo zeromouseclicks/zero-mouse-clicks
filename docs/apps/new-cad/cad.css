@@ -11,7 +11,7 @@ body.cad .hero { padding:0; min-height:0; height:100%; display:block; text-align
 body.cad .hero .wrap { max-width:none; height:100%; padding:0; margin:0; display:grid; gap:0; align-items:stretch;
                        grid-template-columns:var(--zs-side) minmax(0, 1fr) 360px; }
 body.cad .zs-side { grid-column:1; grid-row:1; }
-body.cad .demo { grid-column:2; grid-row:1; min-width:0; min-height:0; max-width:none; width:auto; margin:0; position:relative; display:flex; flex-direction:column;
+body.cad .demo { grid-column:2; grid-row:1; min-width:0; min-height:0; max-width:none; width:auto; justify-self:stretch; align-self:stretch; margin:0; position:relative; display:flex; flex-direction:column;
                  background:#0b0d10; opacity:1 !important; transform:none !important; }
 body.cad .tool { grid-column:3; grid-row:1; padding:0 0 18px; min-height:0; }
 
@@ -58,6 +58,8 @@ body.cad #contact:target, body.cad.helpopen #contact { display:block; position:f
 body.cad #contact .wrap { padding:0 22px; }
 body.cad #contact .zs-x { position:sticky; top:0; float:right; margin:8px 14px 0 0; background:var(--zs-panel2); border:1px solid var(--zs-line); color:var(--zs-fg);
   border-radius:6px; padding:3px 9px; font:12px var(--zs-mono); cursor:pointer; z-index:2; }
+
+@media (min-width:901px) { .working body.cad .demo { display:flex; } }
 
 /* drop anywhere */
 body.cad.dragging .demo { outline:2px dashed var(--zs-acc); outline-offset:-10px; }
