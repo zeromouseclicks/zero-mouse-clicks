@@ -117,6 +117,17 @@
   .next h2 { font-size:clamp(26px, 3vw, 36px); letter-spacing:-.035em; }
   .next p { color:var(--body); margin-top:10px; }
   .next .btn { margin-top:24px; }
+  button.btn { border:0; cursor:pointer; font:inherit; font-weight:600; }
+  .sug { max-width:560px; margin:22px auto 0; text-align:left; display:grid; gap:10px; }
+  .sug textarea, .sug input { width:100%; background:#0d0d0c; border:1px solid var(--line); border-radius:12px; color:var(--fg); font:inherit; font-size:15px; padding:12px 14px; outline:0; transition:border-color .2s; }
+  .sug textarea { resize:vertical; min-height:110px; } .sug textarea:focus, .sug input:focus { border-color:#9fd0ff; }
+  .sug .bad { border-color:#ff8a8a; }
+  .sugrow { display:flex; gap:10px; } .sugrow .btn { margin:0; flex:none; }
+  .sug .hp { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
+  .sugmsg { font-size:12px; color:var(--mute); min-height:1em; } .sugmsg.err { color:#ff8a8a; }
+  .next [hidden] { display:none !important; }
+  .sugok { margin-top:22px !important; } .sugok b { color:var(--fg); }
+  @media (max-width:520px) { .sugrow { flex-direction:column; } }
 
   @media (prefers-reduced-motion:no-preference) {
     .js .app { opacity:0; transform:translateY(22px) scale(.96); }
@@ -222,7 +233,17 @@
   <section class="next" aria-labelledby="next-h">
     <h2 id="next-h">What should we build next?</h2>
     <p>Tell us which file you redraw, retype or recount every week.</p>
-    <a class="btn" href="mailto:zeromouseclicks@agentmail.to?subject=App%20idea">Suggest an app</a>
+    <button class="btn" type="button" id="sugBtn" aria-expanded="false" aria-controls="sug">Suggest an app</button>
+    <form class="sug" id="sug" hidden novalidate>
+      <textarea id="sugNote" maxlength="3000" rows="4" placeholder="Every week I redraw / retype / recount… from…" aria-label="Your app idea"></textarea>
+      <div class="sugrow">
+        <input id="sugMail" type="email" maxlength="254" autocomplete="email" placeholder="Your email (optional, if you'd like an answer)" aria-label="Your email">
+        <button class="btn" type="submit" id="sugSend">Send</button>
+      </div>
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="sugmsg mono" id="sugMsg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="sugok" id="sugOk" hidden><b>Thanks, it&rsquo;s in.</b> Ideas like yours decide what we build next.</p>
   </section>
 </main>
 
@@ -248,6 +269,34 @@
     es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
   }, { threshold: 0.12 });
   document.querySelectorAll('.shelf, .panel, .promise li').forEach(function (el) { io.observe(el); });
+})();
+</script>
+<script>
+/* Suggest an app: sent straight to the team's inbox, no email app needed */
+(function () {
+  var b = document.getElementById('sugBtn'), f = document.getElementById('sug'), note = document.getElementById('sugNote'), mail = document.getElementById('sugMail'),
+      send = document.getElementById('sugSend'), msg = document.getElementById('sugMsg'), ok = document.getElementById('sugOk');
+  if (!b || !f) return;
+  var FN = 'https://ebqxcaelgmxofwtofrdc.supabase.co/functions/v1/zmc-request', busy = false;
+  function say(t, bad) { msg.textContent = t; msg.className = 'sugmsg mono' + (bad ? ' err' : ''); }
+  b.addEventListener('click', function () { f.hidden = false; b.hidden = true; b.setAttribute('aria-expanded', 'true'); note.focus(); });
+  [note, mail].forEach(function (x) { x.addEventListener('input', function () { x.classList.remove('bad'); say(''); }); });
+  f.addEventListener('submit', function (e) {
+    e.preventDefault(); if (busy) return;
+    var t = note.value.trim(), m = mail.value.trim();
+    if (!t) { note.classList.add('bad'); say('Tell us the file and what you do with it.', true); note.focus(); return; }
+    if (m && !mail.checkValidity()) { mail.classList.add('bad'); say('Check your email address, or leave it empty.', true); mail.focus(); return; }
+    var fd = new FormData();
+    fd.set('topic', 'feedback'); fd.set('note', 'App idea: ' + t); fd.set('email', m || 'no-reply@zeromouseclicks.com');
+    fd.set('detail', 'Suggested from the home page (Suggest an app)'); fd.set('website', f.querySelector('.hp').value);
+    busy = true; send.disabled = true; send.textContent = 'Sending…'; say('');
+    fetch(FN, { method: 'POST', body: fd }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.ok, j: j }; }); })
+      .then(function (r) {
+        busy = false; send.disabled = false; send.textContent = 'Send';
+        if (r.ok) { f.hidden = true; ok.hidden = false; return; }
+        say(r.j && r.j.error === 'busy' ? 'Too many messages right now. Please try again in an hour.' : 'It could not be sent. Please try again in a moment.', true);
+      }, function () { busy = false; send.disabled = false; send.textContent = 'Send'; say('It could not be sent. Check your connection and try again.', true); });
+  });
 })();
 </script>
 </body>
