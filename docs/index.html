@@ -12,7 +12,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zero Mouse Clicks — free AI construction apps, one file in, one deliverable out</title>
-<meta name="description" content="Free, open-source AI construction apps that run in your browser. New CAD turns a brochure floor plan into a plan set with quantities and 3D. New Project turns a Gantt schedule into Lean and Last Planner plans. Nothing is uploaded.">
+<meta name="description" content="Free, open-source AI construction apps that run in your browser. New CAD turns a brochure floor plan into a plan set with quantities and 3D. New Project turns a Gantt schedule into Lean and Last Planner plans. New BIM opens Revit models in 3D with quantities and IFC export. Nothing is uploaded.">
 <link rel="canonical" href="https://zeromouseclicks.com/">
 <meta name="theme-color" content="#000000">
 <meta property="og:site_name" content="Zero Mouse Clicks">
@@ -34,7 +34,8 @@
  {"@type": "WebSite", "@id": "https://zeromouseclicks.com/#website", "url": "https://zeromouseclicks.com/", "name": "Zero Mouse Clicks", "inLanguage": ["en", "es", "fr-CA"], "publisher": {"@id": "https://zeromouseclicks.com/#org"}},
  {"@type": "ItemList", "@id": "https://zeromouseclicks.com/#apps", "name": "Zero Mouse Clicks apps", "itemListElement": [
   {"@type": "ListItem", "position": 1, "item": {"@type": "WebApplication", "@id": "https://zeromouseclicks.com/apps/new-cad/#app", "name": "New CAD", "url": "https://zeromouseclicks.com/apps/new-cad/", "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Brochure floor plan in; six A3 drawing sheets with dimensions and quantities, a contractor quote check and a 3D walk-through out."}},
-  {"@type": "ListItem", "position": 2, "item": {"@type": "WebApplication", "name": "New Project", "alternateName": "Gantt to Lean / Last Planner", "url": "https://zeromouseclicks.com/apps/lean-planner/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "MS Project or Excel schedule in; line of balance, takt plan and Last Planner levels out."}}
+  {"@type": "ListItem", "position": 2, "item": {"@type": "WebApplication", "name": "New Project", "alternateName": "Gantt to Lean / Last Planner", "url": "https://zeromouseclicks.com/apps/lean-planner/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "MS Project or Excel schedule in; line of balance, takt plan and Last Planner levels out."}},
+  {"@type": "ListItem", "position": 3, "item": {"@type": "WebApplication", "name": "New BIM", "alternateName": "Revit to IFC, 3D and quantities", "url": "https://zeromouseclicks.com/apps/new-bim/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Revit .rvt model in; 3D view, element schedule, quantities, rooms and an IFC4 file out, without Revit."}}
  ]}
 ]}
 </script>
@@ -169,10 +170,10 @@
         <img src="/apps/icons/new-project.svg" alt="" width="112" height="112">
         <b>New Project</b><span>Gantt schedule to Lean and Last Planner</span><em>Open</em>
       </a>
-      <div class="app soon" style="--d:.21s">
-        <img src="/apps/icons/ifc-takeoff.svg" alt="" width="112" height="112">
-        <b>IFC Takeoff</b><span>BIM model to quantities and cost</span><em>Coming soon</em>
-      </div>
+      <a class="app" href="/apps/new-bim/" style="--glow:rgba(46,230,168,.6);--d:.21s">
+        <img src="/apps/icons/new-bim.svg" alt="" width="112" height="112">
+        <b>New BIM</b><span>Revit model to 3D, quantities and IFC</span><em>Open</em>
+      </a>
       <div class="app soon" style="--d:.29s">
         <img src="/apps/icons/schedule-risk.svg" alt="" width="112" height="112">
         <b>Schedule Risk</b><span>Schedule to critical path and likely finish dates</span><em>Coming soon</em>
@@ -210,6 +211,20 @@
         <p class="mono fine">No schedule at hand? It opens with a sample.</p>
       </div>
       <div class="pic" style="--pos:60% 50%"><img src="/apps/img/new-project.jpg" alt="Line of balance New Project draws from an 8-storey schedule" loading="lazy"></div>
+    </article>
+
+    <article class="panel" style="--tint:rgba(46,230,168,.13)">
+      <div>
+        <div class="who"><img src="/apps/icons/new-bim.svg" alt="" width="64" height="64"><div><h3>New BIM</h3><span class="mono">Beta</span></div></div>
+        <ol class="flow">
+          <li><b>01</b><span>Drop the Revit model (.rvt) you received. No Revit needed.</span></li>
+          <li><b>02</b><span>It is read in your browser, element by element.</span></li>
+          <li><b>03</b><span>Get the model in 3D, quantities by level and category, rooms, and an IFC4 file.</span></li>
+        </ol>
+        <a class="btn" href="/apps/new-bim/">Open New BIM</a>
+        <p class="mono fine">Best with Revit 2024 and 2025. Try it with a sample model.</p>
+      </div>
+      <div class="pic" style="--pos:50% 40%"><img src="/apps/img/new-bim.jpg" alt="A Revit structural model opened in 3D in New BIM" loading="lazy"></div>
     </article>
   </section>
 
@@ -252,6 +267,7 @@
   <nav aria-label="Footer">
     <a href="/apps/new-cad/">New CAD</a>
     <a href="/apps/lean-planner/">New Project</a>
+    <a href="/apps/new-bim/">New BIM</a>
     <a href="/beta">AI chats (beta)</a>
     <a href="/how-it-works">How it works</a>
     <a href="/faq">FAQ</a>

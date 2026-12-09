@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New BIM: Revit RVT to IFC, 3D viewer and quantities in your browser — Zero Mouse Clicks</title>
+<link rel="stylesheet" href="/learn-ai.css?v=2">
+<meta name="description" content="Drop a Revit .rvt model and see it in 3D, browse every element by level and category, take off quantities and download it as IFC4. Free, in your browser, nothing is uploaded, no Revit needed.">
+<link rel="canonical" href="https://zeromouseclicks.com/apps/new-bim/">
+<meta name="theme-color" content="#0a0a09">
+<meta property="og:site_name" content="Zero Mouse Clicks">
+<meta property="og:title" content="New BIM: Revit to IFC, 3D and quantities — Zero Mouse Clicks">
+<meta property="og:description" content="One .rvt in. A 3D model, an element schedule, quantities and an IFC4 file out. Free, in your browser, no Revit needed.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zeromouseclicks.com/apps/new-bim/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/apps/icons/new-bim.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/apps/shell.css?v=3">
+<link rel="stylesheet" href="/apps/new-bim/bim.css?v=1">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"New BIM","alternateName":"Revit to IFC, 3D and quantities","url":"https://zeromouseclicks.com/apps/new-bim/",
+ "applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,
+ "description":"Opens Autodesk Revit .rvt models in the browser without Revit: 3D view, element schedule by level and category, quantities from the geometry, rooms, and IFC4 export. Nothing is uploaded.",
+ "isPartOf":{"@id":"https://zeromouseclicks.com/#website"}}
+</script>
+</head>
+<body>
+<div class="nb" id="app" data-view="model">
+  <h1 class="sr">New BIM: Revit to IFC, 3D viewer and quantities</h1>
+
+  <div class="zs-title">
+    <img class="zs-ico" src="/apps/icons/new-bim.svg" alt="" width="20" height="20">
+    <span class="zs-name">New BIM</span>
+    <span class="zs-file" id="fileName">No model open</span>
+    <span class="zs-sp"></span>
+    <span class="save mono" title="Everything stays in this browser"><i></i>Read in this browser · nothing uploaded</span>
+    <a class="learn-ai" href="https://aibuilderacademy.dev/" title="Learn to build with AI at AI Builder Academy" aria-label="Learn AI"><span>Learn</span><svg viewBox="4 28 184 172" aria-hidden="true"><path d="M18 190 L66 40 L114 190" fill="none" stroke="#f5f5f3" stroke-width="20"/><path d="M42 132 H90" stroke="#f5f5f3" stroke-width="20"/><path transform="translate(151 170) rotate(-2)" d="M-27 -14 L-18 -20 L19 -18 L27 -5 L24 16 L5 20 L-22 18 L-27 4Z" fill="#e9e7e1"/><path transform="translate(151 134) rotate(4)" d="M-21 -10 L-9 -17 L19 -14 L23 4 L14 17 L-14 16 L-23 5Z" fill="#d8d5cc"/><path transform="translate(151 102) rotate(-3)" d="M-25 -7 L-15 -15 L10 -16 L25 -7 L23 11 L0 16 L-21 13Z" fill="#efede8"/><path transform="translate(151 56) rotate(5)" d="M-17 -11 L0 -18 L18 -12 L21 7 L4 18 L-16 14 L-21 0Z" fill="#9fd0ff" class="lai-dot"/></svg></a>
+    <button type="button" class="zs-help" id="helpBtn" title="Questions, limits and the guided tour"><span>?</span>Help</button>
+    <a class="zs-back" href="/#apps">← Apps</a>
+  </div>
+
+  <div class="ribbon">
+    <div class="rtabs" role="tablist">
+      <button type="button" class="on" data-rt="home">Home</button>
+      <button type="button" data-rt="view">View</button>
+      <button type="button" data-rt="cats">Categories</button>
+    </div>
+    <div class="rpanel" data-rp="home">
+      <div class="zs-group"><div class="zs-tools">
+        <button class="zs-tool big" type="button" id="openBtn" title="Open a Revit .rvt model from your computer"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h18l-2 9H5z"/></svg><span>Open .rvt</span></button>
+        <button class="zs-tool" type="button" id="sampleBtn" title="Open a sample Revit model to try the app"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11z M9 20v-6h6v6"/></svg><span>Sample</span></button>
+      </div><span class="zs-glabel">File</span></div>
+      <div class="zs-group"><div class="zs-tools">
+        <button class="zs-tool need" type="button" id="ifcBtn" title="Download the model as IFC4" disabled><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M15 3v4h4 M9 13l2 2 4-4"/></svg><span>IFC</span></button>
+        <button class="zs-tool need" type="button" id="xlsxBtn" title="Download quantities, elements and rooms as an Excel workbook" disabled><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M8 8l8 8 M16 8l-8 8"/></svg><span>Excel</span></button>
+        <button class="zs-tool need" type="button" id="glbBtn" title="Download the 3D model as glTF (.glb)" disabled><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg><span>3D .glb</span></button>
+        <button class="zs-tool need" type="button" id="shotBtn" title="Save the current 3D view as a picture" disabled><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Picture</span></button>
+      </div><span class="zs-glabel">Export</span></div>
+      <div class="zs-group grow-g"><div class="zs-tools kpis" id="rk"><span class="dim">Open a model to see its size here.</span></div><span class="zs-glabel">Model</span></div>
+    </div>
+    <div class="rpanel" data-rp="view" hidden>
+      <div class="zs-group"><div class="zs-tools">
+        <button class="zs-tool need" type="button" data-cam="iso" disabled><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg><span>3D</span></button>
+        <button class="zs-tool need" type="button" data-cam="top" disabled><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 12h16 M12 4v16"/></svg><span>Top</span></button>
+        <button class="zs-tool need" type="button" data-cam="front" disabled><svg viewBox="0 0 24 24"><path d="M4 20h16 M6 20V9h12v11 M9 20v-5h6v5"/></svg><span>Front</span></button>
+        <button class="zs-tool need" type="button" data-cam="fit" disabled><svg viewBox="0 0 24 24"><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/></svg><span>Fit</span></button>
+      </div><span class="zs-glabel">Camera</span></div>
+      <div class="zs-group"><div class="zs-tools">
+        <label class="field"><span>Level</span><select id="levelSel" disabled><option value="">All levels</option></select></label>
+        <label class="field"><span>Cut at height</span><span class="rng"><input type="range" id="cut" min="0" max="1000" value="1000" disabled><b class="mono" id="cutv">off</b></span></label>
+      </div><span class="zs-glabel">Isolate</span></div>
+      <div class="zs-group"><div class="zs-tools">
+        <label class="tgl"><input type="checkbox" id="xray"><span>X-ray</span></label>
+        <label class="tgl"><input type="checkbox" id="edges" checked><span>Edges</span></label>
+        <label class="tgl"><input type="checkbox" id="spin"><span>Turntable</span></label>
+      </div><span class="zs-glabel">Display</span></div>
+    </div>
+    <div class="rpanel" data-rp="cats" hidden>
+      <div class="zs-group grow-g"><div class="zs-tools chips" id="chips"><span class="dim">Open a model to switch categories on and off.</span></div><span class="zs-glabel">Show categories in 3D</span></div>
+    </div>
+  </div>
+
+  <nav class="side" id="side" aria-label="Views">
+    <button type="button" data-v="model" class="on"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg><span>3D</span></button>
+    <button type="button" data-v="qty"><svg viewBox="0 0 24 24"><path d="M4 20h16 M7 20v-6 M12 20V8 M17 20v-9"/></svg><span>Quantities</span></button>
+    <button type="button" data-v="elements"><svg viewBox="0 0 24 24"><path d="M4 5h16 M4 10h16 M4 15h16 M4 20h10"/></svg><span>Elements</span></button>
+    <button type="button" data-v="rooms"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 12h8v8 M12 4v5"/></svg><span>Rooms</span></button>
+    <button type="button" data-v="report"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M9 12h7 M9 16h5 M9 8h3"/></svg><span>Report</span></button>
+    <span class="grow"></span>
+    <button type="button" data-v="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7 M12 17v.5"/></svg><span>Help</span></button>
+  </nav>
+
+  <main class="stage" id="stage">
+    <section class="view on" data-view="model">
+      <div class="vp" id="vp">
+        <div class="empty" id="empty">
+          <img src="/apps/icons/new-bim.svg" alt="" width="84" height="84">
+          <b>Open a Revit model</b>
+          <span>Drop an <b>.rvt</b> file here, or click below. It is read in this browser: nothing is uploaded and you do not need Revit.</span>
+          <div class="row"><button type="button" class="zs-btn" data-open>Open .rvt</button><button type="button" class="zs-btn ghost" data-sample>Try the sample</button></div>
+          <span class="mono fine">Best with Revit 2024 and 2025 · 2023 and 2026–2027 work in part · <a href="#" data-goto="help" data-faq="versions">which versions?</a></span>
+        </div>
+        <div class="busy" id="busy" hidden>
+          <div class="bx">
+            <b id="busyT">Reading the model</b>
+            <span id="busyS">Starting the reader</span>
+            <div class="bar"><i id="busyBar"></i></div>
+            <ol class="steps" id="busySteps"></ol>
+            <span class="mono fine">A 100 MB model takes about a minute. Everything happens on your computer.</span>
+          </div>
+        </div>
+        <div class="vpbar" id="vpbar" hidden>
+          <span class="mono" id="vpinfo"></span>
+          <span class="grow"></span>
+          <span class="mono hint">Drag to orbit · right-drag to pan · scroll to zoom · click an element</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" data-view="qty">
+      <div class="vh"><h2>Quantities</h2><p>Measured from the 3D geometry of every element: count, length, area and volume, grouped the way you choose. Check them against the drawings before you price.</p></div>
+      <div class="bar2">
+        <label class="field inline"><span>Group by</span><select id="qGroup"><option value="cat">Category</option><option value="lvl">Level</option><option value="type">Family and type</option><option value="mat">Material</option><option value="cat-lvl">Category, then level</option></select></label>
+        <label class="field inline"><span>Level</span><select id="qLevel"><option value="">All levels</option></select></label>
+        <span class="grow"></span>
+        <span class="mono dim" id="qNote"></span>
+      </div>
+      <div class="tbl scroll" id="qTable"><p class="none">Open a model to see its quantities.</p></div>
+      <p class="fine" id="qHow">Length: walls along their run; beams, columns, railings, pipes and ducts their longest side. Area: walls one face, floors, roofs, ceilings and foundations the top face. Volume: the solid as drawn, already cut where elements meet. Doors, windows, fixtures and furniture: count.</p>
+    </section>
+
+    <section class="view" data-view="elements">
+      <div class="vh"><h2>Elements</h2><p>Every element the IFC file will hold, by level. Click a row to see it in 3D.</p></div>
+      <div class="bar2">
+        <input type="search" id="eFind" placeholder="Find by name, type, level or material…" aria-label="Find elements">
+        <span class="grow"></span><span class="mono dim" id="eCount"></span>
+      </div>
+      <div class="tbl scroll tall" id="eTable"><p class="none">Open a model to list its elements.</p></div>
+    </section>
+
+    <section class="view" data-view="rooms">
+      <div class="vh"><h2>Rooms and areas</h2><p>Rooms, areas and spaces with their level and area, as Revit stored them.</p></div>
+      <div class="tbl scroll tall" id="rTable"><p class="none">Open a model to list its rooms.</p></div>
+    </section>
+
+    <section class="view" data-view="report">
+      <div class="vh"><h2>Conversion report</h2><p>What the reader found in the file, what it drew exactly, what it drew as a box, and what it left out. Read it before you rely on the IFC.</p></div>
+      <div id="report"><p class="none">Open a model to see its report.</p></div>
+    </section>
+
+    <section class="view" data-view="help">
+      <div class="vh"><h2>Help</h2><p>How New BIM works and what it can and cannot read yet, in short answers.</p></div>
+      <div class="help-actions">
+        <button type="button" class="zs-btn" data-tour>Take the guided tour</button>
+        <button type="button" class="zs-btn ghost" data-open>Open my .rvt</button>
+        <button type="button" class="zs-btn ghost" data-sample>Open the sample</button>
+      </div>
+      <div class="zs-faq faq">
+        <details open><summary>What does New BIM do?</summary><p>It opens a Revit model (<b>.rvt</b>) in your browser, without Revit and without uploading it. You get the model in <b>3D</b>, a list of every <b>element</b> by level, <b>quantities</b> by category, level, type or material, the <b>rooms</b> with their areas, and an <b>IFC4</b> file you can open in any BIM software.</p></details>
+        <details id="faq-versions"><summary>Which Revit versions can it read?</summary><p>Revit files change inside with every release, and New BIM reads them without Autodesk software, so support differs by version:<br>
+          <b>Revit 2024 and 2025:</b> best support. Walls, floors, roofs, ceilings, doors, windows, columns, beams, stairs, railings, curtain walls, furniture, plumbing, ducts, pipes and rooms, with their real shapes.<br>
+          <b>Revit 2023:</b> most elements, but some walls and beams are cut at their joins and some elements are boxes of the right size and place.<br>
+          <b>Revit 2026 and 2027:</b> experimental. Many elements read well; check the Report.<br>
+          <b>Revit 2022 and older:</b> the file opens and shows its version and project data, but elements are not decoded yet, so there is little or nothing to see in 3D.<br>
+          The title bar and the Report always say which version your file is. If yours is older, open it in a newer Revit and save it, or ask whoever sent it for an IFC export.</p></details>
+        <details><summary>What can go wrong in the conversion?</summary><p><b>Boxes:</b> an element whose shape could not be decoded is drawn as a box of the right size and place; the Report counts them. <b>Curves</b> become small flat faces. <b>Hip and gable roofs</b> and some <b>monolithic stairs</b> may be simplified. <b>Most Revit parameters</b> (fire rating, cost, phases you defined, shared parameters) are not read yet; names, types, levels and materials are. <b>Linked models</b> are not included: open each .rvt on its own. <b>Worksharing (central) models</b> open, but save a detached copy if one fails. <b>Very large models</b> (over about 300 MB) can run out of browser memory, especially on phones.</p></details>
+        <details><summary>How are the quantities measured?</summary><p>From the 3D geometry New BIM reads, not from Revit schedules. <b>Volume</b> is the closed solid of each element. <b>Area</b> is one face for walls (openings already cut) and the top face for floors, roofs and ceilings. <b>Length</b> is the longest side. An element drawn as a box gets the box's numbers, and the table marks how many of those there are. Use them for estimates and checks, and confirm against the drawings before you price.</p></details>
+        <details><summary>Is the IFC as good as Revit's own export?</summary><p>It is a clean IFC4 file with the elements, their levels, types, materials and shapes, and it opens in BIM viewers, Navisworks-style coordination tools and quantity software. Revit's own exporter carries every parameter and exact quantity sets. If you have Revit, or the person who sent the model does, an export from Revit is still the most complete; New BIM is for when you only have the .rvt.</p></details>
+        <details><summary>How do I move around the 3D view?</summary><p><b>Drag</b> to orbit, <b>right-drag</b> (or two fingers) to pan, <b>scroll</b> (or pinch) to zoom. <b>Click</b> an element to see its properties on the right. The <b>View</b> tab has camera presets, a level filter, a height cut to look inside, X-ray and edges. The <b>Categories</b> tab switches whole categories on and off.</p></details>
+        <details><summary>Is my model uploaded anywhere?</summary><p>No. The file is read on your computer by a program that runs inside the page (WebAssembly). Nothing is sent to any server, and nothing is kept after you close the tab.</p></details>
+        <details><summary>Does it work on a phone?</summary><p>Yes for small and medium models. Phones have less memory, so large models (over about 80 MB) are better opened on a computer.</p></details>
+        <details><summary>Who made the Revit reader?</summary><p>New BIM uses <a href="https://github.com/DrunkOnJava/rvt-rs">rvt-rs</a>, an open-source (Apache-2.0) reader of Revit files written from public observation of the format. It is not made by or affiliated with Autodesk. Revit is a trademark of Autodesk, Inc.</p></details>
+        <details><summary>Does it cost anything?</summary><p>No. New BIM is free and open source. The code is on <a href="https://github.com/zeromouseclicks/zero-mouse-clicks/tree/main/docs/apps/new-bim">GitHub</a>.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <aside class="props" id="props">
+    <div class="zs-ph">Properties <button type="button" class="x" id="propsClose" title="Clear selection" hidden>×</button></div>
+    <div id="propsBody"><p class="none">Open a model, then click any element in 3D to see its properties here.</p></div>
+  </aside>
+
+  <div class="zs-status" id="statusbar"><span class="zs-cell"><i></i>Ready</span><span class="zs-cell grow">Open a Revit .rvt model to begin</span></div>
+
+  <div class="dropzone" id="drop" hidden>
+    <div class="dz"><img src="/apps/icons/new-bim.svg" alt="" width="64" height="64"><b>Drop your Revit model</b><span class="mono">.rvt · read in your browser · nothing uploaded</span></div>
+  </div>
+  <input type="file" id="file" accept=".rvt" hidden>
+</div>
+
+<script src="/apps/tour.js?v=2"></script>
+<script type="module" src="/apps/new-bim/bim.js?v=1"></script>
+</body>
+</html>
