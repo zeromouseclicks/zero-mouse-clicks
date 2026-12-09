@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/apps/shell.css?v=3">
-<link rel="stylesheet" href="/apps/new-bim/bim.css?v=1">
+<link rel="stylesheet" href="/apps/new-bim/bim.css?v=3">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -94,6 +94,7 @@
     <button type="button" data-v="qty"><svg viewBox="0 0 24 24"><path d="M4 20h16 M7 20v-6 M12 20V8 M17 20v-9"/></svg><span>Quantities</span></button>
     <button type="button" data-v="elements"><svg viewBox="0 0 24 24"><path d="M4 5h16 M4 10h16 M4 15h16 M4 20h10"/></svg><span>Elements</span></button>
     <button type="button" data-v="rooms"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 12h8v8 M12 4v5"/></svg><span>Rooms</span></button>
+    <button type="button" data-v="ifc"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M15 3v4h4 M9 11h7 M9 14h7 M9 17h4"/></svg><span>IFC text</span></button>
     <button type="button" data-v="report"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M9 12h7 M9 16h5 M9 8h3"/></svg><span>Report</span></button>
     <span class="grow"></span>
     <button type="button" data-v="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7 M12 17v.5"/></svg><span>Help</span></button>
@@ -118,6 +119,7 @@
             <span class="mono fine">A 100 MB model takes about a minute. Everything happens on your computer.</span>
           </div>
         </div>
+        <div class="ifccard" id="ifcCard" hidden role="status" aria-live="polite"></div>
         <div class="vpbar" id="vpbar" hidden>
           <span class="mono" id="vpinfo"></span>
           <span class="grow"></span>
@@ -152,6 +154,20 @@
       <div class="tbl scroll tall" id="rTable"><p class="none">Open a model to list its rooms.</p></div>
     </section>
 
+    <section class="view" data-view="ifc">
+      <div class="vh"><h2>IFC file as text</h2><p>The IFC4 file New BIM wrote, exactly as it will be saved: one entity per line, its #number first. Search for a class such as IFCWALL, a #number, a name or a Revit id.</p></div>
+      <div class="bar2">
+        <input type="search" id="tFind" placeholder="Find: IFCWALL, #1234, a name, a Revit id…" aria-label="Find in the IFC file" disabled>
+        <button type="button" class="zs-btn ghost" id="tPrev" disabled title="Previous match (Shift+Enter)">↑</button>
+        <button type="button" class="zs-btn ghost" id="tNext" disabled title="Next match (Enter)">↓</button>
+        <span class="mono dim" id="tHit"></span>
+        <span class="grow"></span>
+        <span class="mono dim" id="tInfo"></span>
+        <button type="button" class="zs-btn" data-ifc-dl id="tDl" disabled>Download IFC</button>
+      </div>
+      <div class="ifctxt" id="tBox" tabindex="0"><div class="tsp" id="tSp"></div><div class="tln" id="tLines"></div><p class="none" id="tWait">Open a model: its IFC file appears here as text once it is converted.</p></div>
+    </section>
+
     <section class="view" data-view="report">
       <div class="vh"><h2>Conversion report</h2><p>What the reader found in the file, what it drew exactly, what it drew as a box, and what it left out. Read it before you rely on the IFC.</p></div>
       <div id="report"><p class="none">Open a model to see its report.</p></div>
@@ -173,6 +189,8 @@
           <b>Revit 2022 and older:</b> the file opens and shows its version and project data, but elements are not decoded yet, so there is little or nothing to see in 3D.<br>
           The title bar and the Report always say which version your file is. If yours is older, open it in a newer Revit and save it, or ask whoever sent it for an IFC export.</p></details>
         <details><summary>What can go wrong in the conversion?</summary><p><b>Boxes:</b> an element whose shape could not be decoded is drawn as a box of the right size and place; the Report counts them. <b>Curves</b> become small flat faces. <b>Hip and gable roofs</b> and some <b>monolithic stairs</b> may be simplified. <b>Most Revit parameters</b> (fire rating, cost, phases you defined, shared parameters) are not read yet; names, types, levels and materials are. <b>Linked models</b> are not included: open each .rvt on its own. <b>Worksharing (central) models</b> open, but save a detached copy if one fails. <b>Very large models</b> (over about 300 MB) can run out of browser memory, especially on phones.</p></details>
+        <details><summary>Where is my IFC file?</summary><p>As soon as a model is open, New BIM converts it to <b>IFC4</b> by itself; a card in the corner of the 3D view shows <b>Converting to IFC</b> and then <b>Your IFC file is ready</b>. Click <b>Download IFC</b> there, or the <b>IFC</b> button in the Home tab. The file is saved with the model's name and the <b>.ifc</b> extension in your <b>Downloads</b> folder, or wherever your browser saves files: press <b>Ctrl+J</b> on Windows, or <b>⇧⌘J</b> in Chrome and <b>⌥⌘L</b> in Safari on a Mac, to see it. On a phone it goes to the Files app (iPhone) or Downloads (Android).</p><p><b>What to do with it:</b> the model is already open in 3D in New BIM, so you can keep looking at it here. To keep working on it, open the IFC in <a href="https://www.blender.org/download/" target="_blank" rel="noopener">Blender</a> with the free, open-source <a href="https://bonsaibim.org/" target="_blank" rel="noopener">Bonsai</a> add-on (<i>File › Open IFC Project</i>): you can edit elements, add drawings and schedules, and save it again as IFC. It also opens in Revit, Archicad, Navisworks, Solibri and any IFC viewer.</p></details>
+        <details><summary>Can I read the IFC file itself?</summary><p>Yes. The <b>IFC text</b> view on the left shows the whole file as text, line by line, exactly as it is saved, even when it is hundreds of megabytes. Search for a class (<b>IFCWALL</b>, <b>IFCBEAM</b>), an entity number (<b>#1234</b>), a name or a Revit id, and click a <b>#number</b> to jump to that entity. In the Properties of a selected element, <b>Show in IFC text</b> takes you to its line.</p></details>
         <details><summary>How are the quantities measured?</summary><p>From the 3D geometry New BIM reads, not from Revit schedules. <b>Volume</b> is the closed solid of each element. <b>Area</b> is one face for walls (openings already cut) and the top face for floors, roofs and ceilings. <b>Length</b> is the longest side. An element drawn as a box gets the box's numbers, and the table marks how many of those there are. Use them for estimates and checks, and confirm against the drawings before you price.</p></details>
         <details><summary>Is the IFC as good as Revit's own export?</summary><p>It is a clean IFC4 file with the elements, their levels, types, materials and shapes, and it opens in BIM viewers, Navisworks-style coordination tools and quantity software. Revit's own exporter carries every parameter and exact quantity sets. If you have Revit, or the person who sent the model does, an export from Revit is still the most complete; New BIM is for when you only have the .rvt.</p></details>
         <details><summary>How do I move around the 3D view?</summary><p><b>Drag</b> to orbit, <b>right-drag</b> (or two fingers) to pan, <b>scroll</b> (or pinch) to zoom. <b>Click</b> an element to see its properties on the right. The <b>View</b> tab has camera presets, a level filter, a height cut to look inside, X-ray and edges. The <b>Categories</b> tab switches whole categories on and off.</p></details>
@@ -194,10 +212,11 @@
   <div class="dropzone" id="drop" hidden>
     <div class="dz"><img src="/apps/icons/new-bim.svg" alt="" width="64" height="64"><b>Drop your Revit model</b><span class="mono">.rvt · read in your browser · nothing uploaded</span></div>
   </div>
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
   <input type="file" id="file" accept=".rvt" hidden>
 </div>
 
 <script src="/apps/tour.js?v=2"></script>
-<script type="module" src="/apps/new-bim/bim.js?v=1"></script>
+<script type="module" src="/apps/new-bim/bim.js?v=3"></script>
 </body>
 </html>

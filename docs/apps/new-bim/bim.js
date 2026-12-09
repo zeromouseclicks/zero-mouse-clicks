@@ -135,6 +135,7 @@ const tick = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 
 async function openBuffer(buf, name) {
   try {
     S.name = name; S.size = buf.byteLength;
+    ifcState.run++; ifcState.st = 'idle'; ifcState.buf = null; $('ifcCard').hidden = true; $('ifcBtn').classList.remove('ready', 'working'); $('ifcBtn').querySelector('span').textContent = 'IFC';
     $('busyT').textContent = 'Reading ' + name;
     step('start', 'Starting the Revit reader (4 MB, only the first time)', null);
     await rpc('boot');
@@ -159,6 +160,7 @@ async function openBuffer(buf, name) {
     $('fileName').innerHTML = `<b>${esc(name)}</b> · Revit ${esc(S.meta.version || '?')} · ${mb(S.size)}`;
     fillKpis(); fillChips(); applyVisibility(); fillLevels(); fillQty(); fillElements(); fillRooms(); fillReport(); showModelPanel();
     status('Opened ' + name + '. Click any element to see its properties.');
+    setTimeout(makeIfc, 600);
     document.title = name.replace(/\.rvt$/i, '') + ' — New BIM';
   } catch (err) { onProgress = null; fail(err); }
 }
@@ -319,7 +321,9 @@ async function select(idx, fly) {
     if (p.host) h += grp('Hosted by', kv(p.host.ifc_type || 'Host', p.host.name));
     if (p.missing && p.missing.length) h += `<p class="fine" style="margin-top:10px">Not read from this element yet: ${esc(p.missing.join(', '))}.</p>`;
   }
+  h += `<div class="row" style="margin-top:12px"><button type="button" class="zs-btn ghost" data-intext>Show in IFC text</button></div>`;
   $('propsBody').innerHTML = h;
+  const it = $('propsBody').querySelector('[data-intext]'); if (it) it.addEventListener('click', () => showInText(row && row.guid, (p && p.name) || (row && row.name)));
   status(((p && p.name) || (row && row.name) || 'Element') + ' selected · ' + cat[0] + (row && row.storey ? ' · ' + row.storey : ''));
 }
 $('propsClose').addEventListener('click', () => select(null));
@@ -489,14 +493,138 @@ function fillReport() {
 /* ---------- export ---------- */
 const base = () => (S.name || 'model').replace(/\.[^.]+$/, '');
 function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
-$('ifcBtn').addEventListener('click', async () => {
-  const b = $('ifcBtn'); b.disabled = true; status('Writing the IFC4 file…', 'Working');
-  try { const buf = await rpc('ifc'); save(new Blob([buf], { type: 'application/x-step' }), base() + '.ifc'); status('IFC4 file saved: ' + base() + '.ifc (' + mb(buf.byteLength) + ')'); }
-  catch (e) { status('The IFC could not be written: ' + e.message, 'Error'); }
-  b.disabled = false;
+/* ---------- the IFC as text: line index over the bytes, only the visible lines decoded ---------- */
+const T = { bytes: null, starts: null, n: 0, q: '', hit: -1, hitLine: -1, dec: new TextDecoder() };
+const LH = 20;
+function textLoad(buf) {
+  T.bytes = new Uint8Array(buf); const b = T.bytes;
+  let n = 1; for (let i = 0; i < b.length; i++) if (b[i] === 10) n++;
+  const st = new Uint32Array(n); let k = 1; for (let i = 0; i < b.length; i++) if (b[i] === 10) st[k++] = i + 1;
+  T.starts = st; T.n = n; T.hit = -1; T.hitLine = -1;
+  $('tSp').style.height = (n * LH) + 'px'; $('tWait').hidden = true;
+  $('tLines').style.setProperty('--gut', (String(n).length * 7.3 + 16) + 'px');
+  ['tFind', 'tPrev', 'tNext', 'tDl'].forEach((id) => ($(id).disabled = false));
+  $('tInfo').textContent = fint(n) + ' lines · ' + mb(b.length);
+  $('tBox').scrollTop = 0; drawText();
+}
+function textReset(msg) {
+  T.bytes = null; T.starts = null; T.n = 0; $('tSp').style.height = '0'; $('tLines').innerHTML = ''; $('tWait').hidden = false; $('tWait').textContent = msg;
+  ['tFind', 'tPrev', 'tNext', 'tDl'].forEach((id) => ($(id).disabled = true)); $('tInfo').textContent = ''; $('tHit').textContent = '';
+}
+function lineOf(off) { let lo = 0, hi = T.n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T.starts[m] <= off) lo = m; else hi = m - 1; } return lo; }
+function lineText(i) { const a = T.starts[i], z = i + 1 < T.n ? T.starts[i + 1] - 1 : T.bytes.length; return T.dec.decode(T.bytes.subarray(a, z > a && T.bytes[z - 1] === 13 ? z - 1 : z)); }
+function paint(t) {
+  let h = esc(t);
+  if (/^\s*\/\*/.test(t)) return '<span class="cm">' + h + '</span>';
+  h = h.replace(/'([^']*)'/g, '<span class="st">\'$1\'</span>')
+       .replace(/(^|[^\w&])#(\d+)/g, '$1<span class="id" data-ref="$2">#$2</span>')
+       .replace(/\b(IFC[A-Z0-9]+)\b/g, '<span class="en">$1</span>')
+       .replace(/(\.[A-Z_]+\.)/g, '<span class="kw">$1</span>');
+  if (T.q) { const q = T.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); h = h.replace(new RegExp('(' + esc(q).replace(/&amp;/g, '&amp;') + ')(?![^<]*>)', 'gi'), '<mark>$1</mark>'); }
+  return h;
+}
+function drawText() {
+  if (!T.bytes) return;
+  const box = $('tBox'), first = Math.max(0, Math.floor(box.scrollTop / LH) - 5), last = Math.min(T.n, first + Math.ceil(box.clientHeight / LH) + 12);
+  let h = '';
+  for (let i = first; i < last; i++) h += `<div${i === T.hitLine ? ' class="hit"' : ''}><i>${i + 1}</i>${paint(lineText(i))}</div>`;
+  const L = $('tLines'); L.style.top = (first * LH) + 'px'; L.innerHTML = h;
+}
+$('tBox').addEventListener('scroll', () => requestAnimationFrame(drawText));
+new ResizeObserver(() => drawText()).observe($('tBox'));
+function goLine(i) { T.hitLine = i; const box = $('tBox'); box.scrollTop = Math.max(0, i * LH - box.clientHeight / 3); drawText(); }
+function enc(str) { return new TextEncoder().encode(str); }
+function findBytes(pat, from, back) {
+  const b = T.bytes, f = pat[0], m = pat.length;
+  if (!back) { let i = from; while ((i = b.indexOf(f, i)) !== -1 && i <= b.length - m) { let k = 1; while (k < m && b[i + k] === pat[k]) k++; if (k === m) return i; i++; } return -1; }
+  for (let i = Math.min(from, b.length - m); i >= 0; i = b.lastIndexOf(f, i - 1)) { if (i < 0) break; let k = 1; while (k < m && b[i + k] === pat[k]) k++; if (k === m) return i; if (i === 0) break; }
+  return -1;
+}
+function find(back) {
+  if (!T.bytes) return;
+  const raw = $('tFind').value.trim(); T.q = raw;
+  if (!raw) { T.hitLine = -1; $('tHit').textContent = ''; drawText(); return; }
+  if (/^#?\d+$/.test(raw) && raw.startsWith('#')) { return jumpRef(raw.slice(1)); }
+  const tries = [raw, raw.toUpperCase()].filter((x, i, a) => a.indexOf(x) === i).map(enc);
+  const from = T.hit < 0 ? 0 : back ? T.hit - 1 : T.hit + 1;
+  let at = -1;
+  for (const pat of tries) { at = findBytes(pat, from, back); if (at < 0) at = findBytes(pat, back ? T.bytes.length : 0, back); if (at >= 0) break; }
+  if (at < 0) { $('tHit').textContent = 'not found'; T.hitLine = -1; drawText(); return; }
+  T.hit = at; const ln = lineOf(at); $('tHit').textContent = 'line ' + fint(ln + 1); goLine(ln);
+}
+function jumpRef(n) {
+  const at = findBytes(enc('\n#' + n + '='), 0, false);
+  if (at < 0) { $('tHit').textContent = '#' + n + ' not found'; return; }
+  T.hit = at + 1; const ln = lineOf(at + 1); $('tHit').textContent = '#' + n + ' · line ' + fint(ln + 1); goLine(ln);
+}
+$('tFind').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); find(e.shiftKey); } });
+$('tFind').addEventListener('input', () => { T.hit = -1; });
+$('tNext').addEventListener('click', () => find(false)); $('tPrev').addEventListener('click', () => find(true));
+$('tLines').addEventListener('click', (e) => { const r = e.target.closest('[data-ref]'); if (r) { T.q = ''; $('tFind').value = '#' + r.dataset.ref; jumpRef(r.dataset.ref); } });
+function showInText(revitId, name) {
+  view('ifc');
+  if (!T.bytes) return;
+  const q = revitId ? ",'" + revitId + "'" : name; $('tFind').value = revitId || name; T.q = revitId || name; T.hit = -1;
+  const at = findBytes(enc(q), 0, false);
+  if (at < 0) { find(false); return; }
+  T.hit = at; const ln = lineOf(at); $('tHit').textContent = 'line ' + fint(ln + 1); goLine(ln);
+}
+
+/* the IFC is written as soon as the model is open; a card in the 3D view says what is happening and where the file goes */
+const WHERE = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Press <b>⌥⌘L</b> (Safari) or <b>⇧⌘J</b> (Chrome) to see your downloads.' : 'Press <b>Ctrl+J</b> to see your downloads.';
+const ifcState = { st: 'idle', buf: null, run: 0 };
+function ifcCard(html, cls) { const c = $('ifcCard'); c.className = 'ifccard ' + (cls || ''); c.innerHTML = html; c.hidden = false; }
+async function makeIfc() {
+  const run = ++ifcState.run; ifcState.st = 'working'; ifcState.buf = null; textReset('Converting to IFC… the file appears here as text in a moment.');
+  const b = $('ifcBtn'); b.classList.remove('ready'); b.classList.add('working'); b.querySelector('span').textContent = 'IFC…';
+  ifcCard(`<div class="ich"><span class="spin"></span><b>Converting to IFC</b><button type="button" class="icx" data-icx title="Hide">×</button></div>
+    <p>Writing ${fint(S.rows.length)} elements, ${S.levels.length} levels and their shapes as an IFC4 file. You can keep looking at the model meanwhile.</p><div class="bar ind"><i></i></div>`, 'working');
+  status('Converting to IFC4…', 'Working');
+  const t0 = performance.now();
+  try {
+    const buf = await rpc('ifc');
+    if (run !== ifcState.run) return;
+    ifcState.buf = buf; ifcState.st = 'ready'; textLoad(buf);
+    b.classList.remove('working'); b.classList.add('ready'); b.querySelector('span').textContent = 'IFC ready';
+    ifcCard(`<div class="ich"><span class="ok">✓</span><b>Your IFC file is ready</b><button type="button" class="icx" data-icx title="Hide">×</button></div>
+      <p class="fn mono">${esc(base())}.ifc · ${mb(buf.byteLength)} · IFC4 · ${((performance.now() - t0) / 1000).toFixed(1)} s</p>
+      <div class="row"><button type="button" class="zs-btn" data-ifc-dl>Download IFC</button><button type="button" class="zs-btn ghost" data-goto="ifc">View as text</button></div>`, 'ready');
+    status('IFC4 file ready: ' + base() + '.ifc (' + mb(buf.byteLength) + '). Click Download IFC to save it.');
+  } catch (e) {
+    if (run !== ifcState.run) return;
+    ifcState.st = 'error'; b.classList.remove('working'); b.querySelector('span').textContent = 'IFC';
+    ifcCard(`<div class="ich"><span class="bad">!</span><b>The IFC could not be written</b><button type="button" class="icx" data-icx title="Hide">×</button></div><p>${esc(e.message)}</p><div class="row"><button type="button" class="zs-btn ghost" data-ifc-retry>Try again</button></div>`, 'error');
+    status('The IFC could not be written: ' + e.message, 'Error');
+  }
+}
+function saveIfc() {
+  if (ifcState.st !== 'ready') { if (ifcState.st !== 'working') makeIfc(); view('model'); $('ifcCard').hidden = false; return; }
+  const name = base() + '.ifc';
+  save(new Blob([ifcState.buf], { type: 'application/x-step' }), name);
+  ifcCard(`<div class="ich"><span class="ok">✓</span><b>IFC downloaded</b><button type="button" class="icx" data-icx title="Hide">×</button></div>
+    <p>Saved as <b class="mono">${esc(name)}</b> (${mb(ifcState.buf.byteLength)}) in your <b>Downloads</b> folder, or wherever your browser saves files. ${WHERE}</p>
+    <p><b>What next?</b></p>
+    <ul class="next"><li><b>See it in 3D right here.</b> The model behind this card is the same model, already open in New BIM: orbit it, click elements, read quantities.</li>
+    <li><b>Keep working on it in Blender + Bonsai.</b> Free and open source: install <a href="https://www.blender.org/download/" target="_blank" rel="noopener">Blender</a>, add the <a href="https://bonsaibim.org/" target="_blank" rel="noopener">Bonsai</a> add-on, then <i>File › Open IFC Project</i> and pick this file to edit, document and re-export it as IFC.</li>
+    <li>It also opens in Revit, Archicad, Navisworks, Solibri or any IFC viewer.</li></ul>
+    <div class="row"><button type="button" class="zs-btn" data-goto="model" data-ifc-3d>See it in 3D</button><button type="button" class="zs-btn ghost" data-ifc-dl>Download again</button><button type="button" class="zs-btn ghost" data-goto="ifc">View as text</button></div>`, 'ready');
+  toast('IFC saved to your downloads', name + ' · ' + mb(ifcState.buf.byteLength), 'See it in 3D right here, or open it in Blender + Bonsai.');
+  status('IFC4 file downloaded: ' + name + ' (' + mb(ifcState.buf.byteLength) + '), in your Downloads folder.');
+}
+$('ifcBtn').addEventListener('click', saveIfc);
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-ifc-dl]')) saveIfc();
+  if (e.target.closest('[data-ifc-retry]')) makeIfc();
+  if (e.target.closest('[data-icx]') || e.target.closest('[data-ifc-3d]')) $('ifcCard').hidden = true;
 });
-$('glbBtn').addEventListener('click', async () => { try { const buf = await rpc('glb'); save(new Blob([buf], { type: 'model/gltf-binary' }), base() + '.glb'); status('3D model saved: ' + base() + '.glb'); } catch (e) { status(e.message, 'Error'); } });
-$('shotBtn').addEventListener('click', () => { view('model'); requestAnimationFrame(() => renderer.domElement.toBlob((b) => { save(b, base() + '-3d.png'); status('Picture of the 3D view saved.'); })); });
+let toastT = 0;
+function toast(title, sub, hint) {
+  const t = $('toast'); t.innerHTML = `<span class="ok">✓</span><div><b>${esc(title)}</b><span class="mono">${esc(sub)}</span><em>${WHERE}${hint ? ' ' + esc(hint) : ''}</em></div>`;
+  t.hidden = false; t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
+  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 7000);
+}
+$('glbBtn').addEventListener('click', async () => { try { const buf = await rpc('glb'); save(new Blob([buf], { type: 'model/gltf-binary' }), base() + '.glb'); toast('3D model saved to your downloads', base() + '.glb · ' + mb(buf.byteLength)); status('3D model saved: ' + base() + '.glb'); } catch (e) { status(e.message, 'Error'); } });
+$('shotBtn').addEventListener('click', () => { view('model'); requestAnimationFrame(() => renderer.domElement.toBlob((b) => { save(b, base() + '-3d.png'); toast('Picture saved to your downloads', base() + '-3d.png'); status('Picture of the 3D view saved.'); })); });
 $('xlsxBtn').addEventListener('click', () => {
   const sum = (gb) => qtyGroups(gb, '');
   const qs = [['Category', 'Level', 'Count', 'Length (m)', 'Area (m2)', 'Volume (m3)', 'Drawn as boxes']];
@@ -507,7 +635,7 @@ $('xlsxBtn').addEventListener('click', () => {
   const rs = [['Level', 'Number', 'Name', 'Kind', 'Area (m2)']]; S.rooms.forEach((r) => rs.push([r.level, r.number, r.name, r.space_kind, +(+r.area_m2 || 0).toFixed(3)]));
   const info = [['New BIM · zeromouseclicks.com/apps/new-bim'], ['Model', S.name], ['Revit', S.meta.version], ['Elements', S.rows.length], ['Quantities', 'Measured from the decoded 3D geometry. Check against the drawings before pricing.'], ['Reader', 'rvt-rs (open source, not affiliated with Autodesk)']];
   save(writeXLSX([{ name: 'Quantities by level', rows: qs }, { name: 'By category', rows: cs }, { name: 'Elements', rows: es }, { name: 'Rooms', rows: rs }, { name: 'About', rows: info }]), base() + '-quantities.xlsx');
-  status('Excel workbook saved: ' + base() + '-quantities.xlsx');
+  toast('Excel saved to your downloads', base() + '-quantities.xlsx'); status('Excel workbook saved: ' + base() + '-quantities.xlsx');
 });
 
 /* minimal xlsx writer (stored zip), the same one New Project uses */
@@ -551,9 +679,10 @@ const tour = window.ZSTour({
     { sel: '#openBtn', title: '1. Open your model', text: 'Click <b>Open .rvt</b> and pick the Revit file you received. You can also <b>drag the file</b> from your folder and drop it anywhere on this window.' },
     { sel: '#sampleBtn', title: 'No model at hand? Try the sample', text: '<b>Sample</b> opens Snowdon Towers, a real structural model made in Revit 2024. Use it to try every button before opening your own.' },
     { sel: '#vp', title: '2. Watch it being read', text: 'While the file is read you see each step: the Revit version, the elements, their shapes, the 3D view and the quantities. A 100 MB model takes about a minute. When it is ready the building appears here.' },
+    { sel: '#vp', title: 'Your IFC is made for you', text: 'As soon as the model is open, New BIM <b>converts it to IFC</b> on its own. A card in the corner says <b>Converting to IFC</b>, then <b>Your IFC file is ready</b> with a <b>Download IFC</b> button. The file goes to your <b>Downloads</b> folder, and the card tells you how to find it.' },
     { sel: '#vp', title: '3. Move around the 3D model', text: '<b>Drag</b> to turn the building. <b>Right-drag</b> (or two fingers) to slide it. <b>Scroll</b> (or pinch) to zoom. <b>Click</b> any wall, slab, beam or door to see what it is.' },
     { sel: '#props', title: '4. Properties of what you click', text: 'This panel shows the selected element: its category, level, material, size and the <b>quantities</b> measured from its shape. With nothing selected it lists the model\'s categories; click one to show only that.' },
-    { sel: '[data-rp="home"] .zs-group:nth-child(2)', title: '5. Take it with you', text: '<b>IFC</b> saves the model as an IFC4 file that opens in any BIM software. <b>Excel</b> saves the quantities, elements and rooms. <b>3D .glb</b> saves the 3D model and <b>Picture</b> the current view.', before: () => ribbon('home') },
+    { sel: '[data-rp="home"] .zs-group:nth-child(2)', title: '5. Take it with you', text: '<b>IFC</b> saves the model as an IFC4 file that opens in any BIM software (it turns green and says <b>IFC ready</b> once the conversion is done). <b>Excel</b> saves the quantities, elements and rooms. <b>3D .glb</b> saves the 3D model and <b>Picture</b> the current view.', before: () => ribbon('home') },
     { sel: '#rk', title: 'The model at a glance', text: 'The Revit version, how many elements, levels, categories and rooms were read, and how many elements are only <b>boxes</b> because their exact shape could not be decoded.' },
     { sel: '[data-rp="view"]', title: '6. The View tab', text: '<b>3D, Top, Front, Fit</b> move the camera. <b>Level</b> shows one floor only. <b>Cut at height</b> slices the building so you can look inside. <b>X-ray</b> makes everything see-through; <b>Edges</b> draws the outlines.', before: () => ribbon('view') },
     { sel: '[data-rp="cats"]', title: '7. The Categories tab', text: 'Switch whole categories on and off: walls, floors, beams, doors, pipes… The number is how many there are. Handy to see only the structure, or only the plumbing.', before: () => ribbon('cats') },
@@ -561,6 +690,7 @@ const tour = window.ZSTour({
     { sel: '.side [data-v="qty"]', title: 'Quantities', text: 'Count, length, area and volume, grouped by <b>category, level, type or material</b>. Click a row to see those elements in 3D. Good for estimates: confirm against the drawings before you price.' },
     { sel: '.side [data-v="elements"]', title: 'Elements', text: 'Every element, one per row, with its level, material and quantities. Type in the search box to find one, and click it to fly to it in 3D.' },
     { sel: '.side [data-v="rooms"]', title: 'Rooms', text: 'Rooms and areas with their number, name, level and area in m², as Revit stored them.' },
+    { sel: '.side [data-v="ifc"]', title: 'IFC text', text: 'The IFC file itself, as text, line by line, exactly as it is saved. Search for <b>IFCWALL</b>, a <b>#number</b> or a name, and click any <b>#number</b> to jump to it. Even a file of hundreds of MB scrolls smoothly.' },
     { sel: '.side [data-v="report"]', title: 'Report', text: 'What was read exactly, what was drawn as a box and what was left out. <b>Read it before you rely on the IFC</b>, especially for older Revit versions.' },
     { sel: '#helpBtn', title: '9. Help and limits', text: 'Help explains <b>which Revit versions work best</b> (2024 and 2025), what the conversion may simplify, and how quantities are measured. You can restart this tour from there any time.' },
     { sel: '#statusbar', title: 'The status bar', text: 'It always tells you what is happening and what is selected. The green dot means everything runs on your computer.' },
