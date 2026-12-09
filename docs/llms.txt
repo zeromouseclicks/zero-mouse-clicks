@@ -19,7 +19,7 @@ Details: https://zeromouseclicks.com/beta
 Zero Mouse Clicks is growing into a suite of free, open-source apps for construction: one file in, one deliverable out, all in the browser. Home page and catalog: https://zeromouseclicks.com/
 - New CAD (live, https://zeromouseclicks.com/apps/new-cad/): brochure floor plan image -> six A3 drawing sheets with dimensions and quantities, a quote template, a check of a contractor's quote against the plan, and a 3D walk-through with GLB export
 - New Project: Gantt to Lean / Last Planner (beta, https://zeromouseclicks.com/apps/lean-planner/): MS Project XML or Excel schedule -> line of balance, takt plan, master, phase, look-ahead and weekly plans
-- IFC Takeoff (planned): IFC model -> quantities and a priced bill
+- New BIM: Revit to IFC, 3D and quantities (beta, https://zeromouseclicks.com/apps/new-bim/): Revit .rvt model -> 3D view, element schedule by level and category, quantities from the geometry, rooms and an IFC4 file, in the browser without Revit (best with Revit 2024-2025)
 - Schedule Risk (planned): schedule -> critical path and P50/P80/P90 dates
 
 ## Pages
