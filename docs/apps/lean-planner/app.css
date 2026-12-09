@@ -252,3 +252,4 @@ input[type=checkbox] { accent-color:var(--zs-acc); width:14px; height:14px; }
 .tnav { display:flex; align-items:center; gap:6px; margin-top:14px; }
 .skip { background:none; border:0; color:var(--zs-mute); font:inherit; font-size:12px; cursor:pointer; padding:4px 0; } .skip:hover { color:var(--zs-fg); }
 @media print { .banner, .tour, .zs-help { display:none !important; } }
+@media (max-width:700px) { .zs-title .zs-file, .zs-title .save { display:none; } .zs-title .zs-help { font-size:0; gap:0; padding:3px; } .zs-title .zs-help span { font-size:11px; } }

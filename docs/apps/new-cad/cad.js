@@ -31,7 +31,7 @@
     xls: function () { if (!setTab('qty')) say('Quantities are ready once the plan set is drawn.'); },
     quote: function () { if (!setTab('quote')) say('Draw the plan set first, then check a quote against it.'); },
     help: function () { setTab('help'); },
-    tour: function () { if (tour) tour.start(); },
+    tour: function () { setTab('model'); if (tour) tour.start(); },
     contact: function () { body.classList.add('helpopen'); var c = $('contact'); if (c) c.scrollTop = 0; },
     grid: function () { body.classList.toggle('nogrid'); var g = $('zsGrid'); if (g) g.classList.toggle('on', !body.classList.contains('nogrid')); }
   };

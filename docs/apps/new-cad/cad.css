@@ -66,7 +66,10 @@ body.cad.dragging .demo { outline:2px dashed var(--zs-acc); outline-offset:-10px
 @media (max-width:900px) {
   body.cad { height:auto; overflow:auto; display:block; }
   body.cad .zs-title { position:sticky; top:0; }
-  body.cad .zs-title > a:not(.zs-back), body.cad .zs-title .zs-file { display:none; }
+  body.cad .zs-title > a:not(.zs-back):not(.learn-ai), body.cad .zs-title .zs-file, body.cad .zs-title .zs-ico { display:none; }
+  body.cad .zs-title { gap:6px; padding:0 8px; } body.cad .zs-title .zs-back { padding:3px 7px; }
+  body.cad .zs-title .zs-help { font-size:0; gap:0; padding:3px; } body.cad .zs-title .zs-help span { font-size:11px; }
+  body.cad .zs-title nav.lang { margin-left:0; }
   body.cad .zs-ribbon { position:sticky; top:var(--zs-title); height:68px; }
   body.cad .zs-tool { min-width:50px; }
   body.cad .hero .wrap { display:flex; flex-direction:column; height:auto; }
@@ -149,7 +152,7 @@ body.cad .zs-title .zs-help { margin-left:2px; } body.cad .zs-title .zs-name { w
                       position:sticky; top:calc(var(--zs-title) + 68px); z-index:4; scrollbar-width:none; }
   body.cad .zs-side .zs-tool { width:auto; min-width:58px; height:44px; padding:0 6px; flex:none; }
   body.cad .zs-side .zs-sep, body.cad .zs-side .zs-gridb { display:none; }
-  body.cad .demo { order:3; }
+  body.cad .demo { order:3; scroll-margin-top:calc(var(--zs-title) + 68px + 58px); }
   body.cad .zs-vp { position:relative; inset:auto; min-height:78vh; }
   body.cad .zs-vb.flush { height:72vh; flex:none; }
   .zs-sheets { grid-template-columns:1fr; }
