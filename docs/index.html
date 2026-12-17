@@ -110,9 +110,6 @@
   .promise span { display:block; color:var(--mute); font-size:15px; margin-top:6px; line-height:1.5; }
   @media (max-width:820px) { .promise { grid-template-columns:1fr; } }
 
-  .ai { margin-top:18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px 32px; padding:26px 28px; border:1px solid var(--line); border-radius:22px; }
-  .ai p { color:var(--body); font-size:16px; } .ai p b { color:var(--fg); font-weight:600; }
-  .ai a { color:var(--fg); font-weight:500; font-size:15px; text-decoration:none; white-space:nowrap; } .ai a:hover { color:var(--ink); }
 
   .next { margin:120px 0 72px; text-align:center; }
   .next h2 { font-size:clamp(26px, 3vw, 36px); letter-spacing:-.035em; }
@@ -147,12 +144,11 @@
   </a>
   <div class="hr">
     <nav aria-label="Main">
-      <a href="#apps">Apps</a>
-      <a href="/beta">AI chats <sup>beta</sup></a>
+      <a href="#next-h">Suggest an app</a>
       <a href="https://github.com/zeromouseclicks/zero-mouse-clicks" class="opt">GitHub</a>
     </nav>
     <a class="learn-ai" href="https://aibuilderacademy.dev/" title="Learn to build with AI at AI Builder Academy" aria-label="Learn AI"><span>Learn</span><svg viewBox="4 28 184 172" aria-hidden="true"><path d="M18 190 L66 40 L114 190" fill="none" stroke="#f5f5f3" stroke-width="20"/><path d="M42 132 H90" stroke="#f5f5f3" stroke-width="20"/><path transform="translate(151 170) rotate(-2)" d="M-27 -14 L-18 -20 L19 -18 L27 -5 L24 16 L5 20 L-22 18 L-27 4Z" fill="#e9e7e1"/><path transform="translate(151 134) rotate(4)" d="M-21 -10 L-9 -17 L19 -14 L23 4 L14 17 L-14 16 L-23 5Z" fill="#d8d5cc"/><path transform="translate(151 102) rotate(-3)" d="M-25 -7 L-15 -15 L10 -16 L25 -7 L23 11 L0 16 L-21 13Z" fill="#efede8"/><path transform="translate(151 56) rotate(5)" d="M-17 -11 L0 -18 L18 -12 L21 7 L4 18 L-16 14 L-21 0Z" fill="#9fd0ff" class="lai-dot"/></svg></a>
-    <a class="hbtn" href="/apps/new-cad/">Open New CAD</a>
+    <a class="hbtn" href="#apps">All apps</a>
   </div>
 </header>
 
@@ -194,7 +190,7 @@
           <li><b>03</b><span>Get six A3 sheets in one PDF, the quantities to quote, and a 3D walk-through.</span></li>
         </ol>
         <a class="btn" href="/apps/new-cad/">Open New CAD</a>
-        <p class="mono fine"><a href="/how-it-works" style="color:inherit">How it works</a> &middot; <a href="/plan-set" style="color:inherit">The plan set</a> &middot; <a href="/faq" style="color:inherit">FAQ</a></p>
+        <p class="mono fine"><a href="/how-it-works" style="color:inherit">How it works</a> &middot; <a href="/plan-set" style="color:inherit">The plan set</a> &middot; <a href="/faq" style="color:inherit">FAQ</a> &middot; <a href="/beta" style="color:inherit">From your AI chat</a></p>
       </div>
       <div class="pic" style="--pos:0% 0%"><img src="/img/plan_set_6_sheets.jpg" alt="The six A3 sheets New CAD draws from one brochure floor plan" loading="lazy"></div>
     </article>
@@ -239,10 +235,6 @@
       <li><svg viewBox="0 0 34 34" fill="none" stroke="#ffc878" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="9" r="3"/><circle cx="9" cy="25" r="3"/><circle cx="25" cy="13" r="3"/><path d="M9 12v10M25 16c0 5-6 5-13 8"/></svg>
           <b>Open source</b><span>Apache-2.0. Read the rules, fork the code, run it yourself. <a href="https://github.com/zeromouseclicks/zero-mouse-clicks" style="color:var(--fg)">GitHub</a></span></li>
     </ul>
-    <div class="ai">
-      <p><b>Ask your AI chat.</b> ChatGPT, Claude and Gemini can find an apartment's floor plan and open New CAD with it already loaded.</p>
-      <a href="/beta">How to set it up &rarr;</a>
-    </div>
   </section>
 
   <section class="next" aria-labelledby="next-h">
@@ -265,14 +257,8 @@
 <footer>
   <span>&copy; 2026 Zero Mouse Clicks &middot; open source, Apache-2.0</span>
   <nav aria-label="Footer">
-    <a href="/apps/new-cad/">New CAD</a>
-    <a href="/apps/lean-planner/">New Project</a>
-    <a href="/apps/new-ifc/">New IFC</a>
-    <a href="/beta">AI chats (beta)</a>
-    <a href="/how-it-works">How it works</a>
-    <a href="/faq">FAQ</a>
-    <a href="/es">Español</a>
-    <a href="/fr">Français</a>
+    <a href="/#apps">All apps</a>
+    <a href="#next-h">Suggest an app</a>
     <a href="https://github.com/zeromouseclicks/zero-mouse-clicks">GitHub</a>
     <a href="mailto:zeromouseclicks@agentmail.to">Contact</a>
   </nav>
