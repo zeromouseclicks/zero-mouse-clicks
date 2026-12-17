@@ -433,3 +433,18 @@ input[type=date]:disabled { opacity:.4; }
 .expc b { white-space:nowrap; }
 #rfiTable table { table-layout:auto; width:100%; } #rfiTable td.w { max-width:280px; } .rfians { min-width:110px; }
 .rfiform input[type=email] { background:#0d0d0c; border:1px solid var(--zs-line); border-radius:8px; color:var(--zs-fg); font:inherit; font-size:13px; }
+
+/* contact: status-bar link and a small panel, no form and no server */
+.zs-status .clink { background:none; border:0; border-left:1px solid var(--zs-line); font:inherit; color:#c9b8ff; cursor:pointer; }
+.zs-status .clink:hover { color:#fff; background:rgba(183,156,255,.12); }
+.contact { position:fixed; right:14px; bottom:34px; z-index:72; width:min(380px, calc(100vw - 24px)); padding:16px 18px 14px; border-radius:12px;
+  background:var(--zs-panel); border:1px solid rgba(183,156,255,.35); box-shadow:0 18px 50px rgba(0,0,0,.5); font-size:13px; color:var(--body); }
+.contact[hidden] { display:none; }
+.contact.in { animation:toastIn .3s cubic-bezier(.2,.9,.3,1.2) both; }
+.contact h3 { margin:0 0 8px; font-size:14.5px; color:var(--zs-fg); }
+.contact p { margin:0 0 8px; line-height:1.45; } .contact p b { color:var(--zs-fg); }
+.contact .x { position:absolute; top:8px; right:10px; background:none; border:0; color:var(--zs-mute); font-size:18px; cursor:pointer; }
+.caddr { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:10px 0 8px; }
+.caddr .mono { flex:1 1 100%; font-size:13px; color:#c9b8ff; user-select:all; padding:6px 8px; border:1px solid var(--zs-line); border-radius:6px; background:rgba(0,0,0,.25); }
+.contact .dim { font-size:11.5px; color:var(--zs-mute); margin:0; }
+@media (max-width:760px) { .zs-status .clink { display:none; } .contact { bottom:90px; } }

@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/apps/shell.css?v=3">
-<link rel="stylesheet" href="/apps/new-bim-5d/app.css?v=2">
+<link rel="stylesheet" href="/apps/new-bim-5d/app.css?v=3">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -261,14 +261,14 @@
     </section>
 
     <section class="view" data-view="rfi">
-      <div class="vh"><h2>RFIs</h2><p>Requests for information tied to elements of the model. Select an element in 3D and click <b>Raise an RFI</b>, or write one here. They are kept in this browser for this model. <b>Email</b> opens your mail with the RFI written; <b>Picture</b> saves the element in 3D to attach.</p></div>
+      <div class="vh"><h2>RFIs</h2><p>Requests for information tied to elements of the model. Select an element in 3D and click <b>Raise an RFI</b>, or write one here. They are kept in this browser for this model. <b>PDF</b> saves the RFI with a picture of the element, ready to attach to an email; <b>Copy text</b> gives you the message to paste.</p></div>
       <div class="rfiform" id="rfiForm">
         <input type="text" id="rfiTitle" placeholder="Subject, e.g. Slab edge at grid C/4 does not match the structure">
         <textarea id="rfiQ" rows="2" placeholder="The question, one answerable question"></textarea>
-        <input type="email" id="rfiTo" placeholder="To (email of the designer or consultant, optional)">
+        <input type="email" id="rfiTo" placeholder="To (designer or consultant, for your records)">
         <div class="row"><span class="mono dim" id="rfiEl">No element linked · select one in 3D to link it</span><span class="grow"></span><label class="field inline"><span>Answer needed by</span><input type="date" id="rfiDue"></label><button type="button" class="zs-btn" id="rfiAdd">Add RFI</button></div>
       </div>
-      <div class="rfibar"><span class="dim">There is no server: each RFI goes out by <b>your own email</b>, and the log is exported to Excel or PDF.</span><span class="grow"></span><button type="button" class="zs-btn ghost sm" data-exp="rfi:xlsx">RFI log · Excel</button><button type="button" class="zs-btn ghost sm" data-exp="rfi:pdf">RFI log · PDF</button></div>
+      <div class="rfibar"><span class="dim">The app does not send email. Save the RFI as a <b>PDF</b> and attach it from <b>your own email</b> (Gmail, Outlook…); the log goes to Excel or PDF.</span><span class="grow"></span><button type="button" class="zs-btn ghost sm" data-exp="rfi:xlsx">RFI log · Excel</button><button type="button" class="zs-btn ghost sm" data-exp="rfi:pdf">RFI log · PDF</button></div>
       <div class="tbl scroll" id="rfiTable"><p class="none">No RFIs yet.</p></div>
     </section>
 
@@ -279,6 +279,7 @@
         <button type="button" class="zs-btn ghost" data-open>Open my model</button>
         <button type="button" class="zs-btn ghost" data-sample>Open the sample</button>
         <button type="button" class="zs-btn ghost" data-tpl>Download the Excel template</button>
+        <button type="button" class="zs-btn ghost" data-contact>Suggestions or custom work</button>
       </div>
       <div class="zs-faq faq">
         <details open><summary>What does New BIM 5D do?</summary><p>It opens a BIM model, a Revit <b>.rvt</b> or an <b>.ifc</b> from any BIM tool, in your browser, and turns it into the five dimensions of a project: <b>3D</b> is the model itself and the <b>quantities</b> measured on it; <b>4D</b> adds time: a <b>schedule</b> with the critical path that plays in the 3D view; <b>5D</b> adds cost: a <b>budget</b> with unit price analysis and <b>cost control</b> by earned value with an owner's dashboard. Each element shows its cost and the dates it is built. In BIM, 4D always means time (scheduling) and 5D means cost (budget).</p></details>
@@ -290,11 +291,12 @@
         <details><summary>What do SPI and CPI mean?</summary><p>At a <b>cut-off date</b>, each activity has a <b>planned value</b> (PV: its budget × the % the schedule says should be done), an <b>earned value</b> (EV: its budget × the % actually done) and an <b>actual cost</b> (AC). <b>SPI = EV / PV</b>: below 1 the work is behind schedule. <b>CPI = EV / AC</b>: below 1 the work costs more than budgeted. The forecast at completion is <b>EAC = budget / CPI</b>. Until you type your progress, the control and the dashboard can show an <b>example progress</b>, clearly marked, so you can see how they work.</p></details>
         <details><summary>How do I make my own unit price analysis?</summary><p>In <b>5D Budget › Unit price analysis</b>, click an item. Its analysis opens by resource in four groups: <b>materials</b>, <b>labour</b>, <b>equipment</b> and <b>transport</b>. Each row has a description, a unit, a quantity per unit of the item and a price. The sum becomes the unit price of the budget. Give the labour in hours (unit <b>h</b>) and the app works out the output per crew-day and the duration of the activity. It starts from the sample split, so you never begin from a blank page; <b>Back to the sample split</b> undoes your changes. The full analysis goes out in the Excel, sheet <b>APU detail</b>.</p></details>
         <details><summary>How does the assistant work?</summary><p>The <b>Assistant</b> on the right does the clicks for you: type what you want, in English or Spanish, or pick one of its buttons. For example <i>export the budget to Excel</i>, <i>how much does it cost?</i>, <i>show me the columns</i>, <i>plan of level 2</i> or <i>show the model in March 2027</i>. It is <b>not AI</b>: it is a fixed set of routines that look for key words, so it is fast, works offline and never sends your words anywhere. Type <b>help</b> to see everything it can do.</p></details>
-        <details><summary>How do RFIs reach the designer?</summary><p>The app has no server, so nothing is sent on its own. Each RFI has an <b>Email</b> button that opens your own email with the RFI already written: subject, question, the date the answer is needed and the element (type, level, id and activity). You choose who it goes to and send it. <b>Picture</b> saves the element highlighted in 3D so you can attach it. When the answer comes, type it in the RFI: it is marked answered. The <b>RFI log</b> is in <b>Export reports</b>, in Excel or PDF.</p></details>
+        <details><summary>How do RFIs reach the designer?</summary><p>Through <b>your own email</b>. The app runs in your browser with no server, so it cannot send email for you, and it never asks for your email password. Each RFI has a <b>PDF</b> button: it saves a one-page RFI with the subject, the question, the date the answer is needed, the element (type, level, id and activity), a picture of the element in 3D and a box for the answer. Attach that PDF to a new email in Gmail, Outlook or any mail service. <b>Copy text</b> copies the message to paste in the body. When the answer comes, type it in the RFI: it is marked answered. The <b>RFI log</b> is in <b>Export reports</b>, in Excel or PDF.</p></details>
         <details><summary>Can I open several models together?</summary><p>Yes. Open the architectural model, then click <b>Add model</b> for the structure or the MEP model: they are priced and scheduled as one project, like a federated model. Open each discipline once, so nothing is counted twice; plumbing fixtures in the architectural model and their connections in the plumbing model are priced separately (fixture, and rough-in).</p></details>
         <details><summary>Which files can it read?</summary><p><b>IFC</b> (IFC2x3, IFC4 and IFC4.3) from Revit, Archicad, Tekla, Allplan, Vectorworks, Bonsai or any other tool, read by the open-source web-ifc. <b>Revit .rvt</b> files are read without Revit by rvt-rs: Revit 2024 and 2025 best, 2023 in part, 2026–2027 experimental, 2022 and older not yet (export an IFC from Revit, or convert the .rvt with <a href="/apps/new-ifc/">New IFC</a>). Very large models (over about 300 MB) can run out of browser memory.</p></details>
+        <details id="faq-contact"><summary>Can I save my project, or ask for something the app does not do?</summary><p>Your prices, progress, unit price analyses and RFIs are <b>saved in this browser</b> on their own, and come back when you open the same model again. The model itself is not stored: open it again each time. To keep or share a whole project online, or for anything else you miss, write to us at <b>zeromouseclicks@agentmail.to</b> with your suggestion. If you want a <b>service made to measure for your project</b>, write to us too.</p></details>
         <details><summary>Is my model uploaded anywhere?</summary><p>No. The file is read on your computer by programs that run inside the page (WebAssembly). Your prices, progress and RFIs are kept in this browser only. Nothing is sent to any server.</p></details>
-        <details><summary>Does it cost anything?</summary><p>No. New BIM 5D is free and open source. The code is on <a href="https://github.com/zeromouseclicks/zero-mouse-clicks/tree/main/docs/apps/new-bim-5d">GitHub</a>. Revit is a trademark of Autodesk, Inc.; this app is not affiliated with Autodesk.</p></details>
+        <details><summary>Does it cost anything?</summary><p>No. New BIM 5D is free and open source, with no account and no subscription. It runs in your browser, so there is no server to pay for and nothing is charged by use. The code is on <a href="https://github.com/zeromouseclicks/zero-mouse-clicks/tree/main/docs/apps/new-bim-5d">GitHub</a>. Revit is a trademark of Autodesk, Inc.; this app is not affiliated with Autodesk.</p></details>
       </div>
     </section>
   </main>
@@ -310,10 +312,18 @@
     <div id="propsBody"><p class="none">Open a model, then click any element in 3D to see its quantity, cost and dates here.</p></div>
   </aside>
 
-  <div class="zs-status" id="statusbar"><span class="zs-cell"><i></i>Ready</span><span class="zs-cell grow">Open a Revit .rvt or an .ifc model to begin</span></div>
+  <div class="zs-status" id="statusbar"><span class="zs-cell"><i></i>Ready</span><span class="zs-cell grow">Open a Revit .rvt or an .ifc model to begin</span><button type="button" class="zs-cell clink" data-contact title="Write to us: suggestions, or work made to measure for your project">Suggestions · custom work</button></div>
 
   <div class="dropzone" id="drop" hidden>
     <div class="dz"><img src="/apps/icons/new-bim-5d.svg" alt="" width="64" height="64"><b>Drop your model or your price base</b><span class="mono">.rvt · .ifc · .xlsx · read in your browser · nothing uploaded</span></div>
+  </div>
+  <div class="contact" id="contact" hidden role="dialog" aria-label="Suggestions and custom work">
+    <button type="button" class="x" id="contactX" title="Close">×</button>
+    <h3>Suggestions and custom work</h3>
+    <p>New BIM 5D is free. Your prices, progress and RFIs are <b>saved in this browser</b> on their own; the model is opened again each time.</p>
+    <p>Want to save a whole project, share it with your team, or something else the app does not do yet? <b>Send us your suggestion.</b> If you want a <b>service made to measure for your project</b>, write to us too.</p>
+    <div class="caddr"><span class="mono" data-noi18n>zeromouseclicks@agentmail.to</span><button type="button" class="zs-btn sm" data-copyaddr>Copy address</button><a class="zs-btn ghost sm" href="mailto:zeromouseclicks@agentmail.to?subject=New%20BIM%205D">Open my email app</a></div>
+    <p class="dim">Copy the address and write from Gmail, Outlook or the mail service you use.</p>
   </div>
   <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
   <input type="file" id="file" accept=".rvt,.ifc" hidden>
@@ -322,8 +332,8 @@
 </div>
 
 <script src="/apps/tour.js?v=2"></script>
-<script src="/apps/new-bim-5d/i18n-es.js?v=1"></script>
-<script src="/apps/new-bim-5d/i18n.js?v=1"></script>
-<script type="module" src="/apps/new-bim-5d/app.js?v=2"></script>
+<script src="/apps/new-bim-5d/i18n-es.js?v=2"></script>
+<script src="/apps/new-bim-5d/i18n.js?v=2"></script>
+<script type="module" src="/apps/new-bim-5d/app.js?v=3"></script>
 </body>
 </html>
