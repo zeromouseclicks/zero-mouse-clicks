@@ -27,6 +27,8 @@ header nav.lang span { background:#1c1c1a; color:var(--fg); }
 
 .doc { max-width:760px; margin:0 auto; padding:56px 28px 40px; }
 .crumb { margin-bottom:28px; } .crumb a { text-decoration:none; } .crumb a:hover { color:var(--fg); }
+.subnav { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 18px; margin:-18px 0 30px; font-size:12px; color:var(--mute); }
+.subnav b { color:var(--fg); font-weight:600; } .subnav a { text-decoration:none; } .subnav a:hover, .subnav a[aria-current] { color:var(--fg); }
 h1, h2 { font-weight:600; letter-spacing:-.045em; line-height:1.04; text-wrap:balance; }
 h1 em, h2 em { font-style:normal; color:#5c5c57; }
 h1 { font-size:clamp(40px, 6vw, 68px); }
