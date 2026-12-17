@@ -3,7 +3,7 @@ name = "new-bim-wasm"
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "New BIM (zeromouseclicks.com/apps/new-bim/): reads a Revit .rvt in the browser with rvt-rs and keeps the model in WebAssembly memory, so the page asks only for what it shows (3D, schedule, IFC)."
+description = "New IFC (zeromouseclicks.com/apps/new-ifc/): reads a Revit .rvt in the browser with rvt-rs and keeps the model in WebAssembly memory, so the page asks only for what it shows (3D, schedule, IFC)."
 publish = false
 
 [lib]

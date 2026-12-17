@@ -1,4 +1,4 @@
-/* New BIM worker: reads the Revit file with rvt-rs (WebAssembly) off the main thread.
+/* New IFC worker: reads the Revit file with rvt-rs (WebAssembly) off the main thread.
    The model stays here; the page asks for the 3D view, the schedule, one element's properties or the IFC. */
 import init, * as R from './wasm/newbim.js?v=1';
 let ready = null;

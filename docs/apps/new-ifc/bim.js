@@ -1,4 +1,4 @@
-/* New BIM: a Revit .rvt opened in the browser. rvt-rs (WebAssembly, in worker.js) reads the file; three.js draws it;
+/* New IFC: a Revit .rvt opened in the browser. rvt-rs (WebAssembly, in worker.js) reads the file; three.js draws it;
    this file measures quantities from the drawn geometry and fills the views. Nothing leaves the page. */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -11,7 +11,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': 
 const fmt = (v, d = 2) => (v == null || !isFinite(v) || v === 0) ? '' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const fint = (v) => (v || 0).toLocaleString('en-US');
 const mb = (n) => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + ' MB';
-const SAMPLE = { url: '/apps/new-bim/samples/snowdon-towers-structural.rvt', name: 'Snowdon Towers Sample Structural.rvt' };
+const SAMPLE = { url: '/apps/new-ifc/samples/snowdon-towers-structural.rvt', name: 'Snowdon Towers Sample Structural.rvt' };
 
 /* ---------- categories: IFC class -> plain name, colour, how it is measured ---------- */
 const CAT = {
@@ -32,7 +32,7 @@ const catOf = (t) => { t = String(t || '').toUpperCase(); return CAT[t] || [t.re
 let worker = null, seq = 0; const waiting = new Map(); let onProgress = null;
 function rpc(cmd, arg, transfer) {
   if (!worker) {
-    worker = new Worker('/apps/new-bim/worker.js?v=1', { type: 'module' });
+    worker = new Worker('/apps/new-ifc/worker.js?v=1', { type: 'module' });
     worker.onmessage = (e) => {
       const m = e.data;
       if (m.progress) { onProgress && onProgress(m.progress); return; }
@@ -93,7 +93,7 @@ async function openSample() {
 }
 function openFile(f) {
   S.sample = false;
-  if (!/\.(rvt|rfa|rte|rft)$/i.test(f.name)) { fail(new Error(/\.ifc$/i.test(f.name) ? 'That is an IFC file. New BIM opens Revit .rvt files for now; IFC files open in any BIM viewer.' : 'New BIM opens Revit files (.rvt). That file is a ' + (f.name.split('.').pop() || 'different') + ' file.')); return; }
+  if (!/\.(rvt|rfa|rte|rft)$/i.test(f.name)) { fail(new Error(/\.ifc$/i.test(f.name) ? 'That is an IFC file. New IFC opens Revit .rvt files for now; IFC files open in any BIM viewer.' : 'New IFC opens Revit files (.rvt). That file is a ' + (f.name.split('.').pop() || 'different') + ' file.')); return; }
   busy('Reading ' + f.name, 'Loading the file into the page (' + mb(f.size) + ')', 0);
   f.arrayBuffer().then((b) => openBuffer(b, f.name), fail);
 }
@@ -161,7 +161,7 @@ async function openBuffer(buf, name) {
     fillKpis(); fillChips(); applyVisibility(); fillLevels(); fillQty(); fillElements(); fillRooms(); fillReport(); showModelPanel();
     status('Opened ' + name + '. Click any element to see its properties.');
     setTimeout(makeIfc, 600);
-    document.title = name.replace(/\.rvt$/i, '') + ' — New BIM';
+    document.title = name.replace(/\.rvt$/i, '') + ' — New IFC';
   } catch (err) { onProgress = null; fail(err); }
 }
 
@@ -604,7 +604,7 @@ function saveIfc() {
   ifcCard(`<div class="ich"><span class="ok">✓</span><b>IFC downloaded</b><button type="button" class="icx" data-icx title="Hide">×</button></div>
     <p>Saved as <b class="mono">${esc(name)}</b> (${mb(ifcState.buf.byteLength)}) in your <b>Downloads</b> folder, or wherever your browser saves files. ${WHERE}</p>
     <p><b>What next?</b></p>
-    <ul class="next"><li><b>See it in 3D right here.</b> The model behind this card is the same model, already open in New BIM: orbit it, click elements, read quantities.</li>
+    <ul class="next"><li><b>See it in 3D right here.</b> The model behind this card is the same model, already open in New IFC: orbit it, click elements, read quantities.</li>
     <li><b>Keep working on it in Blender + Bonsai.</b> Free and open source: install <a href="https://www.blender.org/download/" target="_blank" rel="noopener">Blender</a>, add the <a href="https://bonsaibim.org/" target="_blank" rel="noopener">Bonsai</a> add-on, then <i>File › Open IFC Project</i> and pick this file to edit, document and re-export it as IFC.</li>
     <li>It also opens in Revit, Archicad, Navisworks, Solibri or any IFC viewer.</li></ul>
     <div class="row"><button type="button" class="zs-btn" data-goto="model" data-ifc-3d>See it in 3D</button><button type="button" class="zs-btn ghost" data-ifc-dl>Download again</button><button type="button" class="zs-btn ghost" data-goto="ifc">View as text</button></div>`, 'ready');
@@ -633,7 +633,7 @@ $('xlsxBtn').addEventListener('click', () => {
   const es = [['Revit id', 'Level', 'Category', 'IFC class', 'Name', 'Family and type', 'Material', 'Length (m)', 'Area (m2)', 'Volume (m3)', 'Shape']];
   S.rows.forEach((r) => { const q = S.q.get(r.entity_index) || {}; es.push([r.guid, r.storey, catOf(r.ifc_type)[0], r.ifc_type, r.name, familyType(r), r.material, +(q.len || 0).toFixed(3), +(q.area || 0).toFixed(3), +(q.vol || 0).toFixed(4), q.box ? 'box' : 'decoded']); });
   const rs = [['Level', 'Number', 'Name', 'Kind', 'Area (m2)']]; S.rooms.forEach((r) => rs.push([r.level, r.number, r.name, r.space_kind, +(+r.area_m2 || 0).toFixed(3)]));
-  const info = [['New BIM · zeromouseclicks.com/apps/new-bim'], ['Model', S.name], ['Revit', S.meta.version], ['Elements', S.rows.length], ['Quantities', 'Measured from the decoded 3D geometry. Check against the drawings before pricing.'], ['Reader', 'rvt-rs (open source, not affiliated with Autodesk)']];
+  const info = [['New IFC · zeromouseclicks.com/apps/new-ifc'], ['Model', S.name], ['Revit', S.meta.version], ['Elements', S.rows.length], ['Quantities', 'Measured from the decoded 3D geometry. Check against the drawings before pricing.'], ['Reader', 'rvt-rs (open source, not affiliated with Autodesk)']];
   save(writeXLSX([{ name: 'Quantities by level', rows: qs }, { name: 'By category', rows: cs }, { name: 'Elements', rows: es }, { name: 'Rooms', rows: rs }, { name: 'About', rows: info }]), base() + '-quantities.xlsx');
   toast('Excel saved to your downloads', base() + '-quantities.xlsx'); status('Excel workbook saved: ' + base() + '-quantities.xlsx');
 });
@@ -675,11 +675,11 @@ function writeXLSX(sheets) {
 const tour = window.ZSTour({
   key: 'bim:toured',
   steps: [
-    { sel: null, title: 'Welcome to New BIM', text: 'New BIM opens <b>Revit models (.rvt)</b> right here in your browser. You do not need Revit, an account or an upload: the file never leaves your computer.<br><br>In about a minute you get the model in <b>3D</b>, every <b>element</b> by level, <b>quantities</b>, <b>rooms</b> and an <b>IFC</b> file. This short tour shows where everything is.', before: () => { view('model'); ribbon('home'); } },
+    { sel: null, title: 'Welcome to New IFC', text: 'New IFC opens <b>Revit models (.rvt)</b> right here in your browser. You do not need Revit, an account or an upload: the file never leaves your computer.<br><br>In about a minute you get the model in <b>3D</b>, every <b>element</b> by level, <b>quantities</b>, <b>rooms</b> and an <b>IFC</b> file. This short tour shows where everything is.', before: () => { view('model'); ribbon('home'); } },
     { sel: '#openBtn', title: '1. Open your model', text: 'Click <b>Open .rvt</b> and pick the Revit file you received. You can also <b>drag the file</b> from your folder and drop it anywhere on this window.' },
     { sel: '#sampleBtn', title: 'No model at hand? Try the sample', text: '<b>Sample</b> opens Snowdon Towers, a real structural model made in Revit 2024. Use it to try every button before opening your own.' },
     { sel: '#vp', title: '2. Watch it being read', text: 'While the file is read you see each step: the Revit version, the elements, their shapes, the 3D view and the quantities. A 100 MB model takes about a minute. When it is ready the building appears here.' },
-    { sel: '#vp', title: 'Your IFC is made for you', text: 'As soon as the model is open, New BIM <b>converts it to IFC</b> on its own. A card in the corner says <b>Converting to IFC</b>, then <b>Your IFC file is ready</b> with a <b>Download IFC</b> button. The file goes to your <b>Downloads</b> folder, and the card tells you how to find it.' },
+    { sel: '#vp', title: 'Your IFC is made for you', text: 'As soon as the model is open, New IFC <b>converts it to IFC</b> on its own. A card in the corner says <b>Converting to IFC</b>, then <b>Your IFC file is ready</b> with a <b>Download IFC</b> button. The file goes to your <b>Downloads</b> folder, and the card tells you how to find it.' },
     { sel: '#vp', title: '3. Move around the 3D model', text: '<b>Drag</b> to turn the building. <b>Right-drag</b> (or two fingers) to slide it. <b>Scroll</b> (or pinch) to zoom. <b>Click</b> any wall, slab, beam or door to see what it is.' },
     { sel: '#props', title: '4. Properties of what you click', text: 'This panel shows the selected element: its category, level, material, size and the <b>quantities</b> measured from its shape. With nothing selected it lists the model\'s categories; click one to show only that.' },
     { sel: '[data-rp="home"] .zs-group:nth-child(2)', title: '5. Take it with you', text: '<b>IFC</b> saves the model as an IFC4 file that opens in any BIM software (it turns green and says <b>IFC ready</b> once the conversion is done). <b>Excel</b> saves the quantities, elements and rooms. <b>3D .glb</b> saves the 3D model and <b>Picture</b> the current view.', before: () => ribbon('home') },
