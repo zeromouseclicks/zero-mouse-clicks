@@ -1,4 +1,4 @@
-//! New BIM's bridge to rvt-rs. One model at a time lives in WebAssembly memory:
+//! New IFC's bridge to rvt-rs. One model at a time lives in WebAssembly memory:
 //! `open` reads the file and returns a small JSON summary, then the page asks for
 //! the 3D view (`glb`), the schedules (`elements_csv`, `rooms_csv`) and the IFC
 //! (`ifc`) only when it needs them. Nothing here touches the network.

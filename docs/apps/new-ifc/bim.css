@@ -1,4 +1,4 @@
-/* New BIM: the Zero Mouse Clicks app shell (/apps/shell.css, tokens --zs-*) laid out like a BIM authoring tool:
+/* New IFC: the Zero Mouse Clicks app shell (/apps/shell.css, tokens --zs-*) laid out like a BIM authoring tool:
    ribbon on top, views on the left, the 3D viewport in the middle, Properties on the right. Accent: the app's green. */
 :root { --zs-acc:#2ee6a8; --acc-soft:rgba(46,230,168,.12); --body:#c9c9c3; --zs-ribbon:76px; }
 * { box-sizing:border-box; margin:0; padding:0; }
