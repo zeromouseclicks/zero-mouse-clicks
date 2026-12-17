@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<radialGradient id="b5-t" cx=".28" cy=".18" r="1"><stop offset="0" stop-color="#3a2a6e"/><stop offset="1" stop-color="#0d0820"/></radialGradient>
+<radialGradient id="b5-g" cx=".5" cy=".6" r=".5"><stop offset="0" stop-color="#b79cff" stop-opacity=".55"/><stop offset="1" stop-color="#b79cff" stop-opacity="0"/></radialGradient>
+<linearGradient id="b5-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".35" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
+<linearGradient id="b5-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#efe6ff"/><stop offset="1" stop-color="#c3a9ff"/></linearGradient>
+<linearGradient id="b5-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9c7cff"/><stop offset="1" stop-color="#5b3dc4"/></linearGradient>
+<linearGradient id="b5-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a4bd8"/><stop offset="1" stop-color="#2e1c7a"/></linearGradient>
+<linearGradient id="b5-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#ffb21f"/></linearGradient>
+<filter id="b5-sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".5"/></filter>
+<clipPath id="b5-c"><path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z"/></clipPath>
+</defs>
+<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="url(#b5-t)"/>
+<g clip-path="url(#b5-c)"><rect width="512" height="512" fill="url(#b5-g)"/>
+<g filter="url(#b5-sh)">
+<!-- a building block rising floor by floor (4D) -->
+<path d="M220 96L340 158L220 220L100 158Z" fill="url(#b5-top)"/>
+<path d="M100 158L220 220V400L100 338Z" fill="url(#b5-l)"/>
+<path d="M340 158L220 220V400L340 338Z" fill="url(#b5-r)"/>
+<g stroke="#f3edff" stroke-opacity=".35" stroke-width="3"><path d="M100 218L220 280L340 218M100 278L220 340L340 278"/></g>
+<path d="M220 96L340 158L220 220L100 158Z M220 220V400" fill="none" stroke="#f6f1ff" stroke-opacity=".75" stroke-width="3" stroke-linejoin="round"/>
+<!-- schedule bars -->
+<g><rect x="300" y="250" width="120" height="26" rx="8" fill="#ff6b7d"/><rect x="330" y="292" width="110" height="26" rx="8" fill="#b79cff" stroke="#efe6ff" stroke-width="2"/><rect x="360" y="334" width="90" height="26" rx="8" fill="#3fe0a0"/></g>
+<!-- cost coin -->
+<circle cx="380" cy="160" r="54" fill="url(#b5-gold)"/><circle cx="380" cy="160" r="42" fill="none" stroke="#8a5a00" stroke-opacity=".45" stroke-width="4"/>
+<path d="M394 140c-4-6-10-9-16-9-10 0-17 6-17 13 0 18 35 10 35 28 0 8-8 14-18 14-7 0-14-3-18-10M379 124v74" fill="none" stroke="#6b4300" stroke-width="7" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M256 0C462 0 512 50 512 256S462 512 256 512S0 462 0 256S50 0 256 0Z" fill="none" stroke="url(#b5-rim)" stroke-width="5"/>
+</svg>
