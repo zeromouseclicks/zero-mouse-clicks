@@ -148,7 +148,7 @@ export function buildBudget(model, base, settings) {
   groups.forEach((g) => {
     const a = base.asm[g.code]; const own = base.items[g.key] || {};
     const it = { key: g.key, type: g.type, code: g.code, ch: a.ch, name: own.name || a.name, unit: a.unit, measure: a.measure,
-      price: (own.price != null ? own.price : priceAt(a.price, g.dia)) * lf, mat: own.mat ?? a.mat, lab: own.lab ?? a.lab, eq: own.eq ?? a.eq, out: own.out ?? a.out, crew: own.crew ?? a.crew,
+      price: (own.price != null ? own.price : priceAt(a.price, g.dia)) * lf, mat: own.mat ?? a.mat, lab: own.lab ?? a.lab, eq: own.eq ?? a.eq, tra: own.tra ?? 0, out: own.out ?? a.out, crew: own.crew ?? a.crew,
       qty: g.qty, n: g.els.length, els: g.els, zq: g.zq, skip: a.skip, ffe: a.ffe, src: own.price != null ? 'model' : a.src, dia: g.dia, assumed: g.assumed && own.price == null, cls: g.cls };
     if (!it.skip && g.qty <= 0) { it.zero = true; notes.push(g.key); }
     items.push(it);
@@ -169,7 +169,7 @@ export function buildBudget(model, base, settings) {
   const minElev = zones.length ? zones[0].elev : 0;
   const derived = [];
   const add = (code, qty, zq, why) => { const a = base.asm[code]; if (!a || !(qty > 0)) return; const own = base.items[code] || {};
-    derived.push({ key: code, type: why, code, ch: a.ch, name: own.name || a.name, unit: a.unit, measure: a.measure, price: (own.price != null ? own.price : priceAt(a.price, 0)) * lf, mat: own.mat ?? a.mat, lab: own.lab ?? a.lab, eq: own.eq ?? a.eq,
+    derived.push({ key: code, type: why, code, ch: a.ch, name: own.name || a.name, unit: a.unit, measure: a.measure, price: (own.price != null ? own.price : priceAt(a.price, 0)) * lf, mat: own.mat ?? a.mat, lab: own.lab ?? a.lab, eq: own.eq ?? a.eq, tra: own.tra ?? 0,
       out: own.out ?? a.out, crew: own.crew ?? a.crew, qty, n: 0, els: [], zq: zq || new Map([[0, qty]]), derived: true, allowance: a.allowance, src: own.price != null ? 'model' : a.src }); };
   if (foot > 0 && (archi || has((i) => i.ch === 'STR'))) {
     add('GEN.PRE', foot, null, 'Footprint ' + foot.toFixed(0) + ' m² (largest floor of the model)');
@@ -323,5 +323,5 @@ export function sampleProgress(schedule, statusDate) {
 /* ---------- unit price analysis (APU) for one item ---------- */
 export function apu(item, settings) {
   const hrs = item.out > 0 ? item.crew * 8 / item.out : 0;
-  return { mat: item.price * item.mat, lab: item.price * item.lab, eq: item.price * item.eq, hrs, crewDays: item.out > 0 ? item.qty / item.out : 0 };
+  return { mat: item.price * item.mat, lab: item.price * item.lab, eq: item.price * item.eq, tra: item.price * (item.tra || 0), hrs, crewDays: item.out > 0 ? item.qty / item.out : 0 };
 }
