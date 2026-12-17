@@ -2,9 +2,10 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
+import { initAssistant } from './assist.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import * as E from './engine.js?v=1';
+import * as E from './engine.js?v=2';
 import { measureTris } from './measure.js?v=1';
 import { readWorkbook, writeWorkbook } from './xlsx.js?v=1';
 
@@ -18,7 +19,9 @@ const mb = (n) => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + ' MB';
 const tick = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const pct = (v, d = 0) => v == null || !isFinite(v) ? '—' : (v * 100).toFixed(d) + '%';
 const ratio = (v) => v == null || !isFinite(v) ? '—' : v.toFixed(2);
-const fd = (d) => d ? (typeof d === 'string' ? E.parseDate(d) : d).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const T = (s) => (window.T ? window.T(s) : s);
+const lang = () => (window.I18N ? window.I18N.lang() : 'en');
+const fd = (d) => d ? (typeof d === 'string' ? E.parseDate(d) : d).toLocaleDateString(lang() === 'es' ? 'es-CO' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or private mode */ } } };
 const SAMPLE = { url: '/apps/new-ifc/samples/snowdon-towers-structural.rvt', name: 'Snowdon Towers Sample Structural.rvt', size: 28057600 };
 const WHERE = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Press <b>⌥⌘L</b> (Safari) or <b>⇧⌘J</b> (Chrome) to see your downloads.' : 'Press <b>Ctrl+J</b> to see your downloads.';
@@ -82,8 +85,17 @@ const RVT = makeRpc('/apps/new-ifc/worker.js?v=1');
 const IFC = makeRpc('/apps/new-bim-5d/ifc-worker.js?v=1');
 
 /* ---------- ribbon, views, status ---------- */
-$$('.rtabs button').forEach((b) => b.addEventListener('click', () => ribbon(b.dataset.rt)));
-function ribbon(t) { $$('.rtabs button').forEach((x) => x.classList.toggle('on', x.dataset.rt === t)); $$('.rpanel').forEach((p) => (p.hidden = p.dataset.rp !== t)); }
+$$('.rtabs button').forEach((b) => b.addEventListener('click', () => ribbon(b.dataset.rt, true)));
+const TAB_OF = { model: 'view', gantt: '4d', budget: '5d', qty: '5d', control: '5d', dash: '5d', base: '5d' };
+let rtab = 'home';
+function ribbon(t, user) {
+  rtab = t;
+  $$('.rtabs button').forEach((x) => x.classList.toggle('on', x.dataset.rt === t)); $$('.rpanel').forEach((p) => (p.hidden = p.dataset.rp !== t));
+  if (!user) return;
+  if (t === 'view' && current !== 'model') view('model');
+  if (t === '4d' && current !== 'gantt') view('gantt');
+  if (t === '5d' && TAB_OF[current] !== '5d') view('budget');
+}
 $$('.side button').forEach((b) => b.addEventListener('click', () => view(b.dataset.v)));
 let current = 'model';
 function view(v) {
@@ -91,6 +103,7 @@ function view(v) {
   $$('.side button').forEach((x) => x.classList.toggle('on', x.dataset.v === v));
   $$('.view').forEach((s) => s.classList.toggle('on', s.dataset.view === v));
   app.dataset.view = v;
+  if (TAB_OF[v] && ['view', '4d', '5d'].includes(rtab) && rtab !== TAB_OF[v]) ribbon(TAB_OF[v]);
   const slot = v === 'gantt' ? $('slotGantt') : $('slotModel');
   if ($('vp').parentNode !== slot) slot.appendChild($('vp'));
   if (v === 'gantt') { if (S.loaded && !S.on4d) set4d(true); drawGantt(); }
@@ -107,7 +120,11 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-upbase]')) $('xfile').click();
   const see = e.target.closest('[data-see]'); if (see) { e.preventDefault(); seeItem(see.dataset.see); }
   const sa = e.target.closest('[data-act]'); if (sa) { e.preventDefault(); pickActivity(sa.dataset.act); }
+  const go = e.target.closest('[data-go]'); if (go) { view(go.dataset.go); if (go.dataset.btab) budgetTab(go.dataset.btab); }
+  const rg = e.target.closest('[data-rtgo]'); if (rg) ribbon(rg.dataset.rtgo, true);
+  const ex = e.target.closest('[data-exp]'); if (ex && !ex.disabled) { const [r, f] = ex.dataset.exp.split(':'); doExport(r, f); }
 });
+$('expTop').addEventListener('click', () => { ribbon('export', true); const r = $('expRow'); r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); });
 function status(text, state) {
   const b = S.budget;
   $('statusbar').innerHTML = `<span class="zs-cell"><i></i>${esc(state || 'Ready')}</span>` +
@@ -199,7 +216,7 @@ async function openBuffer(buf, name, add, sample) {
     S.loaded = true;
     afterLoad();
     $('busy').hidden = true; $('empty').hidden = true; $('vpbar').hidden = false;
-    $$('.need').forEach((b) => (b.disabled = false)); ['levelSel', 'cut', 'colorSel', 'day4d', 'cutoff'].forEach((k) => ($(k).disabled = false));
+    fillExportRow(); $$('.need').forEach((b) => (b.disabled = false)); if (window.N5D && N5D.asst) N5D.asst.refresh(); ['levelSel', 'cut', 'colorSel', 'day4d', 'cutoff'].forEach((k) => ($(k).disabled = false));
     $('fileName').innerHTML = S.models.map((m) => `<b>${esc(m.name)}</b> · ${m.kind}${m.version ? ' ' + esc(m.version) : ''} · ${mb(m.size)}`).join(' &nbsp;+&nbsp; ');
     document.title = name.replace(/\.(rvt|ifc)$/i, '') + ' — New BIM 5D';
     status('Opened ' + name + '. Click any element to see its cost and dates.');
@@ -427,6 +444,7 @@ function state4d(e) {
 }
 function paint() {
   if (!S.loaded) return;
+  isoBar();
   costScale = null;
   const xr = $('xray').checked, mode = $('colorSel').value, ghost = $('ghost').checked;
   const counts = { built: 0, prog: 0, late: 0, ghost: 0 };
@@ -507,7 +525,12 @@ function fillChips() {
 
 /* ---------- selection and the Properties panel ---------- */
 $('propsClose').addEventListener('click', () => { S.isolate = null; select(null); });
-function select(id) { S.sel = id; app.classList.toggle('sel', id != null); paint(); showProps(); }
+function select(id) { S.sel = id; app.classList.toggle('sel', id != null); if (id != null) rightTab('props'); paint(); showProps(); }
+/* right panel: Assistant | Properties */
+function rightTab(t) { $('props').dataset.rtab = t; $$('.rtabs2 [data-rtab]').forEach((b) => b.classList.toggle('on', b.dataset.rtab === t)); }
+$$('.rtabs2 [data-rtab]').forEach((b) => b.addEventListener('click', () => rightTab(b.dataset.rtab)));
+$('asstTop').addEventListener('click', () => { const open = !(app.classList.contains('asst-open') && $('props').dataset.rtab === 'asst'); app.classList.toggle('asst-open', open); rightTab(open ? 'asst' : 'props'); if (open) setTimeout(() => $('aq').focus(), 50); requestAnimationFrame(resize); });
+$('asstClose').addEventListener('click', () => { app.classList.remove('asst-open'); requestAnimationFrame(resize); });
 function showProps() {
   const body = $('propsBody'); $('propsClose').hidden = S.sel == null && !S.isolate;
   if (!S.loaded) return;
@@ -592,7 +615,8 @@ function fillQty() {
 
 /* ---------- budget ---------- */
 let bTab = 'budget';
-$$('#bTabs button').forEach((b) => b.addEventListener('click', () => { bTab = b.dataset.bt; $$('#bTabs button').forEach((x) => x.classList.toggle('on', x === b)); fillBudget(); }));
+$$('#bTabs button').forEach((b) => b.addEventListener('click', () => budgetTab(b.dataset.bt)));
+function budgetTab(t) { bTab = t; $$('#bTabs button').forEach((x) => x.classList.toggle('on', x.dataset.bt === t)); fillBudget(); }
 const sheet = (cols, names, body) => `<table><thead><tr class="cols"><th class="rn"></th>${cols.map((c) => `<th>${c}</th>`).join('')}</tr><tr class="names"><th class="rn">1</th>${names.map((n) => `<th${n[1] ? ' style="text-align:right"' : ''}>${n[0]}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
 const L = (n) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
 function fillBudget() {
@@ -622,13 +646,16 @@ function fillBudget() {
   } else if (bTab === 'apu') {
     let h = '';
     b.chapters.forEach((c) => {
-      h += `<tr class="ch">${rn()}<td>${c.wbs}</td><td colspan="9">${esc(c.name)}</td></tr>`;
-      c.items.forEach((i) => { const a = E.apu(i), f = uF(i.unit);
-        h += `<tr>${rn()}<td>${i.wbs}</td><td class="w">${esc(i.name)}<small>${esc(i.code)}</small></td><td>${uL(i.unit)}</td><td class="n">${moneyP(pD(i.price, i.unit))}</td><td class="n">${moneyP(a.mat / f)}</td><td class="n">${moneyP(a.lab / f)}</td><td class="n">${moneyP(a.eq / f)}</td>` +
-          `<td class="n">${i.out ? nf(i.out * f, i.out * f < 10 ? 2 : 0) : '—'}</td><td class="n">${i.crew || ''}</td><td class="n">${a.hrs ? nf(a.hrs / f, 3) : '—'}</td><td class="n">${nf(a.crewDays, 1)}</td></tr>`; });
+      h += `<tr class="ch">${rn()}<td>${c.wbs}</td><td colspan="10">${esc(c.name)}</td></tr>`;
+      c.items.forEach((i) => { const a = E.apu(i), f = uF(i.unit), open = apuOpen === i.key, mine = !!(S.base.items[i.key] && S.base.items[i.key].res);
+        h += `<tr class="apur${open ? ' open' : ''}" data-apu="${esc(i.key)}">${rn()}<td>${i.wbs}</td><td class="w"><span class="caret">${open ? '▾' : '▸'}</span> ${esc(i.name)}<small>${esc(i.derived ? i.type : i.key)}${mine ? ' · <span class="tag y">yours</span>' : ''}</small></td><td>${uL(i.unit)}</td><td class="n">${moneyP(pD(i.price, i.unit))}</td><td class="n">${moneyP(a.mat / f)}</td><td class="n">${moneyP(a.lab / f)}</td><td class="n">${moneyP(a.eq / f)}</td><td class="n">${moneyP(a.tra / f)}</td>` +
+          `<td class="n">${i.out ? nf(i.out * f, i.out * f < 10 ? 2 : 0) : '—'}</td><td class="n">${i.crew || ''}</td><td class="n">${nf(a.crewDays, 1)}</td></tr>`;
+        if (open) h += `<tr class="apued"><td class="rn"></td><td colspan="11">${apuEditor(i)}</td></tr>`; });
     });
-    $('bSheet').innerHTML = sheet(L(10), [['WBS'], ['Item and assembly'], ['Unit'], ['Unit price', 1], ['Materials', 1], ['Labour', 1], ['Equipment', 1], ['Output / crew-day', 1], ['Crew', 1], ['Labour-h / unit', 1], ['Crew-days', 1]], h);
-    $('bNote').innerHTML = 'Unit price analysis: each unit price splits into materials, labour and equipment. <b>Output per crew-day</b> and <b>crew size</b> give the labour-hours per unit and the durations of the schedule. Change them in <a href="#" data-goto="base">Price base</a> or in the Excel template.';
+    $('bSheet').innerHTML = sheet(L(11), [['WBS'], ['Item and assembly'], ['Unit'], ['Unit price', 1], ['Materials', 1], ['Labour', 1], ['Equipment', 1], ['Transport', 1], ['Output / crew-day', 1], ['Crew', 1], ['Crew-days', 1]], h);
+    $$('#bSheet [data-apu]').forEach((tr) => tr.addEventListener('click', () => { apuOpen = apuOpen === tr.dataset.apu ? null : tr.dataset.apu; fillBudget(); const o = document.querySelector('#bSheet tr.apued'); if (o) o.scrollIntoView({ block: 'nearest' }); }));
+    wireApu();
+    $('bNote').innerHTML = 'Unit price analysis: click an item to open its analysis by resource: <b>materials</b>, <b>labour</b>, <b>equipment</b> and <b>transport</b>, each with its unit, quantity per unit and price. The sum is the unit price of the budget; the labour-hours give the duration in the schedule.';
   } else {
     const opts = assemblyOptions();
     const rows = b.review.concat(b.zeroQty.filter((i) => !i.skip));
@@ -652,7 +679,9 @@ function setItemPrice(key, v) {
 }
 
 /* ---------- schedule (Gantt) ---------- */
-$('gCrit').addEventListener('change', drawGantt);
+$('gCrit').addEventListener('change', () => { $('critBtn').classList.toggle('on', $('gCrit').checked); drawGantt(); });
+$('critBtn').addEventListener('click', () => setCrit(!$('gCrit').checked));
+function setCrit(on) { $('gCrit').checked = on; $('critBtn').classList.toggle('on', on); if (current !== 'gantt') view('gantt'); else drawGantt(); }
 $('gZoom').addEventListener('change', drawGantt);
 let selAct = null;
 function drawGantt() {
@@ -670,7 +699,7 @@ function drawGantt() {
   let lastM = -1, lastX = -99;
   for (let d = 0; d <= sc.T + 1; d++) {
     const dt = sc.cal.date(d), m = dt.getMonth();
-    if (m !== lastM) { s += `<line class="gl" x1="${x(d)}" x2="${x(d)}" y1="0" y2="${H}"/>` + (x(d) - lastX > 44 ? `<text class="ht" x="${x(d) + 4}" y="13">${dt.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })}</text>` : ''); if (x(d) - lastX > 44) lastX = x(d); lastM = m; }
+    if (m !== lastM) { s += `<line class="gl" x1="${x(d)}" x2="${x(d)}" y1="0" y2="${H}"/>` + (x(d) - lastX > 44 ? `<text class="ht" x="${x(d) + 4}" y="13">${((lang() === 'es' ? ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])[dt.getMonth()] + ' ' + String(dt.getFullYear()).slice(2))}</text>` : ''); if (x(d) - lastX > 44) lastX = x(d); lastM = m; }
     if (dt.getDay() === 1 && pxd * sc.cal.dpw >= 26) s += `<line class="wk" x1="${x(d)}" x2="${x(d)}" y1="18" y2="${H}"/><text class="ht" x="${x(d) + 2}" y="29">${dt.getDate()}</text>`;
   }
   acts.forEach((a, i) => { s += `<line class="wk" x1="0" x2="${W}" y1="${34 + i * 24 + 24}" y2="${34 + i * 24 + 24}"/>`; });
@@ -733,7 +762,7 @@ function set4d(on) { S.on4d = on; $('on4d').checked = on; $('date4d').hidden = !
 function set4dDay(d, keepCut) { if (!S.sched) return; S.day = d; if (!keepCut) S.cutMode = false; $('day4d').value = d; if (!S.on4d) set4d(true); else { label4d(); paint(); } moveDateLine(); }
 function label4d() {
   if (!S.sched) return; const d = dayDate(S.day);
-  $('day4dv').textContent = fd(d); $('d4date').textContent = (S.cutMode ? 'Cut-off · ' : '') + d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' · day ' + S.day + ' of ' + S.sched.T;
+  $('day4dv').textContent = fd(d); $('d4date').textContent = (S.cutMode ? 'Cut-off · ' : '') + d.toLocaleDateString(lang() === 'es' ? 'es-CO' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' · day ' + S.day + ' of ' + S.sched.T;
 }
 function setCutoff(v) { if (!E.parseDate(v)) return; S.cutoff = v; $('cutoff').value = $('cutoff2').value = v; saveProg(); fillKpis(); fillControl(); if (current === 'gantt') drawGantt(); if (current === 'dash') drawDash(); if (S.cutMode) { S.day = S.sched.cal.dayOf(v); paint(); label4d(); } }
 
@@ -888,17 +917,51 @@ let rfiEl = null;
 $('rfiAdd').addEventListener('click', () => {
   const t = $('rfiTitle').value.trim(); if (!t) { $('rfiTitle').focus(); return; }
   const e = S.byId.get(rfiEl), x = e && S.sched && S.sched.elAct.get(e.id);
-  S.rfis.push({ no: 'RFI-' + String(S.rfis.length + 1).padStart(3, '0'), title: t, q: $('rfiQ').value.trim(), el: e ? e.id : null, elName: e ? (e.type || e.name) + ' · ' + (e.level || '') : '', act: x ? x.a.name : '', due: $('rfiDue').value, status: 'open', created: E.iso(new Date()) });
+  const nos = S.rfis.map((r) => +String(r.no).replace(/\D/g, '') || 0);
+  S.rfis.push({ no: 'RFI-' + String(Math.max(0, ...nos) + 1).padStart(3, '0'), title: t, q: $('rfiQ').value.trim(), to: $('rfiTo').value.trim(), el: e ? e.id : null, guid: e ? e.guid : '', elName: e ? (e.type || e.name) + ' · ' + (e.level || '') : '', act: x ? x.a.name : '', due: $('rfiDue').value, status: 'open', answer: '', created: E.iso(new Date()) });
   saveRfis(); $('rfiTitle').value = ''; $('rfiQ').value = ''; rfiEl = null; $('rfiEl').textContent = 'No element linked · select one in 3D to link it'; fillRfis(); if (S.loaded) { fillKpis(); }
 });
 function fillRfis() {
   if (!S.rfis.length) { $('rfiTable').innerHTML = '<p class="none">No RFIs yet.</p>'; return; }
-  $('rfiTable').innerHTML = `<table><thead><tr><th>No.</th><th>Subject</th><th>Element</th><th>Activity</th><th>Needed by</th><th>Status</th><th></th></tr></thead><tbody>` +
-    S.rfis.map((r, i) => `<tr data-i="${i}"><td>${esc(r.no)}</td><td class="w">${esc(r.title)}${r.q ? `<br><span class="dim">${esc(r.q)}</span>` : ''}</td><td class="w">${esc(r.elName)}</td><td class="w">${esc(r.act)}</td><td class="${r.status !== 'closed' && r.due && r.due < E.iso(new Date()) ? 'neg' : ''}">${r.due ? fd(r.due) : ''}</td>` +
-      `<td><button type="button" class="lnk st-${r.status}" data-rs="${i}">${r.status === 'closed' ? 'answered' : 'open'}</button></td><td><button type="button" class="lnk" data-rd="${i}" title="Delete">×</button></td></tr>`).join('') + '</tbody></table>';
+  $('rfiTable').innerHTML = `<table><thead><tr><th>No.</th><th>Subject</th><th>Element and activity</th><th>Needed by</th><th>Status</th><th>Answer</th><th>Send</th><th></th></tr></thead><tbody>` +
+    S.rfis.map((r, i) => `<tr data-i="${i}"><td>${esc(r.no)}</td><td class="w">${esc(r.title)}${r.q ? `<br><span class="dim">${esc(r.q)}</span>` : ''}${r.to ? `<br><span class="dim mono">→ ${esc(r.to)}</span>` : ''}</td><td class="w">${esc(r.elName)}${r.act ? `<br><span class="dim">${esc(r.act)}</span>` : ''}</td><td class="${r.status !== 'closed' && r.due && r.due < E.iso(new Date()) ? 'neg' : ''}">${r.due ? fd(r.due) : ''}</td>` +
+      `<td><button type="button" class="lnk st-${r.status}" data-rs="${i}" title="Mark as answered or open">${r.status === 'closed' ? 'answered' : 'open'}</button></td>` +
+      `<td><input class="rfians" data-ra="${i}" value="${esc(r.answer || '')}" placeholder="Type the answer when it comes"></td>` +
+      `<td><div class="rfiact"><button type="button" class="zs-btn sm" data-rm="${i}" title="Open your email with this RFI written">Email</button>${r.el != null && S.byId.has(r.el) ? `<button type="button" class="zs-btn ghost sm" data-rp="${i}" title="Save a picture of the element in 3D, to attach to the email">Picture</button>` : ''}</div></td>` +
+      `<td><button type="button" class="lnk" data-rd="${i}" title="Delete">×</button></td></tr>`).join('') + '</tbody></table>';
   $$('#rfiTable [data-rs]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); const r = S.rfis[+b.dataset.rs]; r.status = r.status === 'closed' ? 'open' : 'closed'; saveRfis(); fillRfis(); }));
   $$('#rfiTable [data-rd]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); S.rfis.splice(+b.dataset.rd, 1); saveRfis(); fillRfis(); }));
+  $$('#rfiTable [data-ra]').forEach((x) => { x.addEventListener('click', (ev) => ev.stopPropagation()); x.addEventListener('change', () => { const r = S.rfis[+x.dataset.ra]; r.answer = x.value.trim(); if (r.answer && r.status !== 'closed') r.status = 'closed'; saveRfis(); fillRfis(); }); });
+  $$('#rfiTable [data-rm]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); rfiMail(S.rfis[+b.dataset.rm]); }));
+  $$('#rfiTable [data-rp]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); rfiPicture(S.rfis[+b.dataset.rp]); }));
   $$('#rfiTable tbody tr').forEach((tr) => tr.addEventListener('click', () => { const r = S.rfis[+tr.dataset.i]; if (r.el != null && S.byId.has(r.el)) { view('model'); select(r.el); fitIds([r.el]); } }));
+}
+/* an RFI goes out by the person's own email: mailto with the text written, the picture to attach saved apart */
+function rfiMail(r) {
+  const es = lang() === 'es', e = r.el != null ? S.byId.get(r.el) : null;
+  const L = (a, b) => (es ? b : a);
+  const project = S.models.map((m) => m.name.replace(/\.(rvt|ifc)$/i, '')).join(' + ');
+  const lines = [
+    L('Request for information', 'Solicitud de información') + ' ' + r.no + (project ? ' · ' + project : ''), '',
+    L('Subject: ', 'Asunto: ') + r.title,
+    r.q ? L('Question: ', 'Pregunta: ') + r.q : '',
+    r.due ? L('Answer needed by: ', 'Respuesta requerida para: ') + fd(r.due) : '', '',
+    r.elName ? L('Element: ', 'Elemento: ') + r.elName : '',
+    e && e.cls ? L('Class: ', 'Clase: ') + e.cls : '',
+    r.guid || (e && e.guid) ? (e && S.models[e.model] && S.models[e.model].kind === 'Revit' ? 'Revit id: ' : 'GlobalId: ') + (r.guid || e.guid) : '',
+    r.act ? L('Activity in the schedule: ', 'Actividad en la programación: ') + r.act : '', '',
+    r.el != null ? L('A picture of the element is attached.', 'Se adjunta una imagen del elemento.') : '',
+    L('Raised on ', 'Creada el ') + fd(r.created) + L(' with New BIM 5D (zeromouseclicks.com).', ' con New BIM 5D (zeromouseclicks.com).'),
+  ].filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0));
+  const url = 'mailto:' + encodeURIComponent(r.to || '') + '?subject=' + encodeURIComponent(r.no + ' · ' + r.title) + '&body=' + encodeURIComponent(lines.join('\n'));
+  const a = document.createElement('a'); a.href = url; a.click();
+  r.sent = E.iso(new Date()); saveRfis();
+  toast(T('Your email opened with the RFI written'), r.no, r.el != null ? T('Add the picture of the element: click Picture, then attach the file from your downloads.') : T('Choose who it goes to and send it from your email.'));
+}
+function rfiPicture(r) {
+  if (r.el == null || !S.byId.has(r.el)) return;
+  view('model'); select(r.el); fitIds([r.el]);
+  setTimeout(() => requestAnimationFrame(() => renderer.domElement.toBlob((b) => { const n = baseName() + '-' + r.no.toLowerCase() + '.png'; save(b, n); toast(T('Picture saved to your downloads'), n, T('Attach it to the RFI email.')); })), 700);
 }
 
 /* ---------- Excel template: download and upload ---------- */
@@ -994,7 +1057,7 @@ async function uploadBase(f) {
 }
 
 /* ---------- exports: Excel, Word, PDF, picture ---------- */
-$('xlsxBtn').addEventListener('click', () => {
+function sheetsAll() {
   const b = S.budget, sc = S.sched, v = evmNow(), r = R();
   const bud = [['Budget · ' + S.models.map((m) => m.name).join(' + ')], ['WBS', 'Description', 'Model type', 'Unit', 'Quantity', 'Unit price', 'Total', 'Elements', 'Source']]; const bold = [];
   b.chapters.forEach((c) => { bold.push(bud.length); bud.push([c.wbs, c.name, '', '', '', '', Math.round(c.total)]);
@@ -1014,64 +1077,98 @@ $('xlsxBtn').addEventListener('click', () => {
   const about = [['New BIM 5D · zeromouseclicks.com/apps/new-bim-5d'], ['Models', S.models.map((m) => m.name + ' (' + m.kind + ' ' + (m.version || '') + ')').join(' + ')], ['Price base', S.base.user ? 'Yours (' + (S.base.ovName || 'edited in the app') + ') on ' + r.name : 'Sample · ' + r.name],
     ['Basis', r.basis], ['Currency', cur()], ['Units', sys()], ['Start', S.settings.start], ['Working days per week', S.settings.daysPerWeek], ['Location factor', S.settings.locationFactor], ['Gross floor area (m2)', Math.round(b.gfa)],
     ['Quantities', 'Measured on the 3D geometry of the model. Check them against the drawings before relying on the budget.']];
-  const name = baseName() + '-5d.xlsx';
-  save(new Blob([writeWorkbook([
-    { name: 'Budget', rows: bud, title: true, boldRows: bold, widths: [8, 60, 40, 7, 13, 13, 15, 9, 10], fmt: { 4: 'qty', 5: 'money', 6: 'money' }, freeze: 2 },
-    { name: 'Unit price analysis', rows: apu, widths: [8, 56, 10, 7, 13, 12, 12, 12, 16, 7, 14, 11], fmt: { 4: 'money', 5: 'money', 6: 'money', 7: 'money', 8: 'qty' }, freeze: 1 },
-    { name: 'Schedule', rows: sch, widths: [5, 50, 28, 24, 10, 12, 12, 16, 10, 8, 14, 9], fmt: { 10: 'money' }, freeze: 1 },
-    { name: 'Control', rows: ctl, title: true, widths: [7, 50, 14, 8, 8, 14, 14, 14, 7, 7], fmt: { 2: 'money', 3: 'pct', 4: 'pct', 5: 'money', 6: 'money', 7: 'money' }, freeze: 2 },
-    { name: 'Quantities', rows: qty, widths: [50, 24, 9, 52, 6, 12, 11, 12, 12, 11], fmt: { 5: 'qty' }, freeze: 1 },
-    { name: 'About', rows: about, title: true, head: 0, widths: [26, 100] },
-  ])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name);
-  toast('Excel saved to your downloads', name); status('Excel workbook saved: ' + name);
-});
-function reportHTML() {
-  const b = S.budget, sc = S.sched, v = evmNow(), r = R();
-  let h = `<h1>${esc(S.models.map((m) => m.name.replace(/\.(rvt|ifc)$/i, '')).join(' + '))}</h1><p class="muted">Budget, schedule and control · New BIM 5D · ${fd(new Date())} · ${S.base.user ? 'your price base' : 'sample price base, ' + esc(r.name) + ' (not a quote)'}</p>`;
+  return {
+    budget: { name: 'Budget', rows: bud, title: true, boldRows: bold, widths: [8, 60, 40, 7, 13, 13, 15, 9, 10], fmt: { 4: 'qty', 5: 'money', 6: 'money' }, freeze: 2 },
+    apu: { name: 'Unit price analysis', rows: apu, widths: [8, 56, 10, 7, 13, 12, 12, 12, 16, 7, 14, 11], fmt: { 4: 'money', 5: 'money', 6: 'money', 7: 'money', 8: 'qty' }, freeze: 1 },
+    sched: { name: 'Schedule', rows: sch, widths: [5, 50, 28, 24, 10, 12, 12, 16, 10, 8, 14, 9], fmt: { 10: 'money' }, freeze: 1 },
+    control: { name: 'Control', rows: ctl, title: true, widths: [7, 50, 14, 8, 8, 14, 14, 14, 7, 7], fmt: { 2: 'money', 3: 'pct', 4: 'pct', 5: 'money', 6: 'money', 7: 'money' }, freeze: 2 },
+    qty: { name: 'Quantities', rows: qty, widths: [50, 24, 9, 52, 6, 12, 11, 12, 12, 11], fmt: { 5: 'qty' }, freeze: 1 },
+    apures: { name: 'APU detail', rows: (() => { const rows = [['WBS', 'Item', 'Item unit', 'Resource group', 'Resource', 'Resource unit', 'Quantity per item unit', 'Resource price', 'Partial', 'Source']];
+      b.chapters.forEach((c) => c.items.forEach((i) => { const f = uF(i.unit), mine = !!(S.base.items[i.key] && S.base.items[i.key].res);
+        apuRes(i).forEach((r) => rows.push([i.wbs, i.name, uL(i.unit), AG.find((g) => g[0] === r.g)[1], r.d, r.u, +(r.q / f).toFixed(5), +(+r.p).toFixed(2), +((r.q / f) * r.p).toFixed(2), mine ? 'yours' : 'sample split'])); }));
+      return rows; })(), widths: [8, 50, 8, 14, 44, 10, 14, 14, 14, 12], fmt: { 6: 'qty', 7: 'money', 8: 'money' }, freeze: 1 },
+    rfi: { name: 'RFIs', rows: [['No.', 'Subject', 'Question', 'To', 'Element', 'Element id', 'Activity', 'Raised', 'Needed by', 'Status', 'Answer']].concat(S.rfis.map((x) => [x.no, x.title, x.q || '', x.to || '', x.elName || '', x.guid || '', x.act || '', x.created || '', x.due || '', x.status === 'closed' ? 'answered' : 'open', x.answer || ''])), widths: [9, 40, 60, 26, 40, 24, 30, 11, 11, 10, 60], freeze: 1 },
+    about: { name: 'About', rows: about, title: true, head: 0, widths: [26, 100] },
+  };
+}
+/* the reports: what each one holds in Excel and in the printed report (Word, PDF) */
+const REPORTS = {
+  full: { name: 'Full report', sub: 'Budget, unit prices, schedule, control and quantities', xlsx: ['budget', 'apu', 'apures', 'sched', 'control', 'qty', 'rfi', 'about'], doc: ['sum', 'budget', 'sched', 'control', 'rfi'], file: '5d' },
+  budget: { name: '5D Budget', sub: 'Chapters, items and unit price analysis', xlsx: ['budget', 'apu', 'apures', 'about'], doc: ['sum', 'budget'], file: 'budget' },
+  sched: { name: '4D Schedule', sub: 'Activities, dates, links and critical path', xlsx: ['sched', 'about'], doc: ['sched'], file: 'schedule' },
+  control: { name: 'Cost control', sub: 'Earned value at the cut-off date', xlsx: ['control', 'about'], doc: ['control'], file: 'control' },
+  qty: { name: 'Quantities', sub: 'Measured on the model, by type', xlsx: ['qty', 'about'], file: 'quantities' },
+  rfi: { name: 'RFI log', sub: 'Every RFI with its element, status and answer', xlsx: ['rfi', 'about'], doc: ['rfi'], file: 'rfis' },
+  base: { name: 'Price base', sub: 'Excel template to edit and upload', tpl: true },
+  pic: { name: '3D view', sub: 'The model as you see it now', png: true },
+};
+const FMT = { xlsx: 'Excel', doc: 'Word', pdf: 'PDF', png: 'Picture' };
+function fillExportRow() {
+  $('expRow').innerHTML = Object.entries(REPORTS).map(([k, r]) => {
+    const f = r.tpl ? ['xlsx'] : r.png ? ['png'] : ['xlsx'].concat(r.doc ? (k === 'full' ? ['doc', 'pdf'] : ['pdf']) : []);
+    return `<div class="expc" title="${r.sub}"><b>${r.name}</b><div>${f.map((x) => `<button type="button" class="zs-btn ghost sm${r.tpl ? '' : ' need'}" data-exp="${k}:${x}"${r.tpl || S.loaded ? '' : ' disabled'}>${FMT[x]}</button>`).join('')}</div></div>`;
+  }).join('');
+}
+fillExportRow();
+function doExport(k, f) {
+  const r = REPORTS[k]; if (!r) return false;
+  if (r.tpl) { downloadTemplate(); return true; }
+  if (!S.loaded) { toast(T('Open a model first'), '', T('Then every report can be downloaded.')); return false; }
+  if (r.png) { requestAnimationFrame(() => renderer.domElement.toBlob((b) => { const n = baseName() + '-3d.png'; save(b, n); toast(T('Picture saved to your downloads'), n); })); return true; }
+  if (f === 'xlsx') {
+    const all = sheetsAll(), name = baseName() + '-' + r.file + '.xlsx';
+    const tx = (sh) => lang() === 'es' ? Object.assign({}, sh, { name: T(sh.name), rows: sh.rows.map((row) => row.map((c) => typeof c === 'string' ? T(c) : c)) }) : sh;
+    save(new Blob([writeWorkbook(r.xlsx.map((x) => tx(all[x])))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name);
+    toast(T('Excel saved to your downloads'), name); status(T('Excel workbook saved: ') + name); return true;
+  }
+  const parts = r.doc || REPORTS.full.doc;
+  if (f === 'doc') {
+    const css = 'body{font:10.5pt Calibri,Arial,sans-serif;color:#111}h1{font-size:18pt}h2{font-size:13pt;border-bottom:1px solid #999;margin-top:16pt}table{border-collapse:collapse;width:100%;font-size:9pt}th,td{border-bottom:1px solid #ddd;padding:2pt 4pt;text-align:left}td.n,th.n{text-align:right}tr.ch td{background:#eee;font-weight:bold}tr.tot td{font-weight:bold;border-top:1.5px solid #333}.muted{color:#666;font-size:8.5pt}.kp div{display:inline-block;margin-right:18pt}.kp b{display:block;font-size:13pt}';
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Report</title><style>${css}</style></head><body>${reportHTML(parts, r.name)}</body></html>`;
+    const name = baseName() + '-' + r.file + '-report.doc';
+    save(new Blob(['\ufeff' + html], { type: 'application/msword' }), name); toast(T('Word report saved to your downloads'), name); return true;
+  }
+  $('print').innerHTML = reportHTML(parts, r.name); setTimeout(() => window.print(), 60); status(T('In the print window, choose Save as PDF.')); return true;
+}
+
+function reportHTML(parts, title) {
+  const b = S.budget, sc = S.sched, v = evmNow(), r = R(), P = new Set(parts || REPORTS.full.doc);
+  let h = `<h1>${esc(S.models.map((m) => m.name.replace(/\.(rvt|ifc)$/i, '')).join(' + '))}</h1><p class="muted">${esc(T(title || 'Full report'))} · New BIM 5D · ${fd(new Date())} · ${S.base.user ? 'your price base' : 'sample price base, ' + esc(r.name) + ' (not a quote)'}</p>`;
   h += `<div class="kp"><div><b>${money(b.total)}</b>total budget</div><div><b>${b.gfa ? moneyP(b.total / (b.gfa * areaF())) : '—'}</b>per ${areaL()}</div><div><b>${fd(sc.start)} → ${fd(sc.finish)}</b>${sc.T} working days</div><div><b>SPI ${ratio(v.spi)} · CPI ${ratio(v.cpi)}</b>at ${fd(S.cutoff)}${S.progSample ? ' (example)' : ''}</div></div>`;
-  h += '<h2>Budget summary</h2><table><tr><th>WBS</th><th>Chapter</th><th class="n">Total</th><th class="n">%</th></tr>' + b.chapters.map((c) => `<tr><td>${c.wbs}</td><td>${esc(c.name)}</td><td class="n">${money(c.total)}</td><td class="n">${pct(c.total / b.direct, 1)}</td></tr>`).join('') +
+  if (P.has('sum')) h += '<h2>Budget summary</h2><table><tr><th>WBS</th><th>Chapter</th><th class="n">Total</th><th class="n">%</th></tr>' + b.chapters.map((c) => `<tr><td>${c.wbs}</td><td>${esc(c.name)}</td><td class="n">${money(c.total)}</td><td class="n">${pct(c.total / b.direct, 1)}</td></tr>`).join('') +
     `<tr class="tot"><td></td><td>Direct cost</td><td class="n">${money(b.direct)}</td><td></td></tr><tr><td></td><td>General conditions ${S.settings.gc}%</td><td class="n">${money(b.gc)}</td><td></td></tr><tr><td></td><td>${esc(r.ohpLabel)} ${S.settings.ohp}%</td><td class="n">${money(b.ohp)}</td><td></td></tr><tr><td></td><td>Contingency ${S.settings.contingency}%</td><td class="n">${money(b.cont)}</td><td></td></tr><tr class="tot"><td></td><td>TOTAL</td><td class="n">${money(b.total)}</td><td></td></tr></table>`;
-  h += '<h2>Budget</h2><table><tr><th>WBS</th><th>Description</th><th>Unit</th><th class="n">Quantity</th><th class="n">Unit price</th><th class="n">Total</th></tr>';
+  if (P.has('budget')) { h += '<h2>Budget</h2><table><tr><th>WBS</th><th>Description</th><th>Unit</th><th class="n">Quantity</th><th class="n">Unit price</th><th class="n">Total</th></tr>';
   b.chapters.forEach((c) => { h += `<tr class="ch"><td>${c.wbs}</td><td colspan="4">${esc(c.name)}</td><td class="n">${money(c.total)}</td></tr>` + c.items.map((i) => `<tr><td>${i.wbs}</td><td>${esc(i.name)}<br><span class="muted">${esc(i.derived ? i.type : i.key)}</span></td><td>${uL(i.unit)}</td><td class="n">${nf(qD(i.qty, i.unit), 2)}</td><td class="n">${moneyP(pD(i.price, i.unit))}</td><td class="n">${money(i.total)}</td></tr>`).join(''); });
-  h += '</table><h2>Schedule</h2><table><tr><th>#</th><th>Activity</th><th class="n">Days</th><th>Start</th><th>Finish</th><th>Pred.</th><th class="n">Float</th><th class="n">Budget</th></tr>' +
+  h += '</table>'; }
+  if (P.has('sched')) h += '<h2>Schedule</h2><table><tr><th>#</th><th>Activity</th><th class="n">Days</th><th>Start</th><th>Finish</th><th>Pred.</th><th class="n">Float</th><th class="n">Budget</th></tr>' +
     sc.acts.map((a) => `<tr${a.crit ? ' style="color:#b00020"' : ''}><td>${a.id}</td><td>${esc(a.name)}</td><td class="n">${a.dur}</td><td>${fd(a.start)}</td><td>${fd(a.finish)}</td><td>${a.pred.map((p) => p.id).join(', ')}</td><td class="n">${a.tf}</td><td class="n">${money(a.cost)}</td></tr>`).join('') + '</table><p class="muted">Critical activities in red.</p>';
-  h += `<h2>Control at ${fd(S.cutoff)}${S.progSample ? ' (example progress)' : ''}</h2><table><tr><th>Activity</th><th class="n">BAC</th><th class="n">% plan</th><th class="n">% real</th><th class="n">PV</th><th class="n">EV</th><th class="n">AC</th><th class="n">SPI</th><th class="n">CPI</th></tr>` +
+  if (P.has('control')) h += `<h2>Control at ${fd(S.cutoff)}${S.progSample ? ' (example progress)' : ''}</h2><table><tr><th>Activity</th><th class="n">BAC</th><th class="n">% plan</th><th class="n">% real</th><th class="n">PV</th><th class="n">EV</th><th class="n">AC</th><th class="n">SPI</th><th class="n">CPI</th></tr>` +
     v.rows.filter((x) => x.pp > 0 || x.pr > 0).map((x) => `<tr><td>${esc(x.a.name)}</td><td class="n">${money(x.bac)}</td><td class="n">${pct(x.pp)}</td><td class="n">${pct(x.pr)}</td><td class="n">${money(x.pv)}</td><td class="n">${money(x.ev)}</td><td class="n">${x.ac == null ? '' : money(x.ac)}</td><td class="n">${ratio(x.spi)}</td><td class="n">${ratio(x.cpi)}</td></tr>`).join('') +
     `<tr class="tot"><td>TOTAL</td><td class="n">${money(v.bac)}</td><td class="n">${pct(v.pctPlan)}</td><td class="n">${pct(v.pctReal)}</td><td class="n">${money(v.pv)}</td><td class="n">${money(v.ev)}</td><td class="n">${money(v.ac)}</td><td class="n">${ratio(v.spi)}</td><td class="n">${ratio(v.cpi)}</td></tr></table>`;
-  if (S.rfis.length) h += '<h2>RFIs</h2><table><tr><th>No.</th><th>Subject</th><th>Element</th><th>Needed by</th><th>Status</th></tr>' + S.rfis.map((x) => `<tr><td>${esc(x.no)}</td><td>${esc(x.title)}</td><td>${esc(x.elName)}</td><td>${x.due ? fd(x.due) : ''}</td><td>${x.status === 'closed' ? 'answered' : 'open'}</td></tr>`).join('') + '</table>';
+  if (P.has('rfi') && (S.rfis.length || parts.length === 1)) h += '<h2>RFIs</h2>' + (S.rfis.length ? '<table><tr><th>No.</th><th>Subject and question</th><th>Element</th><th>Needed by</th><th>Status</th><th>Answer</th></tr>' + S.rfis.map((x) => `<tr><td>${esc(x.no)}</td><td><b>${esc(x.title)}</b>${x.q ? '<br>' + esc(x.q) : ''}${x.to ? '<br><span class="muted">To: ' + esc(x.to) + '</span>' : ''}</td><td>${esc(x.elName)}${x.guid ? '<br><span class="muted">' + esc(x.guid) + '</span>' : ''}</td><td>${x.due ? fd(x.due) : ''}</td><td>${x.status === 'closed' ? 'answered' : 'open'}</td><td>${esc(x.answer || '')}</td></tr>`).join('') + '</table>' : '<p class="muted">No RFIs yet.</p>');
   h += `<p class="muted" style="margin-top:14pt">${esc(r.basis)} Quantities measured on the 3D model; check them against the drawings. Made with New BIM 5D, zeromouseclicks.com.</p>`;
   return h;
 }
-$('docBtn').addEventListener('click', () => {
-  const css = 'body{font:10.5pt Calibri,Arial,sans-serif;color:#111}h1{font-size:18pt}h2{font-size:13pt;border-bottom:1px solid #999;margin-top:16pt}table{border-collapse:collapse;width:100%;font-size:9pt}th,td{border-bottom:1px solid #ddd;padding:2pt 4pt;text-align:left}td.n,th.n{text-align:right}tr.ch td{background:#eee;font-weight:bold}tr.tot td{font-weight:bold;border-top:1.5px solid #333}.muted{color:#666;font-size:8.5pt}.kp div{display:inline-block;margin-right:18pt}.kp b{display:block;font-size:13pt}';
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Report</title><style>${css}</style></head><body>${reportHTML()}</body></html>`;
-  const name = baseName() + '-5d-report.doc';
-  save(new Blob(['\ufeff' + html], { type: 'application/msword' }), name); toast('Word report saved to your downloads', name);
-});
-$('pdfBtn').addEventListener('click', () => { $('print').innerHTML = reportHTML(); setTimeout(() => window.print(), 60); status('In the print window, choose Save as PDF.'); });
-$('shotBtn').addEventListener('click', () => { requestAnimationFrame(() => renderer.domElement.toBlob((b) => { const n = baseName() + '-3d.png'; save(b, n); toast('Picture saved to your downloads', n); })); });
 
 /* ---------- guided tour ---------- */
 const tour = window.ZSTour({
   key: '5d:toured',
   steps: [
-    { sel: null, title: 'Welcome to New BIM 5D', text: 'New BIM 5D turns a <b>BIM model</b> (Revit <b>.rvt</b> or <b>.ifc</b>) into the five dimensions of a project: the model in <b>3D</b>, its <b>quantities</b>, a priced <b>budget</b>, a <b>schedule</b> that plays in the model (<b>4D</b>) and <b>cost control</b> with an owner\'s dashboard (<b>5D</b>).<br><br>Everything runs in your browser: the model is never uploaded.', before: () => { view('model'); ribbon('home'); } },
+    { sel: null, title: 'Welcome to New BIM 5D', text: 'New BIM 5D turns a <b>BIM model</b> (Revit <b>.rvt</b> or <b>.ifc</b>) into three dimensions of work: <b>3D</b>, the model and its quantities; <b>4D</b>, the schedule that plays in the model; <b>5D</b>, the budget and cost control.<br><br>Everything runs in your browser: the model is never uploaded.', before: () => { view('model'); ribbon('home'); } },
     { sel: '#openBtn', title: '1. Open your model', text: 'Click <b>Open model</b> or drop a <b>.rvt</b> or <b>.ifc</b> anywhere on the window. With <b>Add model</b> you can join the structure or the MEP model to the same project.' },
     { sel: '#sampleBtn', title: 'No model at hand?', text: '<b>Sample</b> opens Snowdon Towers, a real structural model made in Revit 2024, priced and scheduled in about a minute.' },
     { sel: '#regionSel', title: '2. The prices and durations', text: 'Until you load yours, the app prices the model with a <b>sample base</b>: about a hundred assemblies with typical unit prices for the <b>United States</b> (USD) or <b>Colombia</b> (COP), split into materials, labour and equipment, with the <b>output of a crew per day</b> for the durations. Every sample value is marked as such.' },
     { sel: '#tplBtn', title: 'Use your own prices', text: '<b>Template</b> downloads an Excel made for your model: one row per type with its quantity and the price it got. Change what you know and click <b>Upload base</b>. The app recomputes the budget and the schedule at once, and remembers your base in this browser.' },
-    { sel: '#rk', title: 'The project at a glance', text: 'Total budget, cost per m² (or SF) of floor, duration, finish date, and the <b>SPI</b> and <b>CPI</b> at the cut-off date.' },
-    { sel: '#vp', title: '3. The model', text: '<b>Drag</b> to turn, <b>right-drag</b> to slide, <b>scroll</b> to zoom. <b>Click any element</b>: Properties shows its budget item, quantity, unit price, cost, the activity that builds it and its dates.' },
-    { sel: '#props', title: 'Properties', text: 'With nothing selected it shows the budget by chapter: click a chapter to see it in 3D. With an element selected you can <b>raise an RFI</b> about it or <b>change its price</b>.' },
-    { sel: '[data-rp="view"]', title: 'View tools', text: '<b>Plan</b> cuts a level 1.2 m above the floor, <b>Section</b> slices the building, <b>Measure</b> takes distances, and <b>Colour by</b> paints the model by chapter, by cost or by what is priced.', before: () => ribbon('view') },
-    { sel: '[data-rp="4d"]', title: '4. 4D: watch it being built', text: 'Move the date or press <b>Play</b>: the building rises activity by activity. <b>Go to cut-off</b> shows what should be built at the cut-off date in <span style="color:#ff6b7d">red</span> where the site is behind plan.', before: () => ribbon('4d') },
-    { sel: '.side [data-v="qty"]', title: 'Quantities', text: 'Count, length, area and volume measured on the geometry, by type, category, level or floor. Click a row to see those elements.', before: () => ribbon('home') },
-    { sel: '.side [data-v="budget"]', title: 'Budget', text: 'A spreadsheet with chapters and items, unit, quantity, unit price and total, plus general conditions, overhead and profit (AIU) and contingency. Type a unit price to change it. The <b>Unit price analysis</b> tab splits each price; <b>Not priced</b> lists what still needs a price.' },
-    { sel: '.side [data-v="gantt"]', title: 'Schedule and 4D', text: 'A Gantt chart with finish-to-start links and the <b>critical path</b> in red, under the 3D model. Drag the purple date line and the model follows. Click an activity to see its elements.' },
+    { sel: '#asstTop', title: 'The assistant: zero clicks', text: 'Type what you want, like <b>export the budget to Excel</b> or <b>show me the doors</b>, or pick one of its actions. It is <b>not AI</b>: fixed routines look for key words, in English or Spanish, and do the clicks for you.', before: () => { rightTab('asst'); app.classList.add('asst-open'); } },
+    { sel: '#vp', title: '3D Model', text: '<b>Drag</b> to turn, <b>right-drag</b> to slide, <b>scroll</b> to zoom. <b>Click any element</b>: Properties shows its budget item, quantity, unit price, cost, the activity that builds it and its dates.' },
+    { sel: '[data-rp="view"]', title: 'The 3D Model tab', text: '<b>Plan</b> cuts a level 1.2 m above the floor, <b>Section</b> slices the building, <b>Measure</b> takes distances, and <b>Colour by</b> paints the model by chapter, by cost or by what is priced.', before: () => ribbon('view') },
+    { sel: '[data-rp="4d"]', title: 'The 4D Schedule tab', text: 'In BIM, <b>4D is time</b>. The <b>Gantt</b> shows the activities and the <b>critical path</b>. Move the date or press <b>Play</b>: the building rises activity by activity. <b>Go to cut-off</b> shows in <span style="color:#ff6b7d">red</span> where the site is behind plan.', before: () => ribbon('4d') },
+    { sel: '[data-rp="5d"]', title: 'The 5D Budget tab', text: 'In BIM, <b>5D is cost</b>. One click each: the <b>budget</b>, the <b>unit price analysis</b>, what is <b>not priced</b>, <b>cost control</b> by earned value, the owner\'s <b>dashboard</b> and the <b>price base</b>.', before: () => ribbon('5d') },
+    { sel: '.side [data-v="gantt"]', title: '4D Schedule', text: 'A Gantt chart with finish-to-start links and the <b>critical path</b> in red, under the 3D model. Drag the purple date line and the model follows. Click an activity to see its elements.', before: () => ribbon('home') },
+    { sel: '.side [data-v="budget"]', title: '5D Budget', text: 'A spreadsheet with chapters and items, unit, quantity, unit price and total, plus general conditions, overhead and profit (AIU) and contingency. Type a unit price to change it. The <b>Unit price analysis</b> tab splits each price; <b>Not priced</b> lists what still needs a price.' },
     { sel: '.side [data-v="control"]', title: 'Site control', text: 'At a <b>cut-off date</b>, type the % complete and the actual cost of each activity. The app computes PV, EV, AC, <b>SPI</b> and <b>CPI</b>. <b>Example progress</b> fills a clearly marked example so you can see how it works.' },
-    { sel: '.side [data-v="dash"]', title: 'Owner\'s dashboard', text: 'The S-curve, progress by chapter and by floor, late activities and open RFIs, with filters. Ready to show in a meeting.' },
-    { sel: '.side [data-v="base"]', title: 'Price base', text: 'All the prices, outputs and crews the model uses, and the project settings: start date, working days, location factor, indirect costs and crews.' },
-    { sel: '#xlsxBtn', title: '5. Take it with you', text: '<b>Excel</b> saves the budget, unit price analysis, schedule, control and quantities. <b>Word</b> and <b>PDF</b> save a report. <b>Picture</b> saves the 3D view.' },
+    { sel: '#expTop', title: 'Export reports', text: 'Every report in <b>Excel</b>, <b>Word</b> or <b>PDF</b>: the full report, the 5D budget, the 4D schedule, cost control, quantities, the price base template and a picture of the 3D view.', before: () => ribbon('export') },
+    { sel: '.langsw', title: 'English or Spanish', text: '<b>EN · ES</b> switches the whole app between English and Spanish.' },
     { sel: null, title: 'You are ready', text: 'Open your model or try the sample. You can replay this tour from <b>Help</b> at any time.', before: () => { view('model'); ribbon('home'); } },
   ],
 });
@@ -1083,4 +1180,111 @@ const qs = new URLSearchParams(location.search);
 if (qs.has('sample')) openSample();
 if (qs.get('view')) view(qs.get('view'));
 status('Open a Revit .rvt or an .ifc model to begin');
-window.N5D = { S, view, select, recompute, THREE, set4dDay };
+/* ---------- unit price analysis by resource (APU): materials, labour, equipment, transport ---------- */
+let apuOpen = null;
+const AG = [['mat', 'Materials'], ['lab', 'Labour'], ['eq', 'Equipment'], ['tra', 'Transport']];
+const HOURS = /^(h|hr|hrs|hh|hour|hours|hora|horas|h-h)$/i;
+/* resources are kept per metric unit of the item; shown per unit of the user's system */
+function apuRes(i) {
+  const own = S.base.items[i.key];
+  if (own && own.res) return own.res;
+  const a = E.apu(i), lf = +S.settings.locationFactor || 1;
+  const hrs = a.hrs || 0;
+  const f = uF(i.unit);   // lump sums read as 1 per unit of the item, in the user's units
+  return [
+    { g: 'mat', d: T('Materials of the assembly (sample, lump sum)'), u: 'gl', q: f, p: +(a.mat / f).toFixed(4) },
+    hrs ? { g: 'lab', d: T('Crew of') + ' ' + (i.crew || 1) + ' ' + T('(labour-hours)'), u: 'h', q: +hrs.toFixed(5), p: +(a.lab / hrs).toFixed(4) } : { g: 'lab', d: T('Labour (sample, lump sum)'), u: 'gl', q: f, p: +(a.lab / f).toFixed(4) },
+    { g: 'eq', d: T('Equipment and tools (sample, lump sum)'), u: 'gl', q: f, p: +(a.eq / f).toFixed(4) },
+    { g: 'tra', d: T('Transport of materials'), u: 'gl', q: f, p: +((a.tra || 0) / f).toFixed(4) },
+  ].map((r) => Object.assign(r, { lf }));
+}
+function apuEditor(i) {
+  const res = apuRes(i), f = uF(i.unit), u = uL(i.unit), mine = !!(S.base.items[i.key] && S.base.items[i.key].res);
+  let tot = 0; const sums = {};
+  res.forEach((r) => { const v = (r.q / f) * r.p; sums[r.g] = (sums[r.g] || 0) + v; tot += v; });
+  let h = `<div class="apuhead"><b>${esc(i.name)}</b><span class="dim">${T('per')} ${u}</span><span class="grow"></span>${mine ? `<button type="button" class="zs-btn ghost sm" data-apureset="${esc(i.key)}">${T('Back to the sample split')}</button>` : `<span class="dim">${T('Sample split: type over it to make it yours')}</span>`}</div>`;
+  h += `<table class="apuT"><thead><tr><th>${T('Resource')}</th><th>${T('Unit')}</th><th class="n">${T('Quantity per')} ${u}</th><th class="n">${T('Unit price')}</th><th class="n">${T('Partial')}</th><th></th></tr></thead><tbody>`;
+  AG.forEach(([g, name]) => {
+    h += `<tr class="apug"><td colspan="4">${T(name)}</td><td class="n">${moneyP(sums[g] || 0)}</td><td><button type="button" class="lnk" data-apuadd="${g}" title="${T('Add a resource')}">+ ${T('add')}</button></td></tr>`;
+    res.forEach((r, k) => { if (r.g !== g) return;
+      h += `<tr><td><input class="cell w" data-ar="${k}" data-af="d" value="${esc(r.d)}"></td><td><input class="cell u" data-ar="${k}" data-af="u" value="${esc(r.u)}"></td><td class="n"><input class="cell" data-ar="${k}" data-af="q" value="${+(r.q / f).toFixed(5)}"></td><td class="n"><input class="cell" data-ar="${k}" data-af="p" value="${+(+r.p).toFixed(2)}"></td><td class="n">${moneyP((r.q / f) * r.p)}</td><td><button type="button" class="lnk" data-ardel="${k}" title="${T('Remove')}">×</button></td></tr>`; });
+  });
+  h += `<tr class="apug tot"><td colspan="4">${T('Unit price')} (${u})</td><td class="n">${moneyP(tot)}</td><td></td></tr></tbody></table>`;
+  const hrs = res.filter((r) => r.g === 'lab' && HOURS.test(r.u)).reduce((s, r) => s + r.q / f, 0);
+  h += `<p class="fine">${hrs ? T('Labour-hours per') + ' ' + u + ': <b>' + nf(hrs, 3) + '</b> · ' + T('with a crew of') + ' ' + (i.crew || 1) + ' ' + T('the output is') + ' <b>' + nf((i.crew || 1) * 8 / hrs, 2) + ' ' + u + '</b> ' + T('per crew-day, which sets the duration in the 4D schedule.') : T('Give the labour in hours (unit h) and the app works out the output per crew-day and the duration.')} ${T('Quantities are per unit of the item; prices are per unit of the resource, already at this location.')}</p>`;
+  return h;
+}
+function saveApu(i, res) {
+  const f = uF(i.unit), lf = +S.settings.locationFactor || 1;
+  const tot = res.reduce((s, r) => s + r.q * r.p, 0);           // per metric unit of the item
+  const by = (g) => res.filter((r) => r.g === g).reduce((s, r) => s + r.q * r.p, 0);
+  const hrs = res.filter((r) => r.g === 'lab' && HOURS.test(r.u)).reduce((s, r) => s + r.q, 0);
+  editOV((ov) => {
+    const o = ov.items[i.key] = Object.assign(ov.items[i.key] || {}, { res: res.map((r) => ({ g: r.g, d: r.d, u: r.u, q: +r.q, p: +r.p })), price: +(tot / lf).toFixed(4) });
+    if (tot > 0) { o.mat = by('mat') / tot; o.lab = by('lab') / tot; o.eq = by('eq') / tot; o.tra = by('tra') / tot; }
+    if (hrs > 0) o.out = +((i.crew || 1) * 8 / hrs).toFixed(5);
+  });
+  status(T('Unit price analysis saved:') + ' ' + i.name + ' · ' + moneyP(tot / f) + ' / ' + uL(i.unit));
+  void f;
+}
+function wireApu() {
+  const ed = document.querySelector('#bSheet tr.apued'); if (!ed) return;
+  const i = S.itemBy.get(apuOpen) || (S.budget.items.find((x) => x.key === apuOpen)); if (!i) return;
+  const f = uF(i.unit);
+  const cur = () => apuRes(i).map((r) => Object.assign({}, r));
+  ed.addEventListener('click', (e) => e.stopPropagation());
+  $$('[data-ar]', ed).forEach((inp) => inp.addEventListener('change', () => {
+    const res = cur(), r = res[+inp.dataset.ar], k = inp.dataset.af;
+    if (k === 'q') r.q = (parseFloat(inp.value.replace(',', '.')) || 0) * f; else if (k === 'p') r.p = parseFloat(inp.value.replace(',', '.')) || 0; else r[k] = inp.value.trim();
+    saveApu(i, res);
+  }));
+  $$('[data-ardel]', ed).forEach((b) => b.addEventListener('click', () => { const res = cur(); res.splice(+b.dataset.ardel, 1); saveApu(i, res); }));
+  $$('[data-apuadd]', ed).forEach((b) => b.addEventListener('click', () => { const res = cur(); res.push({ g: b.dataset.apuadd, d: T('New resource'), u: b.dataset.apuadd === 'lab' ? 'h' : 'un', q: 0, p: 0 }); saveApu(i, res); }));
+  $$('[data-apureset]', ed).forEach((b) => b.addEventListener('click', () => { editOV((ov) => { const o = ov.items[i.key]; if (o) { delete o.res; delete o.price; delete o.mat; delete o.lab; delete o.eq; delete o.tra; delete o.out; if (!Object.keys(o).length) delete ov.items[i.key]; } }); }));
+}
+
+/* ---------- part of the model shown: say so, and one click (or Esc) shows it all ---------- */
+function partial() { return !!(S.isolate || level || cutPlane.constant < 1e5 || [...hiddenCats].some((c) => !HIDE_FIRST.includes(c))); }
+function isoBar() {
+  const on = S.loaded && partial(); $('isoBar').hidden = !on; if (!on) return;
+  const n = S.isolate ? S.isolate.size : null;
+  $('isoTxt').textContent = n != null ? T('Showing') + ' ' + fint(n) + ' ' + T('of') + ' ' + fint(S.els.length) + ' ' + T('elements') : level ? T('Showing level') + ' ' + level : cutPlane.constant < 1e5 ? T('Plan or section cut on') : T('Some categories are hidden');
+}
+function showAllModel() {
+  S.isolate = null; level = ''; $('levelSel').value = ''; cutPlane.constant = 1e6; $('cut').value = 1000; $('cutv').textContent = 'off';
+  hiddenCats.clear(); HIDE_FIRST.forEach((c) => hiddenCats.add(c)); $$('#chips .chip').forEach((b) => b.classList.toggle('off', hiddenCats.has(b.dataset.cat)));
+  select(null); if (current !== 'gantt') view('model'); cam('iso'); status(T('Showing the whole model.'));
+}
+$('isoAll').addEventListener('click', showAllModel);
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !S.loaded || /INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName)) return; const t = document.querySelector('.zs-tour'); if (t && !t.hidden) return; if (partial() || S.sel != null) showAllModel(); });
+
+/* ---------- assistant (rule-based routines, not AI) ---------- */
+const findLevel = (t) => {
+  if (!S.levels || !S.levels.length) return null;
+  const nrm = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const m = t.match(/\b(?:planta|plan|level|nivel|piso|floor|storey)\b\s*(?:(?:de|del|of|the|el)\s+)*(?:(?:level|nivel|piso|floor)\s+)?([a-z0-9\-_]+)/);
+  const w = m ? m[1] : null; if (!w) return null;
+  const L = S.levels.map((l) => [l.name, nrm(l.name)]);
+  const tok = (n) => n.split(/[\s\-_]+/);
+  const num = /^\d+$/.test(w) ? new RegExp('(^|[^0-9])' + w + '([^0-9]|$)') : null;
+  const hit = L.find(([, n]) => n === w) || L.find(([, n]) => tok(n).includes(w)) || (num && L.find(([, n]) => tok(n).some((x) => num.test(x)))) || L.find(([, n]) => n.includes(w));
+  return hit ? hit[0] : null;
+};
+const asst = initAssistant({
+  S, T, lang: () => lang(), setLang: (l) => window.I18N && window.I18N.set(l), tour: () => tour.start(), REPORTS, doExport,
+  pickBase: () => $('xfile').click(), addModel: () => { addMode = true; $('file').click(); }, openFile: () => { addMode = false; $('file').click(); }, openSample,
+  ribbon: (t) => ribbon(t, true), view, current: () => current, budgetTab, money, moneyC, moneyP, fint, areaF, areaL, R, fd, iso: E.iso, pct, ratio,
+  evm: () => evmNow(), sampleProgress: () => $('sampleProg').click(), setCutoff, setStart: (d) => { S.settings.start = d; saveSettings(); recompute(); },
+  setCrit, play: () => { if (current !== 'gantt') view('model'); $('playBtn').click(); }, set4dDay, dayDate,
+  catName: (e) => catOf(e.cls)[0], isolate: (ids) => { S.isolate = new Set(ids); S.sel = null; app.classList.remove('sel'); if (current !== 'gantt') view('model'); paint(); fitIds(S.isolate); showProps(); $('propsClose').hidden = false; },
+  showAll: showAllModel,
+  findLevel, plan: (name) => { level = name; $('levelSel').value = name; $('planBtn').click(); },
+  xray: (on) => { const x = $('xray'); x.checked = on == null ? !x.checked : on; paint(); if (current !== 'gantt') view('model'); return x.checked; },
+  colorBy: (m) => { $('colorSel').value = m; if (S.on4d) set4d(false); paint(); if (current !== 'gantt') view('model'); },
+  cam: (k) => { if (current !== 'gantt') view('model'); cam(k); },
+  region: (r) => { $('regionSel').value = r; $('regionSel').dispatchEvent(new Event('change')); },
+  units: (u) => { S.settings.units = u; saveSettings(); if (S.loaded) recompute(); else fillBase(); },
+});
+document.addEventListener('langchange', () => { asst.hello(); fillExportRow(); if (S.loaded) { $$('.need').forEach((b) => (b.disabled = false)); recompute(); } });
+window.N5D = { S, view, select, recompute, THREE, set4dDay, asst };
+
