@@ -2,7 +2,8 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
-import { initAssistant } from './assist.js?v=1';
+import { initAssistant } from './assist.js?v=2';
+import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as E from './engine.js?v=2';
@@ -117,6 +118,9 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-sample]')) openSample();
   if (e.target.closest('[data-tour]')) tour.start();
   if (e.target.closest('[data-tpl]')) downloadTemplate();
+  if (e.target.closest('[data-contact]')) { e.preventDefault(); contact(); }
+  if (e.target.closest('[data-copyaddr]')) { e.preventDefault(); copyAddr(); }
+  if (e.target.closest('#contactX')) contact(false);
   if (e.target.closest('[data-upbase]')) $('xfile').click();
   const see = e.target.closest('[data-see]'); if (see) { e.preventDefault(); seeItem(see.dataset.see); }
   const sa = e.target.closest('[data-act]'); if (sa) { e.preventDefault(); pickActivity(sa.dataset.act); }
@@ -130,7 +134,19 @@ function status(text, state) {
   $('statusbar').innerHTML = `<span class="zs-cell"><i></i>${esc(state || 'Ready')}</span>` +
     (S.loaded ? `<span class="zs-cell"><b>${S.models.length}</b> model${S.models.length > 1 ? 's' : ''}</span><span class="zs-cell"><b>${fint(S.els.length)}</b> elements</span>` +
       (b ? `<span class="zs-cell">Budget <b>${moneyC(b.total)}</b></span><span class="zs-cell"><b>${S.sched.T}</b> working days</span>` : '') : '') +
-    `<span class="zs-cell grow">${esc(text)}</span><span class="zs-cell">${esc(S.base && S.base.user ? 'your prices' : 'sample prices')} · nothing uploaded</span>`;
+    `<span class="zs-cell grow">${esc(text)}</span><span class="zs-cell">${esc(S.base && S.base.user ? 'your prices' : 'sample prices')} · nothing uploaded</span>` + CONTACT_CELL;
+}
+const CONTACT_CELL = '<button type="button" class="zs-cell clink" data-contact title="Write to us: suggestions, or work made to measure for your project">Suggestions · custom work</button>';
+/* contact: an address the person writes to from their own email; no form, no server */
+const ADDR = 'zeromouseclicks@agentmail.to';
+function contact(open) {
+  const c = $('contact'), show = open == null ? c.hidden : open;
+  c.hidden = !show; if (show) { c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); }
+}
+function copyAddr() {
+  const done = () => { toast(T('Address copied'), ADDR, T('Paste it into a new email in Gmail, Outlook or the mail service you use.')); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ADDR).then(done, () => prompt('', ADDR));
+  else prompt('', ADDR);
 }
 let toastT = 0;
 function toast(title, sub, hint) {
@@ -923,25 +939,26 @@ $('rfiAdd').addEventListener('click', () => {
 });
 function fillRfis() {
   if (!S.rfis.length) { $('rfiTable').innerHTML = '<p class="none">No RFIs yet.</p>'; return; }
-  $('rfiTable').innerHTML = `<table><thead><tr><th>No.</th><th>Subject</th><th>Element and activity</th><th>Needed by</th><th>Status</th><th>Answer</th><th>Send</th><th></th></tr></thead><tbody>` +
+  $('rfiTable').innerHTML = `<table><thead><tr><th>No.</th><th>Subject</th><th>Element and activity</th><th>Needed by</th><th>Status</th><th>Answer</th><th>Send by your email</th><th></th></tr></thead><tbody>` +
     S.rfis.map((r, i) => `<tr data-i="${i}"><td>${esc(r.no)}</td><td class="w">${esc(r.title)}${r.q ? `<br><span class="dim">${esc(r.q)}</span>` : ''}${r.to ? `<br><span class="dim mono">→ ${esc(r.to)}</span>` : ''}</td><td class="w">${esc(r.elName)}${r.act ? `<br><span class="dim">${esc(r.act)}</span>` : ''}</td><td class="${r.status !== 'closed' && r.due && r.due < E.iso(new Date()) ? 'neg' : ''}">${r.due ? fd(r.due) : ''}</td>` +
       `<td><button type="button" class="lnk st-${r.status}" data-rs="${i}" title="Mark as answered or open">${r.status === 'closed' ? 'answered' : 'open'}</button></td>` +
       `<td><input class="rfians" data-ra="${i}" value="${esc(r.answer || '')}" placeholder="Type the answer when it comes"></td>` +
-      `<td><div class="rfiact"><button type="button" class="zs-btn sm" data-rm="${i}" title="Open your email with this RFI written">Email</button>${r.el != null && S.byId.has(r.el) ? `<button type="button" class="zs-btn ghost sm" data-rp="${i}" title="Save a picture of the element in 3D, to attach to the email">Picture</button>` : ''}</div></td>` +
+      `<td><div class="rfiact"><button type="button" class="zs-btn sm" data-rm="${i}" title="Save this RFI as a PDF, with a picture of the element, to attach to an email">PDF</button><button type="button" class="zs-btn ghost sm" data-rp="${i}" title="Copy the RFI as text, to paste into an email">Copy text</button></div></td>` +
       `<td><button type="button" class="lnk" data-rd="${i}" title="Delete">×</button></td></tr>`).join('') + '</tbody></table>';
   $$('#rfiTable [data-rs]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); const r = S.rfis[+b.dataset.rs]; r.status = r.status === 'closed' ? 'open' : 'closed'; saveRfis(); fillRfis(); }));
   $$('#rfiTable [data-rd]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); S.rfis.splice(+b.dataset.rd, 1); saveRfis(); fillRfis(); }));
   $$('#rfiTable [data-ra]').forEach((x) => { x.addEventListener('click', (ev) => ev.stopPropagation()); x.addEventListener('change', () => { const r = S.rfis[+x.dataset.ra]; r.answer = x.value.trim(); if (r.answer && r.status !== 'closed') r.status = 'closed'; saveRfis(); fillRfis(); }); });
-  $$('#rfiTable [data-rm]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); rfiMail(S.rfis[+b.dataset.rm]); }));
-  $$('#rfiTable [data-rp]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); rfiPicture(S.rfis[+b.dataset.rp]); }));
+  $$('#rfiTable [data-rm]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); rfiPdf(S.rfis[+b.dataset.rm]); }));
+  $$('#rfiTable [data-rp]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); rfiCopy(S.rfis[+b.dataset.rp]); }));
   $$('#rfiTable tbody tr').forEach((tr) => tr.addEventListener('click', () => { const r = S.rfis[+tr.dataset.i]; if (r.el != null && S.byId.has(r.el)) { view('model'); select(r.el); fitIds([r.el]); } }));
 }
-/* an RFI goes out by the person's own email: mailto with the text written, the picture to attach saved apart */
-function rfiMail(r) {
+/* an RFI leaves the app as a PDF (with a picture of the element) that the person attaches to their own email,
+   or as text they copy into it. A web page cannot send email by itself without a server. */
+function rfiText(r) {
   const es = lang() === 'es', e = r.el != null ? S.byId.get(r.el) : null;
   const L = (a, b) => (es ? b : a);
   const project = S.models.map((m) => m.name.replace(/\.(rvt|ifc)$/i, '')).join(' + ');
-  const lines = [
+  return [
     L('Request for information', 'Solicitud de información') + ' ' + r.no + (project ? ' · ' + project : ''), '',
     L('Subject: ', 'Asunto: ') + r.title,
     r.q ? L('Question: ', 'Pregunta: ') + r.q : '',
@@ -949,19 +966,58 @@ function rfiMail(r) {
     r.elName ? L('Element: ', 'Elemento: ') + r.elName : '',
     e && e.cls ? L('Class: ', 'Clase: ') + e.cls : '',
     r.guid || (e && e.guid) ? (e && S.models[e.model] && S.models[e.model].kind === 'Revit' ? 'Revit id: ' : 'GlobalId: ') + (r.guid || e.guid) : '',
-    r.act ? L('Activity in the schedule: ', 'Actividad en la programación: ') + r.act : '', '',
-    r.el != null ? L('A picture of the element is attached.', 'Se adjunta una imagen del elemento.') : '',
-    L('Raised on ', 'Creada el ') + fd(r.created) + L(' with New BIM 5D (zeromouseclicks.com).', ' con New BIM 5D (zeromouseclicks.com).'),
-  ].filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0));
-  const url = 'mailto:' + encodeURIComponent(r.to || '') + '?subject=' + encodeURIComponent(r.no + ' · ' + r.title) + '&body=' + encodeURIComponent(lines.join('\n'));
-  const a = document.createElement('a'); a.href = url; a.click();
-  r.sent = E.iso(new Date()); saveRfis();
-  toast(T('Your email opened with the RFI written'), r.no, r.el != null ? T('Add the picture of the element: click Picture, then attach the file from your downloads.') : T('Choose who it goes to and send it from your email.'));
+    r.act ? L('Activity in the schedule: ', 'Actividad en la programación: ') + r.act : '',
+  ].filter((x, i, a) => x !== '' || (i > 0 && a[i - 1] !== '')).join('\n').trim();
 }
-function rfiPicture(r) {
-  if (r.el == null || !S.byId.has(r.el)) return;
-  view('model'); select(r.el); fitIds([r.el]);
-  setTimeout(() => requestAnimationFrame(() => renderer.domElement.toBlob((b) => { const n = baseName() + '-' + r.no.toLowerCase() + '.png'; save(b, n); toast(T('Picture saved to your downloads'), n, T('Attach it to the RFI email.')); })), 700);
+function rfiCopy(r) {
+  const t = rfiText(r);
+  const done = () => toast(T('RFI text copied'), r.no, T('Paste it into a new email, and attach the RFI PDF.'));
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { prompt('', t); });
+  else { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }
+}
+/* the element seen in 3D, as a JPEG on a dark background */
+function elementJpeg(id) {
+  return new Promise((res) => {
+    if (id == null || !S.byId.has(id)) return res(null);
+    const prevIso = S.isolate, prevSel = S.sel, prevView = current, pos = camera.position.clone(), tgt = controls.target.clone();
+    if (current !== 'model' && current !== 'gantt') view('model');
+    const xr = $('xray'), prevX = xr.checked; xr.checked = true; S.sel = id; paint();
+    /* x-ray and the element with some of the building around it, so the designer can tell where it is */
+    const bx = new THREE.Box3(); (S.meshes.get(id) || []).forEach((m) => bx.expandByObject(m));
+    if (!bx.isEmpty()) { const sz = bx.getSize(new THREE.Vector3()); bx.expandByScalar(Math.max(sz.x, sz.y, sz.z) * 0.35 + 0.3); cam('iso', bx); }
+    setTimeout(() => requestAnimationFrame(() => {
+      const src = renderer.domElement, k = Math.min(1, 1400 / src.width), c = document.createElement('canvas');
+      c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#121214'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+      c.toBlob((b) => { S.isolate = prevIso; S.sel = prevSel; xr.checked = prevX; camera.position.copy(pos); controls.target.copy(tgt); controls.update(); paint(); if (prevView !== current) view(prevView); if (!b) return res(null); b.arrayBuffer().then((buf) => res({ jpeg: new Uint8Array(buf), w: c.width, h: c.height })); }, 'image/jpeg', 0.88);
+    }), 800);
+  });
+}
+async function rfiPdf(r) {
+  const es = lang() === 'es', L = (a, b) => (es ? b : a), e = r.el != null ? S.byId.get(r.el) : null;
+  const project = S.models.map((m) => m.name.replace(/\.(rvt|ifc)$/i, '')).join(' + ');
+  status(T('Making the RFI PDF…'));
+  const pic = await elementJpeg(r.el);
+  const d = makePdf();
+  d.text(L('REQUEST FOR INFORMATION', 'SOLICITUD DE INFORMACIÓN'), { size: 9, bold: true, color: [0.42, 0.33, 0.75], gap: 2 });
+  d.text(r.no + ' · ' + r.title, { size: 17, bold: true, gap: 6 });
+  d.pair(L('Project', 'Proyecto'), project).pair(L('Raised', 'Creada'), fd(r.created)).pair(L('Answer needed by', 'Respuesta requerida para'), r.due ? fd(r.due) : '').pair(L('To', 'Para'), r.to || '')
+    .pair(L('Status', 'Estado'), r.status === 'closed' ? L('answered', 'respondida') : L('open', 'abierta'));
+  d.rule();
+  d.text(L('Question', 'Pregunta'), { size: 11.5, bold: true, gap: 2 }).text(r.q || r.title, { gap: 8 });
+  if (e || r.elName) {
+    d.text(L('Element', 'Elemento'), { size: 11.5, bold: true, gap: 2 });
+    d.pair(L('Type and level', 'Tipo y nivel'), r.elName).pair(L('Class', 'Clase'), e && e.cls).pair(e && S.models[e.model] && S.models[e.model].kind === 'Revit' ? 'Revit id' : 'GlobalId', r.guid || (e && e.guid)).pair(L('Activity', 'Actividad'), r.act).space(6);
+  }
+  if (pic) d.image(pic.jpeg, pic.w, pic.h, 300);
+  d.rule();
+  if (r.answer) d.text(L('Answer', 'Respuesta'), { size: 11.5, bold: true, gap: 2 }).text(r.answer);
+  else d.box(110, L('Answer (to be filled in by the designer)', 'Respuesta (la diligencia el diseñador)'));
+  d.footer(L('Made with New BIM 5D · zeromouseclicks.com · free, in the browser', 'Hecho con New BIM 5D · zeromouseclicks.com · gratis, en el navegador'));
+  const name = baseName() + '-' + r.no.toLowerCase() + '.pdf';
+  save(d.blob(), name);
+  toast(T('RFI PDF saved to your downloads'), name, T('Attach it to an email from your own mail service. Copy text gives you the message to paste.'));
+  status(T('RFI PDF saved: ') + name);
 }
 
 /* ---------- Excel template: download and upload ---------- */
@@ -1277,7 +1333,7 @@ const asst = initAssistant({
   evm: () => evmNow(), sampleProgress: () => $('sampleProg').click(), setCutoff, setStart: (d) => { S.settings.start = d; saveSettings(); recompute(); },
   setCrit, play: () => { if (current !== 'gantt') view('model'); $('playBtn').click(); }, set4dDay, dayDate,
   catName: (e) => catOf(e.cls)[0], isolate: (ids) => { S.isolate = new Set(ids); S.sel = null; app.classList.remove('sel'); if (current !== 'gantt') view('model'); paint(); fitIds(S.isolate); showProps(); $('propsClose').hidden = false; },
-  showAll: showAllModel,
+  showAll: showAllModel, contact: () => contact(true),
   findLevel, plan: (name) => { level = name; $('levelSel').value = name; $('planBtn').click(); },
   xray: (on) => { const x = $('xray'); x.checked = on == null ? !x.checked : on; paint(); if (current !== 'gantt') view('model'); return x.checked; },
   colorBy: (m) => { $('colorSel').value = m; if (S.on4d) set4d(false); paint(); if (current !== 'gantt') view('model'); },
