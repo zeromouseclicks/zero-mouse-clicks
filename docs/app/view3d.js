@@ -11,9 +11,9 @@
   function lib() {
     if (mods) return mods;
     mods = Promise.all([
-      import(CDN + '/+esm'),
-      import(CDN + '/examples/jsm/controls/OrbitControls.js/+esm'),
-      import(CDN + '/examples/jsm/exporters/GLTFExporter.js/+esm')
+      import(CDN + '/build/three.module.js'),   // the page's import map maps 'three' here and checks each file's integrity
+      import(CDN + '/examples/jsm/controls/OrbitControls.js'),
+      import(CDN + '/examples/jsm/exporters/GLTFExporter.js')
     ]).then(function (m) { T = m[0]; return { OrbitControls: m[1].OrbitControls, GLTFExporter: m[2].GLTFExporter }; });
     mods.catch(function () { mods = null; });
     return mods;

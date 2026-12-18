@@ -33,8 +33,10 @@ export function encode(text, L = 24, K = 12, B = 16384) {
 }
 
 let ready = null;
+/* Subresource integrity: the browser refuses the file if the CDN ever serves different bytes. */
+const SRI = { [ORT + 'ort.min.js']: 'sha384-RPL/K8tc0JVaNWsunkEmCzLeieefvFX2UCRLKLmLVChCI6P+CTKhzqF7VIeCc3Zp' };
 function loadScript(src) {
-  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; if (SRI[src]) { s.integrity = SRI[src]; s.crossOrigin = 'anonymous'; } s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
 }
 /* Loads the runtime and the model once; resolves to null if this browser cannot run it (the routines still work). */
 export function load() {
