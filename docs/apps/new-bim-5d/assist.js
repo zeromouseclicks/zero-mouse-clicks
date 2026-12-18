@@ -1,6 +1,8 @@
 /* New BIM 5D assistant: type what you want, or pick an action, and it is done for you.
-   It is NOT AI: a fixed list of routines, each found by keyword rules in English and Spanish.
+   What people type is read by the app's own AI model (brain.js: trained from scratch, runs in this browser, free),
+   which picks one of the routines below; key-word rules stay as the backup when the model is unsure or cannot load.
    Nothing is sent anywhere. initAssistant(api) receives the app's own functions. */
+import * as brain from './brain.js?v=1';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -29,7 +31,7 @@ export function initAssistant(A) {
   const log = $('alog'), sug = $('asug'), form = $('aform'), q = $('aq');
 
   function say(html, chips, who) {
-    const d = document.createElement('div'); d.className = 'amsg ' + (who || 'bot');
+    const d = document.createElement('div'); d.className = 'amsg ' + (who || 'bot'); if (who !== 'me' && why) d.title = why;
     d.innerHTML = html + (chips && chips.length ? '<div class="achips">' + chips.map((c) => chip(c)).join('') + '</div>' : '');
     log.appendChild(d); log.scrollTop = log.scrollHeight;
     while (log.children.length > 60) log.firstChild.remove();
@@ -92,13 +94,14 @@ export function initAssistant(A) {
 
   /* ---- the routines, tried in order; each returns true when it handled the request ---- */
   const R = [];
-  const add = (test, run) => R.push({ test, run });
+  let named = null;   // the name of the next routine, for the ones the AI model calls with their own words
+  const add = (test, run) => { R.push({ test, run, name: named }); named = null; };
   const EXPORT = /\b(export|exporta\w*|download|descarga\w*|baja\w*|save|guarda\w*|print|imprim\w*|report|reporte|informe|generate|genera\w*)\b/;
   const FORMAT = /\b(excel|xlsx|spreadsheet|hoja de calculo|pdf|word|docx?|png|picture|image|imagen|foto|captura|screenshot)\b/;
 
   add((t) => /^(help|ayuda|hi|hello|hola|buenas|menu|options|opciones)$|what can you do|que (puedes|sabes) hacer|como funciona|comandos|instrucciones/.test(t), () => {
-    say(L('I am a set of <b>routines, not AI</b>: I look for key words in what you type and run the matching action. Some things you can ask:',
-      'Soy un conjunto de <b>rutinas, no IA</b>: busco palabras clave en lo que escribes y ejecuto la acción que corresponde. Algunas cosas que puedes pedir:') +
+    say(L('I am <b>New BIM 5D\'s own AI model</b>, small and trained only for this app. I run in your browser, free, and nothing you type leaves it. Tell me in your own words what you want and I do it. Some things you can ask:',
+      'Soy el <b>modelo de IA propio de New BIM 5D</b>, pequeño y entrenado solo para esta app. Corro en tu navegador, gratis, y nada de lo que escribes sale de él. Dime con tus palabras qué quieres y lo hago. Algunas cosas que puedes pedir:') +
       '<ul>' + L('<li><b>Open</b> the sample or my model · add the structure model</li><li><b>How much</b> does it cost? · <b>how long</b> does it take? · most expensive items</li><li><b>Export</b> the budget / schedule / control / quantities to Excel or PDF · full report in Word</li><li><b>Play</b> the 4D · show the model on <b>March 2027</b> · day 40 · 50%</li><li>Critical path · cut-off on 2027-05-01 · example progress · SPI and CPI</li><li>Show me the <b>doors</b> · how many columns · plan of level 2 · top view · x-ray · colour by cost</li><li>Prices in Colombia / US · metric or imperial units · start on 2027-02-01</li><li>Template · upload my prices · tour · switch to Spanish</li><li>Save my project · suggestions · custom work</li>',
         '<li><b>Abrir</b> el ejemplo o mi modelo · agregar el modelo de estructura</li><li>¿<b>Cuánto cuesta</b>? · ¿<b>cuánto dura</b>? · ítems más costosos</li><li><b>Exportar</b> presupuesto / programación / control / cantidades a Excel o PDF · informe completo en Word</li><li><b>Reproducir</b> el 4D · ver el modelo en <b>marzo 2027</b> · día 40 · 50%</li><li>Ruta crítica · corte al 2027-05-01 · avance de ejemplo · SPI y CPI</li><li>Muéstrame las <b>puertas</b> · cuántas columnas · planta del nivel 2 · vista superior · rayos X · colorear por costo</li><li>Precios de Colombia / EE. UU. · unidades métricas o imperiales · iniciar el 2027-02-01</li><li>Plantilla · subir mis precios · recorrido · cambiar a inglés</li><li>Guardar mi proyecto · sugerencias · trabajo a la medida</li>') + '</ul>');
     return true;
@@ -178,12 +181,15 @@ export function initAssistant(A) {
     return true;
   });
   add((t) => /(example|sample|ejemplo) (progress|de avance|de progreso)|(avance|progreso) de ejemplo/.test(t), () => { if (!A.S.loaded) return needModel(); A.view('control'); A.sampleProgress(); say(L('Example progress filled in and marked as an example. Type your own over it.', 'Avance de ejemplo cargado y marcado como ejemplo. Escribe el tuyo encima.'), [['SPI / CPI', 'spi cpi']]); return true; });
+  named = 'cutoff';
   add((t) => /\b(cut-?off|corte)\b/.test(t) && dateOf(t), (t) => { if (!A.S.loaded) return needModel(); const d = dateOf(t); A.setCutoff(d); A.view('control'); say(L(`Cut-off set to <b>${A.fd(d)}</b>.`, `Corte en <b>${A.fd(d)}</b>.`), [['SPI / CPI', 'spi cpi']]); return true; });
+  named = 'start_date';
   add((t) => /\b(start|starts|empiez\w*|empez\w*|inici\w*|arranc\w*|comienz\w*)\b/.test(t) && dateOf(t), (t) => { if (!A.S.loaded) return needModel(); const d = dateOf(t); A.setStart(d); A.view('gantt'); say(L(`The work now starts on <b>${A.fd(d)}</b> and finishes on <b>${A.fd(A.S.sched.finish)}</b>.`, `La obra ahora empieza el <b>${A.fd(d)}</b> y termina el <b>${A.fd(A.S.sched.finish)}</b>.`)); return true; });
 
   /* 4D */
   add((t) => /critical|critic[oa]/.test(t), (t) => { if (!A.S.loaded) return needModel(); A.setCrit(!/\b(all|todas|off|quita\w*|hide)\b/.test(t)); const n = A.S.sched.acts.filter((a) => a.crit).length; say(L(`Showing the <b>${n} critical activities</b>: any delay in them delays the finish.`, `Se muestran las <b>${n} actividades críticas</b>: cualquier retraso en ellas retrasa el final.`), [[L('All activities', 'Todas las actividades'), 'critical off']]); return true; });
   add((t) => /\b(play|reproduc\w*|simula\w*|anima\w*|pause|pausa)\b|watch it|ver como se construye|construir el edificio|build it/.test(t), () => { if (!A.S.loaded) return needModel(); A.play(); say(L('Playing the construction sequence. Ask me again to pause.', 'Reproduciendo la secuencia constructiva. Pídemelo otra vez para pausar.')); return true; });
+  named = 'go_day';
   add((t) => parseDay(t) != null && /\b(day|dia|week|semana|month|mes|date|fecha|on|at|in|en|al|el|go|ir|show|muestra\w*|ver|built|construido|4d|model|modelo)\b|%|\d{4}/.test(t) && !/\b(level|nivel|piso|floor|planta|plan)\b/.test(t), (t) => {
     if (!A.S.loaded) return needModel();
     const d = Math.max(0, Math.min(A.S.sched.T, parseDay(t))); A.set4dDay(d); if (A.current() !== 'gantt') A.view('model');
@@ -194,6 +200,7 @@ export function initAssistant(A) {
   });
 
   /* finding things in the model */
+  named = 'how_many';
   add((t) => /how many|cuant[oa]s/.test(t) && catIn(t).length, (t) => {
     if (!A.S.loaded) return needModel();
     const cs = catIn(t), ids = A.S.els.filter((e) => cs.includes(A.catName(e))).map((e) => e.id);
@@ -202,6 +209,7 @@ export function initAssistant(A) {
     return true;
   });
   add((t) => /\b(show all|show everything|everything|reset|clear|limpia\w*|mostrar todo|muestra todo|ver todo|todo el modelo|quita(r)? (el )?filtro)\b/.test(t), () => { if (!A.S.loaded) return needModel(); A.showAll(); say(L('Showing the whole model.', 'Se ve todo el modelo.')); return true; });
+  named = 'plan_level';
   add((t) => /\b(plan|planta|level|nivel|piso|floor|storey)\b/.test(t) && A.S.loaded && A.findLevel(t), (t) => { const l = A.findLevel(t); A.plan(l); say(L(`Plan of <b>${escH(l)}</b>, cut 1.2 m above the floor.`, `Planta de <b>${escH(l)}</b>, cortada a 1,2 m sobre el piso.`), [[L('Back to 3D', 'Volver al 3D'), 'show all']]); return true; });
   add((t) => /\b(x-?ray|rayos x|transparen\w*)\b/.test(t), (t) => { if (!A.S.loaded) return needModel(); const on = A.xray(/\b(off|quita\w*|sin|no)\b/.test(t) ? false : null); say(on ? L('X-ray on.', 'Rayos X activados.') : L('X-ray off.', 'Rayos X desactivados.')); return true; });
   add((t) => /\b(colou?r|colorea\w*|pinta\w*)\b/.test(t), (t) => {
@@ -235,6 +243,7 @@ export function initAssistant(A) {
   add((t) => GO.some(([re]) => re.test(t)), (t) => { const g = GO.find(([re]) => re.test(t)); if (!A.S.loaded && !/help|ayuda|faq|preguntas/.test(t)) return needModel(); say(g[1]()); return true; });
 
   /* last: a category or a type name the person typed, shown in 3D */
+  named = 'find';
   add((t) => A.S.loaded && (catIn(t).length || /\b(find|search|busca\w*|show me|muestra\w*|ensena\w*|where|donde|select|selecciona\w*|ver)\b\s+\S/.test(t)), (t) => {
     let cs = catIn(t), ids;
     if (cs.length) ids = A.S.els.filter((e) => cs.includes(A.catName(e))).map((e) => e.id);
@@ -244,24 +253,97 @@ export function initAssistant(A) {
     return true;
   });
 
-  function ask(text) {
+  /* ---- the app's own AI model: what each of its answers does ---- */
+  // actions that need nothing from the words: the model's answer becomes the routine's own command
+  const CANON = { help: 'help', contact: 'contact', lang_es: 'spanish', lang_en: 'english', tour: 'tour', template: 'template', upload_prices: 'upload my prices',
+    add_model: 'add model', open_sample: 'open the sample', open_file: 'open my model', export_full: 'export full', export_budget: 'export budget',
+    export_sched: 'export schedule', export_control: 'export control', export_qty: 'export quantities', export_pic: 'export picture', export_menu: 'export',
+    cost_total: 'how much', duration: 'how long', most_expensive: 'most expensive', evm_status: 'spi cpi', sample_progress: 'example progress',
+    critical_on: 'critical', critical_off: 'critical off', play: 'play', show_all: 'show all', xray_on: 'x-ray', xray_off: 'x-ray off',
+    color_cost: 'colour cost', color_chapter: 'colour chapter', color_priced: 'colour priced', color_model: 'colour model', cam_top: 'top view',
+    cam_front: 'front view', cam_fit: 'fit', cam_iso: 'iso', region_co: 'colombia', region_us: 'usd', units_imperial: 'imperial', units_metric: 'metric',
+    view_unpriced: 'not priced', view_apu: 'apu', view_dash: 'dashboard', view_base: 'price base', view_qty: 'quantities', view_control: 'control',
+    view_budget: 'budget', view_gantt: 'schedule', view_rfi: 'rfi', view_model: '3d', view_help: 'faq' };
+  const FMTW = { xlsx: ' excel', pdf: ' pdf', doc: ' word', png: ' png', none: '' };
+  const LABEL = { help: ['What can you do?', '¿Qué puedes hacer?'], contact: ['Suggestions or custom work', 'Sugerencias o trabajo a la medida'], lang_es: ['Spanish', 'Español'],
+    lang_en: ['English', 'Inglés'], tour: ['Guided tour', 'Recorrido guiado'], template: ['Price template', 'Plantilla de precios'], upload_prices: ['Upload my prices', 'Subir mis precios'],
+    add_model: ['Add another model', 'Agregar otro modelo'], open_sample: ['Try the sample model', 'Probar el modelo de ejemplo'], open_file: ['Open my model', 'Abrir mi modelo'],
+    export_full: ['Full report', 'Informe completo'], export_budget: ['Export the budget', 'Exportar el presupuesto'], export_sched: ['Export the schedule', 'Exportar la programación'],
+    export_control: ['Export the control', 'Exportar el control'], export_qty: ['Export the quantities', 'Exportar las cantidades'], export_pic: ['Picture of the 3D', 'Imagen del 3D'],
+    export_menu: ['All the reports', 'Todos los informes'], cost_total: ['How much does it cost?', '¿Cuánto cuesta?'], duration: ['How long does it take?', '¿Cuánto dura la obra?'],
+    most_expensive: ['Most expensive items', 'Ítems más costosos'], evm_status: ['SPI and CPI', 'SPI y CPI'], sample_progress: ['Example progress', 'Avance de ejemplo'],
+    cutoff: ['Set the cut-off date', 'Fecha de corte'], start_date: ['Set the start date', 'Fecha de inicio'], critical_on: ['Critical path', 'Ruta crítica'], critical_off: ['All activities', 'Todas las actividades'],
+    play: ['Play the 4D', 'Reproducir el 4D'], go_day: ['Model on a date', 'Modelo en una fecha'], how_many: ['Count elements', 'Contar elementos'], find: ['Find in the model', 'Buscar en el modelo'],
+    show_all: ['Show everything', 'Mostrar todo'], plan_level: ['Plan of a level', 'Planta de un nivel'], xray_on: ['X-ray', 'Rayos X'], xray_off: ['X-ray off', 'Quitar rayos X'],
+    color_cost: ['Colour by cost', 'Colorear por costo'], color_chapter: ['Colour by chapter', 'Colorear por capítulo'], color_priced: ['Colour priced / not priced', 'Colorear con y sin precio'],
+    color_model: ['Model colours', 'Colores del modelo'], cam_top: ['Top view', 'Vista superior'], cam_front: ['Front view', 'Vista frontal'], cam_fit: ['Zoom to fit', 'Encuadrar'], cam_iso: ['Isometric view', 'Vista isométrica'],
+    region_co: ['Colombia prices', 'Precios de Colombia'], region_us: ['US prices', 'Precios de EE. UU.'], units_imperial: ['US units', 'Unidades de EE. UU.'], units_metric: ['Metric units', 'Unidades métricas'],
+    view_unpriced: ['Not priced', 'Sin precio'], view_apu: ['Unit price analysis', 'Análisis de precios unitarios'], view_dash: ['Dashboard', 'Tablero'], view_base: ['Price base', 'Base de precios'],
+    view_qty: ['Quantities', 'Cantidades'], view_control: ['Cost control', 'Control de costos'], view_budget: ['Budget', 'Presupuesto'], view_gantt: ['Schedule', 'Programación'],
+    view_rfi: ['RFIs', 'RFIs'], view_model: ['3D model', 'Modelo 3D'], view_help: ['Help', 'Ayuda'] };
+  const SURE = 0.6, MAYBE = 0.15;
+  const named_ = (n) => R.find((r) => r.name === n);
+  const levelChips = () => (A.S.levels || []).slice(0, 8).map((l) => [L('Plan of ', 'Planta de ') + l.name, 'plan ' + l.name]);
+  const rules = (t) => { for (const r of R) if (r.test(t)) { if (r.run(t)) return true; } return false; };
+
+  /* does what the model understood; false if it cannot (the key-word rules then get their turn) */
+  function act(pr, t) {
+    const it = pr.intent;
+    if (CANON[it] != null) { const c = CANON[it] + (it.startsWith('export_') ? FMTW[pr.pf > 0.6 ? pr.fmt : 'none'] : ''); return rules(c); }
+    const r = named_(it);
+    if (it === 'cutoff' || it === 'start_date') {
+      if (dateOf(t)) return r.run(t);
+      say(it === 'cutoff' ? L('Which cut-off date? For example <b>cut-off 2027-05-01</b>.', '¿Qué fecha de corte? Por ejemplo <b>corte al 2027-05-01</b>.') : L('Which start date? For example <b>start on 2027-02-01</b>.', '¿Qué fecha de inicio? Por ejemplo <b>iniciar el 2027-02-01</b>.'));
+      return true;
+    }
+    if (!A.S.loaded) return needModel();
+    if (it === 'go_day') {
+      if (parseDay(t) != null) return r.run(t);
+      say(L('Which moment? For example <b>day 40</b>, <b>week 12</b>, <b>March 2027</b> or <b>50%</b>.', '¿Qué momento? Por ejemplo <b>día 40</b>, <b>semana 12</b>, <b>marzo 2027</b> o <b>50%</b>.'), [[L('Halfway', 'La mitad'), 'go to 50%'], [L('The end', 'El final'), 'go to the end']]);
+      return true;
+    }
+    if (it === 'plan_level') {
+      if (A.findLevel(t)) return r.run(t);
+      say(L('Which level?', '¿Qué nivel?'), levelChips()); return true;
+    }
+    if (it === 'how_many' && catIn(t).length) return r.run(t);
+    if (it === 'how_many' || it === 'find') return named_('find').run(t);
+    return false;
+  }
+
+  let why = '';   // shown when hovering an answer: what the model understood
+  async function ask(text, viaChip) {
     const raw = String(text || '').trim(); if (!raw) return;
     const t = norm(raw);
     said = SPANISH.test(raw.toLowerCase()) || SPANISH.test(t) ? 'es' : ENGLISH.test(t) ? 'en' : null;
     say(escH(raw), null, 'me');
     try {
-      for (const r of R) if (r.test(t)) { if (r.run(t)) { said = null; fillSug(); return; } }
+      // buttons carry the routines' own commands; typed words go to the model first
+      const pr = viaChip ? null : await brain.predict(raw);
+      if (pr && pr.pl > 0.8) said = pr.lang;
+      why = pr ? `AI: ${pr.intent} ${Math.round(pr.p * 100)}%` : '';
+      if (pr && pr.p >= SURE && pr.intent !== 'none' && act(pr, t)) return done();
+      why = pr ? why + ' · rules' : '';
+      if (rules(t)) return done();
+      if (pr && pr.intent === 'none' && pr.p >= SURE) {
+        say(L('That is outside what I know. I am this app\'s own small AI model: I understand what you want to do <b>in New BIM 5D</b>, like these:', 'Eso está fuera de lo que sé. Soy el modelo de IA propio de esta app, pequeño: entiendo lo que quieres hacer <b>en New BIM 5D</b>, como esto:'), suggestions().slice(0, 6));
+        return done();
+      }
+      const maybe = pr ? pr.top.filter(([i, p]) => p >= MAYBE && i !== 'none' && LABEL[i] && CANON[i] != null) : [];
+      if (maybe.length) { say(L('Did you mean one of these?', '¿Quisiste decir alguna de estas?'), maybe.map(([i]) => [LABEL[i][es() ? 1 : 0], CANON[i]])); return done(); }
     } catch (err) { console.error(err); say(L('That did not work: ', 'Eso no funcionó: ') + escH(err.message || err)); return; }
-    said = said || null;
-    say(L('I did not find a routine for that. I work with key words, not AI. Try one of these, or type <b>help</b>:', 'No encontré una rutina para eso. Funciono con palabras clave, no con IA. Prueba una de estas, o escribe <b>ayuda</b>:'), suggestions().slice(0, 6));
+    say(L('I did not understand that. Try one of these, or type <b>help</b>:', 'No entendí eso. Prueba una de estas, o escribe <b>ayuda</b>:'), suggestions().slice(0, 6));
+    done();
   }
+  function done() { said = null; why = ''; fillSug(); }
   form.addEventListener('submit', (e) => { e.preventDefault(); const v = q.value; q.value = ''; ask(v); });
-  document.addEventListener('click', (e) => { const c = e.target.closest('[data-ask]'); if (c) { e.preventDefault(); ask(c.dataset.ask === 'export' ? 'export' : c.dataset.ask); } });
+  document.addEventListener('click', (e) => { const c = e.target.closest('[data-ask]'); if (c) { e.preventDefault(); ask(c.dataset.ask, true); } });
+  q.addEventListener('focus', () => brain.load(), { once: true });
 
   function hello() {
-    log.innerHTML = '';
-    say(L('Hi. Tell me what you want, for example <b>export the budget to Excel</b> or <b>show me the doors</b>, and I do it for you. I work with <b>routines</b> (key words), <b>not AI</b>.',
-      'Hola. Dime qué quieres, por ejemplo <b>exporta el presupuesto a Excel</b> o <b>muéstrame las puertas</b>, y lo hago por ti. Funciono con <b>rutinas</b> (palabras clave), <b>no con IA</b>.'));
+    log.innerHTML = ''; said = null;
+    say(L('Hi. Tell me what you want in your own words, for example <b>put the budget in a spreadsheet</b> or <b>where are the doors?</b>, and I do it for you.',
+      'Hola. Dime con tus palabras qué quieres, por ejemplo <b>pásame el presupuesto en Excel</b> o <b>¿dónde están las puertas?</b>, y lo hago por ti.'));
     fillSug();
   }
   hello();

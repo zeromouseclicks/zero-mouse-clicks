@@ -2,7 +2,7 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
-import { initAssistant } from './assist.js?v=2';
+import { initAssistant } from './assist.js?v=3';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -1253,7 +1253,7 @@ const tour = window.ZSTour({
     { sel: '#sampleBtn', title: 'No model at hand?', text: '<b>Sample</b> opens Snowdon Towers, a real structural model made in Revit 2024, priced and scheduled in about a minute.' },
     { sel: '#regionSel', title: '2. The prices and durations', text: 'Until you load yours, the app prices the model with a <b>sample base</b>: about a hundred assemblies with typical unit prices for the <b>United States</b> (USD) or <b>Colombia</b> (COP), split into materials, labour and equipment, with the <b>output of a crew per day</b> for the durations. Every sample value is marked as such.' },
     { sel: '#tplBtn', title: 'Use your own prices', text: '<b>Template</b> downloads an Excel made for your model: one row per type with its quantity and the price it got. Change what you know and click <b>Upload base</b>. The app recomputes the budget and the schedule at once, and remembers your base in this browser.' },
-    { sel: '#asstTop', title: 'The assistant: zero clicks', text: 'Type what you want, like <b>export the budget to Excel</b> or <b>show me the doors</b>, or pick one of its actions. It is <b>not AI</b>: fixed routines look for key words, in English or Spanish, and do the clicks for you.', before: () => { rightTab('asst'); app.classList.add('asst-open'); } },
+    { sel: '#asstTop', title: 'The assistant: zero clicks', text: 'Type what you want, like <b>export the budget to Excel</b> or <b>show me the doors</b>, or pick one of its actions. It is <b>the app’s own AI model</b>, small and trained only for New BIM 5D: it understands English and Spanish, runs in your browser for free, and does the clicks for you.', before: () => { rightTab('asst'); app.classList.add('asst-open'); } },
     { sel: '#vp', title: '3D Model', text: '<b>Drag</b> to turn, <b>right-drag</b> to slide, <b>scroll</b> to zoom. <b>Click any element</b>: Properties shows its budget item, quantity, unit price, cost, the activity that builds it and its dates.' },
     { sel: '[data-rp="view"]', title: 'The 3D Model tab', text: '<b>Plan</b> cuts a level 1.2 m above the floor, <b>Section</b> slices the building, <b>Measure</b> takes distances, and <b>Colour by</b> paints the model by chapter, by cost or by what is priced.', before: () => ribbon('view') },
     { sel: '[data-rp="4d"]', title: 'The 4D Schedule tab', text: 'In BIM, <b>4D is time</b>. The <b>Gantt</b> shows the activities and the <b>critical path</b>. Move the date or press <b>Play</b>: the building rises activity by activity. <b>Go to cut-off</b> shows in <span style="color:#ff6b7d">red</span> where the site is behind plan.', before: () => ribbon('4d') },
@@ -1352,7 +1352,7 @@ function showAllModel() {
 $('isoAll').addEventListener('click', showAllModel);
 document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !S.loaded || /INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName)) return; const t = document.querySelector('.zs-tour'); if (t && !t.hidden) return; if (partial() || S.sel != null) showAllModel(); });
 
-/* ---------- assistant (rule-based routines, not AI) ---------- */
+/* ---------- assistant (own AI model in brain.js + key-word routines in assist.js) ---------- */
 const findLevel = (t) => {
   if (!S.levels || !S.levels.length) return null;
   const nrm = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

@@ -1,0 +1,109 @@
+text	intent	fmt
+how much is this whole thing going to set me back	cost_total	none
+what's the price tag on this building	cost_total	none
+dime el valor de la obra completa	cost_total	none
+cuánta plata necesito para construir esto	cost_total	none
+what's the cost per square meter	cost_total	none
+when will the building be finished	duration	none
+how many working days does the job need	duration	none
+para cuándo queda lista la obra	duration	none
+cuántas semanas dura la construcción	duration	none
+put the budget in a spreadsheet	export_budget	xlsx
+I need the estimate as an excel file to send to the client	export_budget	xlsx
+mándame el presupuesto en excel	export_budget	xlsx
+exportar presupuesto pdf	export_budget	pdf
+can I have the gantt as pdf	export_sched	pdf
+bájame el cronograma en excel	export_sched	xlsx
+download the schedule	export_sched	none
+quiero el informe completo en word	export_full	doc
+give me a full word report	export_full	doc
+full report pdf	export_full	pdf
+export the quantity takeoff to excel	export_qty	xlsx
+las cantidades de obra en excel por favor	export_qty	xlsx
+save a picture of the 3d model	export_pic	png
+guarda una imagen de lo que estoy viendo	export_pic	png
+earned value report in excel	export_control	xlsx
+el reporte de valor ganado en pdf	export_control	pdf
+which things cost the most money	most_expensive	none
+cuáles son las partidas más caras	most_expensive	none
+show me where all the doors are	find	none
+dónde quedan las ventanas	find	none
+highlight every column	find	none
+resáltame las vigas	find	none
+how many windows does it have	how_many	none
+cuántas puertas tiene el edificio	how_many	none
+count the beams	how_many	none
+how many walls are in the model	how_many	none
+show me level 3 in plan	plan_level	none
+quiero ver la planta del piso 2	plan_level	none
+cut at level 5	plan_level	none
+what will the building look like in week 10	go_day	none
+cómo va a estar el edificio en junio de 2027	go_day	none
+show me the model halfway through	go_day	none
+day 50	go_day	none
+animate the build sequence	play	none
+quiero ver la construcción animada	play	none
+which tasks are on the critical path	critical_on	none
+cuál es la ruta crítica	critical_on	none
+are we late on the project	evm_status	none
+vamos atrasados o adelantados	evm_status	none
+what's our cpi	evm_status	none
+put in some fake progress so I can see	sample_progress	none
+pon un avance de mentiras para probar	sample_progress	none
+cut-off date 2027-04-30	cutoff	none
+corte al 30 de abril de 2027	cutoff	none
+the project starts on 2027-02-01	start_date	none
+la obra arranca el 1 de marzo de 2027	start_date	none
+let me open my own revit file	open_file	none
+quiero cargar mi archivo ifc	open_file	none
+I just want to see an example	open_sample	none
+muéstrame la demo	open_sample	none
+add the MEP model to this one	add_model	none
+quiero sumar el modelo estructural	add_model	none
+where do I get the excel to put my prices	template	none
+descargar formato para mis precios	template	none
+I have my own prices in excel, load them	upload_prices	none
+cargar mi propia base de precios	upload_prices	none
+switch the app to spanish	lang_es	none
+ponlo en inglés	lang_en	none
+can you speak english	lang_en	none
+give me a guided tour	tour	none
+quiero el tutorial	tour	none
+hi there	help	none
+hola, qué haces	help	none
+what can this assistant do for me	help	none
+I want to talk to someone about a custom version	contact	none
+quiero sugerir una mejora	contact	none
+see through the model	xray_on	none
+quita la transparencia	xray_off	none
+paint elements by how much they cost	color_cost	none
+colorea según el costo	color_cost	none
+colour by trade	color_chapter	none
+go back to the normal colours	color_model	none
+look at it from above	cam_top	none
+vista de frente	cam_front	none
+zoom to see the whole building	cam_fit	none
+isometric	cam_iso	none
+use bogotá prices	region_co	none
+switch to dollar prices	region_us	none
+show quantities in feet	units_imperial	none
+change to meters	units_metric	none
+which items don't have a price	view_unpriced	none
+abre el análisis de precios unitarios	view_apu	none
+open the dashboard	view_dash	none
+muestra la curva s	view_dash	none
+edit the price base	view_base	none
+see the quantities table	view_qty	none
+enter the progress of this week	view_control	none
+open the budget	view_budget	none
+ver el gantt	view_gantt	none
+I have a question for the architect about this beam	view_rfi	none
+back to the 3d	view_model	none
+show everything again	show_all	none
+quita el aislamiento y muestra todo	show_all	none
+what's the weather in bogotá	none	none
+write a song about concrete	none	none
+cuál es el mejor equipo de fútbol	none	none
+how do I design a foundation	none	none
+recomiéndame un libro	none	none
+asdkjh	none	none
