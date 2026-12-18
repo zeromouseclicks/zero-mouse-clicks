@@ -25,8 +25,21 @@ export const available = () => !!MODEL && gpu;
 export const wanted = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
 export const webgpu = () => !!navigator.gpu;
 
-let ready = null, state = 'off';
+let ready = null, state = 'off', why = '';
 export const status = () => state;
+export const reason = () => why;
+const listeners = [];
+export const onChange = (f) => listeners.push(f);
+
+/* If the 3D view loses the graphics card while this model is on (seen on one laptop: the 3D view turned into a sad
+   face), the card is overloaded: switch the model off for good on this computer, so the app stays usable. */
+async function off(r) {
+  const m = ready && (await ready.catch(() => null));
+  state = 'failed'; why = r; ready = null; forget();
+  try { m && m.model && m.model.dispose && (await m.model.dispose()); } catch (e) { /* */ }
+  listeners.forEach((f) => f());
+}
+if (globalThis.document) document.addEventListener('webglcontextlost', () => { if (state === 'ready' || state === 'loading') off('gpu'); }, true);
 
 /* onProgress(fraction 0..1) while downloading. Resolves to true when the model can answer. */
 export function load(onProgress) {

@@ -3,7 +3,7 @@
    which picks one of the routines below; key-word rules stay as the backup when the model is unsure or cannot load.
    Nothing is sent anywhere. initAssistant(api) receives the app's own functions. */
 import * as brain from './brain.js?v=1';
-import * as gemma from './gemma.js?v=4';
+import * as gemma from './gemma.js?v=5';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -341,6 +341,7 @@ export function initAssistant(A) {
     const st = gemma.status();
     gbox.innerHTML = st === 'ready' ? L('<b>Bigger AI model on.</b> It understands longer and double requests.', '<b>Modelo de IA grande activo.</b> Entiende pedidos más largos y dobles.')
       : st === 'loading' ? L('Downloading the bigger AI model… <span id="agp">0%</span>', 'Descargando el modelo de IA grande… <span id="agp">0%</span>')
+      : st === 'failed' && gemma.reason() === 'gpu' ? L('The bigger AI model was too heavy for this graphics card and was switched off. If the 3D view is blank, reload the page (F5).', 'El modelo de IA grande era demasiado pesado para esta tarjeta gráfica y se apagó. Si el 3D quedó en blanco, recarga la página (F5).')
       : (st === 'failed' ? L('The bigger model could not start in this browser. ', 'El modelo grande no pudo arrancar en este navegador. ') : '') +
         L(`<button type="button" class="achip" id="agbtn">Use the bigger AI model</button> <span class="dim">about 340 MB, downloaded once, then runs here</span>`,
           `<button type="button" class="achip" id="agbtn">Usar el modelo de IA grande</button> <span class="dim">unos 340 MB, se descarga una vez y luego corre aquí</span>`);
@@ -350,6 +351,7 @@ export function initAssistant(A) {
     const p = gemma.load((f) => { const e = $('agp'); if (e) e.textContent = Math.round(f * 100) + '%'; });
     gemmaUI(); p.then(gemmaUI);
   }
+  gemma.onChange(gemmaUI);
   gemma.supported.then(() => {
     if (gemma.available() && gemma.wanted()) q.addEventListener('focus', startGemma, { once: true });
     gemmaUI();

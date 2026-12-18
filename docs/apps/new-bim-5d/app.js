@@ -2,7 +2,7 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
-import { initAssistant } from './assist.js?v=7';
+import { initAssistant } from './assist.js?v=8';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -381,6 +381,12 @@ const vp = $('vp');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
 vp.prepend(renderer.domElement);
+// if the graphics card drops the 3D view (e.g. overloaded), say so instead of leaving a blank or sad-face screen
+renderer.domElement.addEventListener('webglcontextlost', () => {
+  let n = $('vpLost'); if (!n) { n = document.createElement('div'); n.id = 'vpLost'; n.className = 'vplost'; vp.append(n); }
+  n.textContent = T('The 3D view lost the graphics card. Reload the page (F5) to get it back; your prices and changes are kept.'); n.hidden = false;
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => { const n = $('vpLost'); if (n) n.hidden = true; });
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
 const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;

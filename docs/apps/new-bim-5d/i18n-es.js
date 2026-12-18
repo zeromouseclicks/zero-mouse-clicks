@@ -53,6 +53,7 @@ window.I18N_ES = {
   'Template saved to your downloads': 'Plantilla guardada en tus descargas',
   /* assistant */
   'Own AI model.': 'Modelo de IA propio.',
+  'The 3D view lost the graphics card. Reload the page (F5) to get it back; your prices and changes are kept.': 'El visor 3D perdió la tarjeta gráfica. Recarga la página (F5) para recuperarlo; tus precios y cambios se conservan.',
   'Can the assistant understand longer requests?': '¿El asistente entiende pedidos más largos?',
   'Assistant: type what you want and it does it for you (the app’s own AI model, in your browser)': 'Asistente: escribe lo que quieres y lo hace por ti (el modelo de IA propio de la app, en tu navegador)',
   /* empty state, loading */

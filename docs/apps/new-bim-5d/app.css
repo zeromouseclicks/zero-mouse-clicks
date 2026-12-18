@@ -456,3 +456,4 @@ input[type=date]:disabled { opacity:.4; }
 .gown { display:flex; gap:10px; align-items:center; padding:4px 10px; font-size:12px; color:#ffd479; border-bottom:1px solid var(--zs-line); }
 .gown .lnk { background:none; border:0; padding:0; color:var(--zs-acc); cursor:pointer; font:inherit; text-decoration:underline; }
 .agemma { margin:6px 12px 0; font-size:11px; line-height:1.5; color:var(--body); } .agemma .achip { font-size:11px; } .agemma .dim { opacity:.7; }
+.vplost { position:absolute; left:50%; top:40%; transform:translate(-50%,-50%); max-width:360px; padding:14px 18px; border-radius:10px; background:#1b1a22; border:1px solid #b79cff; color:#eee; font-size:13px; line-height:1.5; text-align:center; z-index:5; }
