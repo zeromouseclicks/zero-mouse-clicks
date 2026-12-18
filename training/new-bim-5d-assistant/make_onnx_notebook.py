@@ -63,6 +63,16 @@ for n in list(m.graph.node):
         arr = np.ascontiguousarray(np.transpose(nh.to_array(inits[n.input[0]]), perm[0] if perm else None))
         m.graph.initializer.append(nh.from_array(arr, n.output[0])); m.graph.node.remove(n)
         print("untied", n.input[0], "->", n.output[0], arr.shape)
+        # and compute it for the last position only: generation reads just the last row of logits, and on a laptop
+        # graphics card the full ~900 x 262,144 product was most of the time of a request
+        for mm in [x for x in m.graph.node if x.op_type == "MatMul" and x.input[1] == n.output[0]]:
+            if True:
+                last = mm.input[0] + "/last"
+                for name, val in (("last_start", -1), ("last_end", 2**62), ("last_axis", 1)):
+                    if name not in inits: m.graph.initializer.append(nh.from_array(np.array([val], dtype=np.int64), name)); inits[name] = True
+                m.graph.node.insert(list(m.graph.node).index(mm), onnx.helper.make_node("Slice", [mm.input[0], "last_start", "last_end", "last_axis"], [last], name="/lm_head/last_position"))
+                mm.input[0] = last
+                print("logits for the last position only:", mm.name)
 cfg = DefaultWeightOnlyQuantConfig(block_size=32, is_symmetric=True, accuracy_level=4, quant_format=QuantFormat.QOperator,
                                    op_types_to_quantize=("MatMul", "Gather"), quant_axes=(("MatMul", 0), ("Gather", 1)))
 q = MatMulNBitsQuantizer(m, algo_config=cfg); q.process()
