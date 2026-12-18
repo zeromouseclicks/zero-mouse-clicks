@@ -9,8 +9,10 @@ md('''
 # New BIM 5D · bigger assistant model → ONNX for the browser
 
 Second step after `kaggle_gemma.ipynb`: takes `{your user}/new-bim-5d-gemma` from Hugging Face and publishes
-`{your user}/new-bim-5d-gemma-ONNX` (4-bit, for transformers.js), with the same script and versions as Google's
-Gemma 3 270M ONNX notebook. Needs the `HF_TOKEN` secret and Internet on; no GPU.
+`{your user}/new-bim-5d-gemma-ONNX` for transformers.js, with the same script and versions as Google's Gemma 3 270M
+ONNX notebook. The browser file `onnx/model_q4.onnx` is built here as 4-bit weights (MatMulNBits, and GatherBlockQuantized
+for the embedding table) with 32-bit math everywhere else: the 16-bit builds failed on two test graphics cards (no
+shader-f16 on one, an invalid LayerNorm shader on the other). Needs the `HF_TOKEN` secret and Internet on; no GPU.
 
 Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms.
 ''')
@@ -36,11 +38,29 @@ from huggingface_hub import login, whoami, hf_hub_download, create_repo, upload_
 login(UserSecretsClient().get_secret("HF_TOKEN"))
 REPO = whoami()["name"] + "/new-bim-5d-gemma"
 !wget -q -O build_gemma.py https://gist.githubusercontent.com/xenova/a219dbf3c7da7edd5dbb05f92410d7bd/raw/45f4c5a5227c1123efebe1e36d060672ee685a8e/build_gemma.py
-r = subprocess.run([sys.executable, "run_build.py", "--model_name", REPO, "--output", "onnx-out", "-p", "q4", "q4f16"])
+r = subprocess.run([sys.executable, "run_build.py", "--model_name", REPO, "--output", "onnx-out", "-p", "fp32"])
 assert r.returncode == 0, "ONNX conversion failed: see the lines above"
+!ls -la onnx-out/onnx
 for f in ("tools.json", "README.md"):
     shutil.copy(hf_hub_download(REPO, f), "onnx-out/" + f)
 !ls -la onnx-out onnx-out/onnx
+''')
+code('''
+# 4-bit weights, 32-bit math: MatMul -> MatMulNBits, the embedding Gather -> GatherBlockQuantized (block 32, symmetric)
+import onnx, os, glob, json
+from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer, DefaultWeightOnlyQuantConfig
+from onnxruntime.quantization import QuantFormat
+m = onnx.load("onnx-out/onnx/model.onnx")
+print("ops before:", sorted({n.op_type for n in m.graph.node}))
+cfg = DefaultWeightOnlyQuantConfig(block_size=32, is_symmetric=True, accuracy_level=4, quant_format=QuantFormat.QOperator,
+                                   op_types_to_quantize=("MatMul", "Gather"), quant_axes=(("MatMul", 0), ("Gather", 1)))
+q = MatMulNBitsQuantizer(m, algo_config=cfg); q.process()
+qm = q.model.model
+print("ops after:", sorted({n.op_type for n in qm.graph.node}))
+onnx.save_model(qm, "onnx-out/onnx/model_q4.onnx", save_as_external_data=True, all_tensors_to_one_file=True, location="model_q4.onnx_data", size_threshold=1024)
+for f in glob.glob("onnx-out/onnx/model.onnx*"): os.remove(f)
+!ls -la onnx-out/onnx
+print(json.load(open("onnx-out/config.json")).get("transformers.js_config"))
 ''')
 code('''
 # quick check: the 4-bit model still answers with a function call
@@ -68,7 +88,9 @@ for text in ["export the budget and the schedule to excel", "muéstrame la plant
 ''')
 code('''
 create_repo(REPO + "-ONNX", exist_ok=True)
-upload_folder(folder_path="onnx-out", repo_id=REPO + "-ONNX", commit_message="ONNX for the browser (q4, q4f16)")
+# only the new 4-bit file: model_q4f16 and the config already on the Hub stay as they are
+upload_folder(folder_path="onnx-out", repo_id=REPO + "-ONNX", allow_patterns=["onnx/model_q4.onnx", "onnx/model_q4.onnx_data"],
+              commit_message="model_q4: 4-bit weights with 32-bit math (runs on graphics cards without 16-bit support)")
 print("Browser model: https://huggingface.co/" + REPO + "-ONNX")
 ''')
 nb = {'cells': cells, 'metadata': {'kernelspec': {'name': 'python3', 'display_name': 'Python 3', 'language': 'python'},
