@@ -538,3 +538,19 @@ body.dragging canvas { pointer-events:none; }
 :root[data-theme=light] .ifccard a { color:var(--zs-acc); }
 :root[data-theme=light] .zs-ribbon { background:var(--c1); }
 .fine:empty, .sh-t:empty { display:none; }
+
+/* hover, pressed and selected states follow the view (light or dark): never a near-black fill behind dark text (Julian, 18 Dec) */
+.zs-tool:hover:not(:disabled) { background:var(--c2); border-color:var(--c3); color:var(--zs-fg); }
+.zs-tool:active:not(:disabled) { background:var(--c3); }
+.zs-tool.on, .zs-tool.on:hover:not(:disabled) { background:var(--acc-soft); border-color:var(--zs-acc); color:var(--zs-fg); }
+.zs-tool.primary:hover:not(:disabled) { background:var(--zs-acc); filter:brightness(1.08); }
+.zs-btn.ghost:active { background:var(--c2); }
+.tabs button:hover:not(.on) { color:var(--zs-fg); background:var(--c2); }
+.rtabs button:focus-visible, .zs-tool:focus-visible, .zs-btn:focus-visible, .tbtn:focus-visible, .side button:focus-visible { outline:2px solid var(--zs-acc); outline-offset:1px; }
+/* overlays and the guided tour in light view */
+:root[data-theme=light] .ifccard, :root[data-theme=light] .meas { background:rgba(255,255,255,.95); }
+:root[data-theme=light] .isobar { background:rgba(255,255,255,.95); box-shadow:0 8px 24px rgba(0,0,0,.15); }
+:root[data-theme=light] .zs-tip { background:var(--zs-panel); border-color:var(--c3); box-shadow:0 20px 50px rgba(0,0,0,.25); }
+:root[data-theme=light] .zs-tip p { color:var(--body); }
+:root[data-theme=light] .zs-spot { box-shadow:0 0 0 9999px rgba(0,0,0,.45); }
+:root[data-theme=light] .toast, :root[data-theme=light] .contact { box-shadow:0 18px 50px rgba(0,0,0,.2); }
