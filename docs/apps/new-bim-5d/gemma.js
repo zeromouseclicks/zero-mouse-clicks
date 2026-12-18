@@ -26,6 +26,8 @@ export const wanted = () => { try { return localStorage.getItem(KEY) === '1'; } 
 export const webgpu = () => !!navigator.gpu;
 
 let ready = null, state = 'off', why = '';
+/* A request the graphics card cannot finish in time must not leave the assistant waiting forever (seen on a MacBook Air). */
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('too slow'), { slow: true })), ms))]);
 export const status = () => state;
 export const reason = () => why;
 const listeners = [];
@@ -62,7 +64,7 @@ export function load(onProgress) {
         ]);
         model = mdl;
         const m = { tok, model, tools, v };
-        await run(m, 'hola', 2);   // the graphics card compiles its programs here: fails now rather than on a real request
+        await within(run(m, 'hola', 2), 90000);   // the graphics card compiles its programs here: fails now rather than on a real request
         try { localStorage.setItem(KEY, '1'); } catch (e) { /* private mode */ }
         state = 'ready';
         console.info('Bigger model ready with transformers.js', v);
@@ -70,10 +72,11 @@ export function load(onProgress) {
       } catch (e) {
         last = e; console.warn(`Bigger model: transformers.js ${v} could not run it here:`, e);
         try { model && model.dispose && (await model.dispose()); } catch (e2) { /* */ }
+        if (e && e.slow) break;   // the card works but is too slow: another version will not be faster
       }
     }
     throw last;
-  })().catch((e) => { console.warn('Bigger model not available:', e); state = 'failed'; ready = null; forget(); return null; });
+  })().catch((e) => { console.warn('Bigger model not available:', e); state = 'failed'; why = e && e.slow ? 'slow' : ''; ready = null; forget(); listeners.forEach((f) => f()); return null; });
   return ready.then((m) => !!m);
 }
 export function forget() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } }
@@ -101,8 +104,12 @@ async function run(m, text, max) {
   return m.tok.batch_decode(out.slice(null, [n, out.dims[1]]), { skip_special_tokens: false })[0];
 }
 /* -> { calls: [{name, args}], text } or null if the model is not loaded. If the graphics card fails mid-way the model
-   is switched off for this visit (status 'failed') and null is returned, so the small model answers instead. */
+   is switched off for this visit (status 'failed'; for good if it takes over 25 s) and null is returned, so the small model answers instead. */
 export async function ask(text) {
   const m = ready && (await ready); if (!m) return null;
-  try { return parse(await run(m, text, 128)); } catch (e) { console.warn('Bigger model failed:', e); state = 'failed'; ready = null; return null; }
+  try { return parse(await within(run(m, text, 128), 25000)); } catch (e) {
+    console.warn('Bigger model failed:', e);
+    if (e && e.slow) off('slow'); else { state = 'failed'; ready = null; }
+    return null;
+  }
 }
