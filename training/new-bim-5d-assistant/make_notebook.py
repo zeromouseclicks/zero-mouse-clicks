@@ -29,7 +29,9 @@ code('''
 !pip install -U "transformers>=4.57" "trl>=0.24" datasets accelerate sentencepiece protobuf
 ''')
 code('''
-import os, json, subprocess, torch
+import os, json, subprocess
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"   # one T4: the trainer refuses to split this model over two
+import torch
 from kaggle_secrets import UserSecretsClient
 from huggingface_hub import login, whoami
 login(UserSecretsClient().get_secret("HF_TOKEN"))
