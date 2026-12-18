@@ -54,7 +54,11 @@ export function load() {
 }
 
 /* -> { intent, p, top: [[intent, p]…3], fmt, pf, lang, pl } or null */
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('too slow')), ms))]);
 export async function predict(text) {
+  try { return await within(guess(text), 20000); } catch (e) { console.warn('New BIM 5D model did not answer, using routines:', e); return null; }
+}
+async function guess(text) {
   const m = await load(); if (!m) return null;
   const { L, K, B, intents, formats, langs } = m.meta;
   const ids = BigInt64Array.from(encode(text, L, K, B), (v) => BigInt(v));

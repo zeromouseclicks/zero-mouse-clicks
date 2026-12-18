@@ -2,8 +2,8 @@
    What people type is read by the app's own AI model (brain.js: trained from scratch, runs in this browser, free),
    which picks one of the routines below; key-word rules stay as the backup when the model is unsure or cannot load.
    Nothing is sent anywhere. initAssistant(api) receives the app's own functions. */
-import * as brain from './brain.js?v=2';
-import * as gemma from './gemma.js?v=6';
+import * as brain from './brain.js?v=3';
+import * as gemma from './gemma.js?v=7';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -343,6 +343,7 @@ export function initAssistant(A) {
     const st = gemma.status();
     gbox.innerHTML = st === 'ready' ? L('Bigger AI model on.', 'Modelo de IA grande activo.')
       : st === 'loading' ? L('Downloading the bigger AI model… <span id="agp">0%</span>', 'Descargando el modelo de IA grande… <span id="agp">0%</span>')
+      : st === 'failed' && gemma.reason() === 'slow' ? L('The bigger AI model was too slow on this computer and was switched off; the app\'s own model answers.', 'El modelo de IA grande era demasiado lento en este computador y se apagó; responde el modelo propio de la app.')
       : st === 'failed' && gemma.reason() === 'gpu' ? L('The bigger AI model was too heavy for this graphics card and was switched off; the 3D view was rebuilt.', 'El modelo de IA grande era demasiado pesado para esta tarjeta gráfica y se apagó; el visor 3D se rehízo.')
       : (st === 'failed' ? L('The bigger model could not start in this browser. ', 'El modelo grande no pudo arrancar en este navegador. ') : '') +
         L(`<button type="button" class="achip" id="agbtn">Use the bigger AI model</button> <span class="dim">about 340 MB, downloaded once, then runs here</span>`,
@@ -366,6 +367,8 @@ export function initAssistant(A) {
     const t = norm(raw);
     said = SPANISH.test(raw.toLowerCase()) || SPANISH.test(t) ? 'es' : ENGLISH.test(t) ? 'en' : null;
     say(escH(raw), null, 'me');
+    const wait = document.createElement('div'); wait.className = 'amsg bot wait'; wait.innerHTML = '<i></i><i></i><i></i>';
+    log.appendChild(wait); log.scrollTop = log.scrollHeight;
     try {
       // buttons carry the routines' own commands; typed words go to the model first
       if (!viaChip && gemma.status() === 'ready') {
@@ -393,7 +396,7 @@ export function initAssistant(A) {
       }
       const maybe = pr ? pr.top.filter(([i, p]) => p >= MAYBE && i !== 'none' && LABEL[i] && CANON[i] != null) : [];
       if (maybe.length) { say(L('Did you mean one of these?', '¿Quisiste decir alguna de estas?'), maybe.map(([i]) => [LABEL[i][es() ? 1 : 0], CANON[i]])); return done(); }
-    } catch (err) { console.error(err); say(L('That did not work: ', 'Eso no funcionó: ') + escH(err.message || err)); return; }
+    } catch (err) { console.error(err); say(L('That did not work: ', 'Eso no funcionó: ') + escH(err.message || err)); return; } finally { wait.remove(); }
     say(L('I did not understand that. Try one of these, or type <b>help</b>:', 'No entendí eso. Prueba una de estas, o escribe <b>ayuda</b>:'), suggestions().slice(0, 6));
     done();
   }
