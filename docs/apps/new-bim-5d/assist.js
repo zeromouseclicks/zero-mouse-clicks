@@ -2,8 +2,8 @@
    What people type is read by the app's own AI model (brain.js: trained from scratch, runs in this browser, free),
    which picks one of the routines below; key-word rules stay as the backup when the model is unsure or cannot load.
    Nothing is sent anywhere. initAssistant(api) receives the app's own functions. */
-import * as brain from './brain.js?v=1';
-import * as gemma from './gemma.js?v=5';
+import * as brain from './brain.js?v=2';
+import * as gemma from './gemma.js?v=6';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

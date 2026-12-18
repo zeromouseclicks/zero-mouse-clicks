@@ -2,6 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' data: blob: https://cdn.jsdelivr.net https://ebqxcaelgmxofwtofrdc.supabase.co https://huggingface.co https://*.huggingface.co https://*.hf.co; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; frame-src 'self' blob: data:; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:">
+<script type="importmap">
+{
+ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+ },
+ "integrity": {
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js": "sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js": "sha384-aJoe4qqS/DgF2jh9njAuvA6QIveJYoCuYOfYjdFY8P3eawzmc9bEQ40jq2TvOyuP",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/exporters/GLTFExporter.js": "sha384-cmiUVRZWWohnebNbGOmBZ2huvu6QROAG9Q2MkU7WyFkieWzfb6CX/UCQTpNCv95/",
+  "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs": "sha384-+0ti2moQlmLN7WZHE2RHIf5lV8hHxhxEalN0il3YZceG26fUPyOkR0hp9daxk1i7"
+ }
+}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New CAD: brochure floor plan to architectural plan set — Zero Mouse Clicks</title>
 <meta name="description" content="Turn the floor plan image from a brochure or listing into an architectural plan set: six A3 sheets in one PDF, with the floor, wall and ceiling areas to quote. Free, open source, runs in your browser.">
@@ -914,7 +928,7 @@
   new IntersectionObserver(function (e) { b.classList.toggle('away', e[0].isIntersecting); }, { threshold: 0.3 }).observe(h);
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/motion@12.23.24/dist/motion.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/motion@12.23.24/dist/motion.js" integrity="sha384-nBgsjHMooWkZSws+BwZCIUfFVZTogsEqtZPFOlTYB/0EAQ2VEKdgw1WsP9A90HER" crossorigin="anonymous"></script>
 <script>
 (function () {
   var M = window.Motion;
@@ -1245,7 +1259,7 @@
   function v3load() {
     if (window.ZMC3D) return Promise.resolve(window.ZMC3D);
     if (v3js) return v3js;
-    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v1'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
+    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v2'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
     v3js.catch(function () { v3js = null; });
     return v3js;
   }
@@ -1388,7 +1402,7 @@
   var client = null;
   function engine() {
     if (!client) client = new Promise(function (res, rej) {
-      var s = document.createElement('script'); s.src = '/app/client.js?v13';
+      var s = document.createElement('script'); s.src = '/app/client.js?v14';
       s.onload = function () { res(window.ZMC); }; s.onerror = function () { client = null; rej(Object.assign(new Error('step client · app/client.js did not load'), { code: 'boot' })); };
       document.head.appendChild(s);
     });
@@ -1848,6 +1862,6 @@
 <script src="/howto.js?v=2" defer></script>
 <script src="/apps/tour.js?v=2" defer></script>
 <script src="/apps/new-cad/cad.js?v=2" defer></script>
-<script src="/app/quote.js?v3" defer></script>
+<script src="/app/quote.js?v4" defer></script>
 </body>
 </html>

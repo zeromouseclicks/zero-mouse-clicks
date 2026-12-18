@@ -10,7 +10,7 @@ export const MODEL = 'Julianpaez/new-bim-5d-gemma-ONNX';   // Hugging Face id of
    cards reject one build's shaders (e.g. 4.3.2: "Invalid ShaderModule LayerNorm") but take another's. A short test run
    right after loading decides. ?tjs=x.y.z in the address tries only that version. */
 const TJS_VERSIONS = (() => { const v = new URLSearchParams(globalThis.location ? location.search : '').get('tjs'); return v && /^[\w.-]+$/.test(v) ? [v] : ['4.3.2', '4.2.0', '4.0.1']; })();
-const tjs = (v) => `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${v}`;
+const tjs = (v) => `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${v}/dist/transformers.min.js`; // checked against the integrity list in index.html
 const SYSTEM = 'You are the assistant of New BIM 5D, a construction app (3D model, 4D schedule, 5D budget). Call the functions that do what the user asks.';
 const KEY = '5d:gemma';
 
