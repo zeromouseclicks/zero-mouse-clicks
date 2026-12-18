@@ -350,8 +350,10 @@ export function initAssistant(A) {
     const p = gemma.load((f) => { const e = $('agp'); if (e) e.textContent = Math.round(f * 100) + '%'; });
     gemmaUI(); p.then(gemmaUI);
   }
-  if (gemma.available() && gemma.wanted()) q.addEventListener('focus', startGemma, { once: true });
-  gemmaUI();
+  gemma.supported.then(() => {
+    if (gemma.available() && gemma.wanted()) q.addEventListener('focus', startGemma, { once: true });
+    gemmaUI();
+  });
 
   let why = '';   // shown when hovering an answer: what the model understood
   async function ask(text, viaChip) {

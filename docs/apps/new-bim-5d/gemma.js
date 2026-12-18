@@ -10,8 +10,13 @@ const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const SYSTEM = 'You are the assistant of New BIM 5D, a construction app (3D model, 4D schedule, 5D budget). Call the functions that do what the user asks.';
 const KEY = '5d:gemma';
 
-/* Only offered with WebGPU: the graphics-card version is about 430 MB and quick; the CPU one is about 800 MB and slow. */
-export const available = () => !!MODEL && !!navigator.gpu;
+/* Only offered on graphics cards that WebGPU lets compute in 16 bits (shader-f16): there it is about 430 MB and quick.
+   Older ones (e.g. Intel 9th gen) can't run this file, and on the CPU it takes minutes per request, so they keep the
+   small model alone. `supported` settles once the card has been asked. */
+let f16 = false;
+export const supported = (navigator.gpu ? navigator.gpu.requestAdapter() : Promise.resolve(null))
+  .then((a) => { f16 = !!a && a.features.has('shader-f16'); return f16; }).catch(() => false);
+export const available = () => !!MODEL && f16;
 export const wanted = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
 export const webgpu = () => !!navigator.gpu;
 
