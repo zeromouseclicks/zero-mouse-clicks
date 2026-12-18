@@ -2,7 +2,7 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
-import { initAssistant } from './assist.js?v=4';
+import { initAssistant } from './assist.js?v=5';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';

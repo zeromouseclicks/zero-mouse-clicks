@@ -6,7 +6,7 @@
    export{report:budget,format:excel} + export{report:schedule,format:excel}. assist.js carries them out.
    Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms. */
 
-export const MODEL = '';   // Hugging Face id of the ONNX model, set once it is published, e.g. 'user/new-bim-5d-gemma-ONNX'
+export const MODEL = 'Julianpaez/new-bim-5d-gemma-ONNX';   // Hugging Face id of the ONNX model, set once it is published, e.g. 'user/new-bim-5d-gemma-ONNX'
 const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const SYSTEM = 'You are the assistant of New BIM 5D, a construction app (3D model, 4D schedule, 5D budget). Call the functions that do what the user asks.';
 const KEY = '5d:gemma';

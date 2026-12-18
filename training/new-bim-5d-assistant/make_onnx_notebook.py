@@ -19,13 +19,24 @@ code('''
 !pip install transformers==4.56.1 onnx==1.19.0 onnx_ir==0.1.7 onnxruntime==1.22.1 huggingface_hub
 ''')
 code('''
+%%writefile run_build.py
+# Runs build_gemma.py with one fix: newer protobuf refuses True/False in integer
+# ONNX attributes (do_rotary), so they are written as 1/0.
+import runpy, sys
+import onnx_ir.serde as s
+_fill = s._fill_in_value_for_attribute
+s._fill_in_value_for_attribute = lambda p, t, v: _fill(p, t, int(v) if isinstance(v, bool) else v)
+sys.argv = ["build_gemma.py"] + sys.argv[1:]
+runpy.run_path("build_gemma.py", run_name="__main__")
+''')
+code('''
 import subprocess, sys, shutil
 from kaggle_secrets import UserSecretsClient
 from huggingface_hub import login, whoami, hf_hub_download, create_repo, upload_folder
 login(UserSecretsClient().get_secret("HF_TOKEN"))
 REPO = whoami()["name"] + "/new-bim-5d-gemma"
 !wget -q -O build_gemma.py https://gist.githubusercontent.com/xenova/a219dbf3c7da7edd5dbb05f92410d7bd/raw/45f4c5a5227c1123efebe1e36d060672ee685a8e/build_gemma.py
-r = subprocess.run([sys.executable, "build_gemma.py", "--model_name", REPO, "--output", "onnx-out", "-p", "q4", "q4f16"])
+r = subprocess.run([sys.executable, "run_build.py", "--model_name", REPO, "--output", "onnx-out", "-p", "q4", "q4f16"])
 assert r.returncode == 0, "ONNX conversion failed: see the lines above"
 for f in ("tools.json", "README.md"):
     shutil.copy(hf_hub_download(REPO, f), "onnx-out/" + f)
