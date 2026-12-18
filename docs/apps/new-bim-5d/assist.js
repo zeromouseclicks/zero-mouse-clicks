@@ -3,6 +3,7 @@
    which picks one of the routines below; key-word rules stay as the backup when the model is unsure or cannot load.
    Nothing is sent anywhere. initAssistant(api) receives the app's own functions. */
 import * as brain from './brain.js?v=1';
+import * as gemma from './gemma.js?v=2';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -311,6 +312,49 @@ export function initAssistant(A) {
     return false;
   }
 
+  /* ---- the optional bigger model (gemma.js): function calls with their details, several per request ---- */
+  const GCMD = {
+    tell: { k: 'what', v: { cost: 'how much', duration: 'how long', most_expensive: 'most expensive', progress: 'spi cpi' } },
+    view: { k: 'name', v: { model: '3d', budget: 'budget', unit_prices: 'apu', not_priced: 'not priced', schedule: 'schedule', control: 'control', dashboard: 'dashboard', price_base: 'price base', quantities: 'quantities', rfi: 'rfi', help: 'faq' } },
+    display: { k: 'option', v: { critical_path: 'critical', all_activities: 'critical off', play: 'play', xray_on: 'x-ray', xray_off: 'x-ray off', color_cost: 'colour cost', color_chapter: 'colour chapter', color_priced: 'colour priced', color_model: 'colour model', top: 'top view', front: 'front view', fit: 'fit', iso: 'iso', show_all: 'show all' } },
+    settings: { k: 'set', v: { prices_colombia: 'colombia', prices_usa: 'usd', units_imperial: 'imperial', units_metric: 'metric', spanish: 'spanish', english: 'english' } },
+    app: { k: 'do', v: { open_sample: 'open the sample', open_file: 'open my model', add_model: 'add model', upload_prices: 'upload my prices', price_template: 'template', example_progress: 'example progress', tour: 'tour', help: 'help', contact: 'contact' } },
+  };
+  const GREP = { full: 'full', budget: 'budget', schedule: 'schedule', control: 'control', quantities: 'quantities', picture: 'picture', list: '' };
+  const GFMT = { excel: ' excel', pdf: ' pdf', word: ' word', png: ' png', default: '' };
+  function gcall(c) {
+    const a = c.args || {};
+    if (GCMD[c.name]) { const cmd = GCMD[c.name].v[a[GCMD[c.name].k]]; return cmd ? rules(cmd) : false; }
+    if (c.name === 'export') { if (!(a.report in GREP)) return false; return rules(('export ' + GREP[a.report] + (GFMT[a.format] || '')).trim()); }
+    const one = (intent, words) => act({ intent }, norm(words));
+    if (c.name === 'find' && a.what) return one(a.count === true ? 'how_many' : 'find', (a.count === true ? 'how many ' : 'find ') + a.what);
+    if (c.name === 'plan' && a.level) return one('plan_level', 'plan ' + a.level);
+    if (c.name === 'go_to' && a.when) return one('go_day', 'go to ' + a.when);
+    if (c.name === 'set_date' && a.date) return one(a.which === 'start' ? 'start_date' : 'cutoff', (a.which === 'start' ? 'start ' : 'cut-off ') + a.date);
+    return false;
+  }
+  const gbox = $('agemma');
+  function gemmaUI() {
+    if (!gbox) return;
+    if (!gemma.available()) { gbox.hidden = true; return; }
+    gbox.hidden = false;
+    const st = gemma.status();
+    gbox.innerHTML = st === 'ready' ? L('<b>Bigger AI model on.</b> It understands longer and double requests.', '<b>Modelo de IA grande activo.</b> Entiende pedidos más largos y dobles.')
+      : st === 'loading' ? L('Downloading the bigger AI model… <span id="agp">0%</span>', 'Descargando el modelo de IA grande… <span id="agp">0%</span>')
+      : (st === 'failed' ? L('The bigger model could not start in this browser. ', 'El modelo grande no pudo arrancar en este navegador. ') : '') +
+        L(`<button type="button" class="achip" id="agbtn">Use the bigger AI model</button> <span class="dim">about 430 MB, downloaded once, then runs here</span>`,
+          `<button type="button" class="achip" id="agbtn">Usar el modelo de IA grande</button> <span class="dim">unos 430 MB, se descarga una vez y luego corre aquí</span>`);
+    const b = $('agbtn'); if (b) b.onclick = startGemma;
+  }
+  function startGemma() {
+    const p = gemma.load((f) => { const e = $('agp'); if (e) e.textContent = Math.round(f * 100) + '%'; });
+    gemmaUI(); p.then(gemmaUI);
+  }
+  gemma.supported.then(() => {
+    if (gemma.available() && gemma.wanted()) q.addEventListener('focus', startGemma, { once: true });
+    gemmaUI();
+  });
+
   let why = '';   // shown when hovering an answer: what the model understood
   async function ask(text, viaChip) {
     const raw = String(text || '').trim(); if (!raw) return;
@@ -319,6 +363,18 @@ export function initAssistant(A) {
     say(escH(raw), null, 'me');
     try {
       // buttons carry the routines' own commands; typed words go to the model first
+      if (!viaChip && gemma.status() === 'ready') {
+        const g = await gemma.ask(raw);
+        if (g && g.calls.length) {
+          why = 'AI (bigger): ' + g.calls.map((c) => c.name).join(' + ');
+          let n = 0; for (const c of g.calls) if (gcall(c)) n++;
+          if (n) return done();
+        }
+        if (g && !g.calls.length && g.text) {
+          const p2 = await brain.predict(raw);
+          if (!(p2 && p2.intent !== 'none' && p2.p >= SURE)) { why = 'AI (bigger)'; say(escH(g.text), suggestions().slice(0, 4)); return done(); }
+        }
+      }
       const pr = viaChip ? null : await brain.predict(raw);
       if (pr && pr.pl > 0.8) said = pr.lang;
       why = pr ? `AI: ${pr.intent} ${Math.round(pr.p * 100)}%` : '';
@@ -347,5 +403,5 @@ export function initAssistant(A) {
     fillSug();
   }
   hello();
-  return { ask, refresh: fillSug, hello };
+  return { ask, refresh: fillSug, hello, gcall };
 }

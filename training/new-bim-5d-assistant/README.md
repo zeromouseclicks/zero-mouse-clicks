@@ -47,10 +47,28 @@ runs the same and uses the GPU when there is one.
 `gen_gemma.py` turns the same phrases into function calls with their arguments (`tools.json`: export, tell, view, find,
 plan, go_to, set_date, display, settings, app), including two requests in one sentence. `kaggle_gemma.ipynb` (written
 by `make_notebook.py`) fine-tunes `google/functiongemma-270m-it` on a free Kaggle T4, checks it on `heldout.tsv`, and
-publishes it to Hugging Face, also as 4-bit ONNX for transformers.js in the browser.
+publishes it to Hugging Face. `kaggle_gemma_onnx.ipynb` (written by `make_onnx_notebook.py`, CPU only) then converts it
+to 4-bit ONNX for transformers.js with xenova's `build_gemma.py`, and publishes that.
+
+Results (18 Dec 2026, one epoch, 12,000 examples, about 2.5 hours on a T4):
+
+| | right functions |
+|---|---|
+| base FunctionGemma, before training | 20 % |
+| fine-tuned, 300 generated test requests | 98.3 % |
+| fine-tuned, the 108 hand-written phrases | 105 / 108 |
+
+Published: [Julianpaez/new-bim-5d-gemma](https://huggingface.co/Julianpaez/new-bim-5d-gemma) (full weights) and
+[Julianpaez/new-bim-5d-gemma-ONNX](https://huggingface.co/Julianpaez/new-bim-5d-gemma-ONNX) (`model_q4f16`, about 430 MB,
+used by the app; `model_q4`, about 800 MB). The 4-bit model gives the same calls as the full one on the checks in the notebook.
+
+In the browser the app offers it only where WebGPU can compute in 16 bits (`shader-f16`): the file keeps its embedding
+table in 16 bits, so older graphics cards (e.g. Intel 9th gen) can't run it, and on the CPU a request takes minutes
+because the tool list makes the prompt about 950 tokens long. Elsewhere the small model works alone.
 
 To run it: accept the FunctionGemma licence on Hugging Face, make a write token, add it in Kaggle as the secret
-`HF_TOKEN`, import the notebook (File → Import notebook → GitHub, this repository, `training/new-bim-5d-assistant/kaggle_gemma.ipynb`),
-choose GPU T4 and Internet on, and Save & Run All.
+`HF_TOKEN`, import the notebook (Code → New Notebook ▾ → Import Notebook → Link, with the raw GitHub URL of
+`kaggle_gemma.ipynb`), choose GPU T4 and Internet on, attach the secret (Add-ons → Secrets) and Save & Run All. Then do
+the same with `kaggle_gemma_onnx.ipynb`, without a GPU.
 
 Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms.
