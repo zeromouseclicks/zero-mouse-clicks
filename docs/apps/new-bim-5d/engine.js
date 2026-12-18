@@ -150,7 +150,8 @@ export function buildBudget(model, base, settings) {
     const it = { key: g.key, type: g.type, code: g.code, ch: a.ch, name: own.name || a.name, unit: a.unit, measure: a.measure,
       price: (own.price != null ? own.price : priceAt(a.price, g.dia)) * lf, mat: own.mat ?? a.mat, lab: own.lab ?? a.lab, eq: own.eq ?? a.eq, tra: own.tra ?? 0, out: own.out ?? a.out, crew: own.crew ?? a.crew,
       qty: g.qty, n: g.els.length, els: g.els, zq: g.zq, skip: a.skip, ffe: a.ffe, src: own.price != null ? 'model' : a.src, dia: g.dia, assumed: g.assumed && own.price == null, cls: g.cls };
-    if (!it.skip && g.qty <= 0) { it.zero = true; notes.push(g.key); }
+    ownQty(it, own, g.els[0] ? g.els[0].zone : 0);
+    if (!it.skip && it.qty <= 0) { it.zero = true; notes.push(g.key); }
     items.push(it);
   });
   // derived items: site preparation, excavation, foundations and systems not drawn in the model
@@ -170,7 +171,7 @@ export function buildBudget(model, base, settings) {
   const derived = [];
   const add = (code, qty, zq, why) => { const a = base.asm[code]; if (!a || !(qty > 0)) return; const own = base.items[code] || {};
     derived.push({ key: code, type: why, code, ch: a.ch, name: own.name || a.name, unit: a.unit, measure: a.measure, price: (own.price != null ? own.price : priceAt(a.price, 0)) * lf, mat: own.mat ?? a.mat, lab: own.lab ?? a.lab, eq: own.eq ?? a.eq, tra: own.tra ?? 0,
-      out: own.out ?? a.out, crew: own.crew ?? a.crew, qty, n: 0, els: [], zq: zq || new Map([[0, qty]]), derived: true, allowance: a.allowance, src: own.price != null ? 'model' : a.src }); };
+      out: own.out ?? a.out, crew: own.crew ?? a.crew, qty, n: 0, els: [], zq: zq || new Map([[0, qty]]), derived: true, allowance: a.allowance, src: own.price != null ? 'model' : a.src }); ownQty(derived[derived.length - 1], own, 0); };
   if (foot > 0 && (archi || has((i) => i.ch === 'STR'))) {
     add('GEN.PRE', foot, null, 'Footprint ' + foot.toFixed(0) + ' m² (largest floor of the model)');
     if (minElev < -1.2) { const z0 = zones[0]; const a0 = perZone[0] || foot; add('SUB.EXC', a0 * (-minElev + 0.6), null, 'Lowest level ' + z0.name + ' at ' + minElev.toFixed(2) + ' m: ' + a0.toFixed(0) + ' m² × ' + (-minElev + 0.6).toFixed(2) + ' m'); }
@@ -201,6 +202,14 @@ export function buildBudget(model, base, settings) {
   const skipped = all.filter((i) => i.skip);
   return { zones, site: SITE, items: all, chapters, direct, gc, ohp, cont, total: direct + gc + ohp + cont, gfa, foot,
     review: skipped.filter((i) => i.skip === 'review'), included: skipped.filter((i) => i.skip === 'included'), excluded: skipped.filter((i) => i.skip === 'excluded'), zeroQty: items.filter((i) => i.zero) };
+}
+
+/* a quantity typed by the person replaces the measured one; it is spread over the floors like the measured one */
+function ownQty(it, own, z0) {
+  if (own.qty == null || it.skip || !(+own.qty >= 0)) return;
+  const q = +own.qty, k = it.qty > 0 ? q / it.qty : 0;
+  it.qtyM = it.qty; it.qty = q; it.qtyOwn = true;
+  it.zq = k ? new Map(Array.from(it.zq, ([z, v]) => [z, v * k])) : new Map([[z0 == null ? 0 : z0, q]]);
 }
 
 /* ---------- schedule: activities per chapter and zone, finish-to-start logic, critical path ---------- */
@@ -240,7 +249,10 @@ export function buildSchedule(budget, settings) {
   const aS = mk('SIT', 'SIT', budget.site, 'Sitework and landscaping', ds.d, ds.cost, sit); aS.preds.push(Z.length ? 'ENV' + last : 'FDN', Z.length ? 'STR' + last : 'FDN');
   const end = mk('END', '', null, 'Handover', 0, 0, []); end.preds.push('SIT', ...Z.map((z) => 'DOR' + z.i), ...Z.map((z) => 'FIN' + z.i));
   if (!Z.length) end.preds.push('FDN');
-  acts.forEach((a) => { if (!(a.dur > 0) && a.key !== 'END') { a.dur = 0; a.virtual = true; } });
+  // durations typed by the person (working days) replace the computed ones
+  const dov = settings.durOv || {};
+  acts.forEach((a) => { a.durCalc = a.dur; const d = dov[a.key]; if (d != null && a.key !== 'END' && +d >= 0) { a.dur = Math.round(+d); a.durOwn = true; } });
+  acts.forEach((a) => { if (!(a.dur > 0) && a.key !== 'END' && !a.durOwn) { a.dur = 0; a.virtual = true; } });
   // CPM in working days (day 0 = the start date), in topological order
   acts.forEach((a) => { a.succ = []; a.np = 0; });
   acts.forEach((a) => a.preds.forEach((p) => { const b = byKey.get(p); if (b) { b.succ.push(a); a.np++; } }));

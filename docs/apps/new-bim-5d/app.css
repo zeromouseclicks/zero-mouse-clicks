@@ -448,3 +448,10 @@ input[type=date]:disabled { opacity:.4; }
 .caddr .mono { flex:1 1 100%; font-size:13px; color:#c9b8ff; user-select:all; padding:6px 8px; border:1px solid var(--zs-line); border-radius:6px; background:rgba(0,0,0,.25); }
 .contact .dim { font-size:11.5px; color:var(--zs-mute); margin:0; }
 @media (max-width:760px) { .zs-status .clink { display:none; } .contact { bottom:90px; } }
+
+/* values typed by the person */
+.sheet input.cell.own, .gtab input.cell.own { color:#ffd479; }
+.gtab input.cell { width:48px; background:transparent; border:1px solid transparent; color:var(--body); text-align:right; font:11.5px var(--zs-mono); padding:1px 3px; border-radius:4px; }
+.gtab input.cell:hover { border-color:#2c2c29; } .gtab input.cell:focus { border-color:var(--zs-acc); outline:0; background:#0b0b0a; color:var(--zs-fg); }
+.gown { display:flex; gap:10px; align-items:center; padding:4px 10px; font-size:12px; color:#ffd479; border-bottom:1px solid var(--zs-line); }
+.gown .lnk { background:none; border:0; padding:0; color:var(--zs-acc); cursor:pointer; font:inherit; text-decoration:underline; }
