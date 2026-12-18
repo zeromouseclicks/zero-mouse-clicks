@@ -455,3 +455,4 @@ input[type=date]:disabled { opacity:.4; }
 .gtab input.cell:hover { border-color:#2c2c29; } .gtab input.cell:focus { border-color:var(--zs-acc); outline:0; background:#0b0b0a; color:var(--zs-fg); }
 .gown { display:flex; gap:10px; align-items:center; padding:4px 10px; font-size:12px; color:#ffd479; border-bottom:1px solid var(--zs-line); }
 .gown .lnk { background:none; border:0; padding:0; color:var(--zs-acc); cursor:pointer; font:inherit; text-decoration:underline; }
+.agemma { margin:6px 12px 0; font-size:11px; line-height:1.5; color:var(--body); } .agemma .achip { font-size:11px; } .agemma .dim { opacity:.7; }
