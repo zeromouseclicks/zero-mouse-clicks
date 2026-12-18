@@ -53,6 +53,10 @@ window.I18N_ES = {
   'Template saved to your downloads': 'Plantilla guardada en tus descargas',
   /* assistant */
   'Own AI model.': 'Modelo de IA propio.',
+  'The 3D view was reset after the graphics card dropped it': 'El visor 3D se recuperó después de que la tarjeta gráfica lo soltara',
+  '3D beside': '3D al lado', 'Hide 3D': 'Ocultar 3D', 'Show the 3D model beside the budget: click a line to see its elements': 'Ver el modelo 3D al lado del presupuesto: haz clic en una línea para ver sus elementos',
+  'Full screen (Esc to leave)': 'Pantalla completa (Esc para salir)', 'Light or dark view': 'Vista clara u oscura', 'Drag to resize · double-click to reset': 'Arrastra para cambiar el tamaño · doble clic para volver',
+  'Open a Revit (.rvt) or IFC model to get its quantities, budget, 4D schedule and cost control.': 'Abre un modelo Revit (.rvt) o IFC para obtener sus cantidades, presupuesto, programación 4D y control de costos.',
   'Can the assistant understand longer requests?': '¿El asistente entiende pedidos más largos?',
   'Assistant: type what you want and it does it for you (the app’s own AI model, in your browser)': 'Asistente: escribe lo que quieres y lo hace por ti (el modelo de IA propio de la app, en tu navegador)',
   /* empty state, loading */

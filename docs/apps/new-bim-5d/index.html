@@ -14,12 +14,12 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zeromouseclicks.com/apps/new-bim-5d/">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="/apps/icons/new-bim-5d.svg" type="image/svg+xml">
+<link rel="icon" href="/apps/icons/new-bim-5d.svg?v=2" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/apps/shell.css?v=3">
-<link rel="stylesheet" href="/apps/new-bim-5d/app.css?v=4">
+<link rel="stylesheet" href="/apps/new-bim-5d/app.css?v=6">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -38,12 +38,12 @@
   <h1 class="sr">New BIM 5D: budget, 4D schedule and cost control from a BIM model</h1>
 
   <div class="zs-title">
-    <img class="zs-ico" src="/apps/icons/new-bim-5d.svg" alt="" width="20" height="20">
+    <img class="zs-ico" src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="20" height="20">
     <span class="zs-name">New BIM 5D</span>
     <span class="zs-file" id="fileName">No model open</span>
     <span class="zs-sp"></span>
-    <span class="save mono" title="Everything stays in this browser"><i></i>Read in this browser · nothing uploaded</span>
     <a class="learn-ai" href="https://aibuilderacademy.dev/" title="Learn to build with AI at AI Builder Academy" aria-label="Learn AI"><span>Learn</span><svg viewBox="4 28 184 172" aria-hidden="true"><path d="M18 190 L66 40 L114 190" fill="none" stroke="#f5f5f3" stroke-width="20"/><path d="M42 132 H90" stroke="#f5f5f3" stroke-width="20"/><path transform="translate(151 170) rotate(-2)" d="M-27 -14 L-18 -20 L19 -18 L27 -5 L24 16 L5 20 L-22 18 L-27 4Z" fill="#e9e7e1"/><path transform="translate(151 134) rotate(4)" d="M-21 -10 L-9 -17 L19 -14 L23 4 L14 17 L-14 16 L-23 5Z" fill="#d8d5cc"/><path transform="translate(151 102) rotate(-3)" d="M-25 -7 L-15 -15 L10 -16 L25 -7 L23 11 L0 16 L-21 13Z" fill="#efede8"/><path transform="translate(151 56) rotate(5)" d="M-17 -11 L0 -18 L18 -12 L21 7 L4 18 L-16 14 L-21 0Z" fill="#9fd0ff" class="lai-dot"/></svg></a>
+    <button type="button" class="tbtn" id="themeBtn" title="Light or dark view"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
     <div class="langsw" role="group" aria-label="Language"><button type="button" data-lang="en" class="on">EN</button><button type="button" data-lang="es">ES</button></div>
     <button type="button" class="tbtn exp" id="expTop" title="Download the budget, the schedule and the other reports as Excel, Word or PDF"><svg viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/></svg><span>Export reports</span></button>
     <button type="button" class="tbtn" id="asstTop" title="Assistant: type what you want and it does it for you (the app’s own AI model, in your browser)"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z M8.5 10.5h.01 M12 10.5h.01 M15.5 10.5h.01"/></svg><span>Assistant</span></button>
@@ -77,7 +77,7 @@
         <button class="zs-tool need" type="button" id="shotBtn" data-exp="pic:png" title="Save the current 3D view as a picture" disabled><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Picture</span></button>
         <button class="zs-tool" type="button" data-rtgo="export" title="Every report, one by one"><svg viewBox="0 0 24 24"><path d="M5 12h.01 M12 12h.01 M19 12h.01"/></svg><span>More</span></button>
       </div><span class="zs-glabel">Export reports</span></div>
-      <div class="zs-group grow-g"><div class="zs-tools kpis" id="rk"><span class="dim">Open a model to see its budget and schedule here.</span></div><span class="zs-glabel">Project</span></div>
+      <div class="zs-group grow-g"><div class="zs-tools kpis" id="rk"></div><span class="zs-glabel">Project</span></div>
     </div>
     <div class="rpanel" data-rp="view" hidden>
       <div class="zs-group"><div class="zs-tools">
@@ -97,7 +97,7 @@
         <label class="tgl"><input type="checkbox" id="xray"><span>X-ray</span></label>
         <label class="tgl"><input type="checkbox" id="edges" checked><span>Edges</span></label>
       </div><span class="zs-glabel">Tools</span></div>
-      <div class="zs-group grow-g"><div class="zs-tools chips" id="chips"><span class="dim">Open a model to switch categories on and off.</span></div><span class="zs-glabel">Show categories in 3D</span></div>
+      <div class="zs-group grow-g"><div class="zs-tools chips" id="chips"></div><span class="zs-glabel">Show categories in 3D</span></div>
     </div>
     <div class="rpanel" data-rp="4d" hidden>
       <div class="zs-group"><div class="zs-tools">
@@ -164,11 +164,9 @@
       <div class="vpslot" id="slotModel">
       <div class="vp" id="vp">
         <div class="empty" id="empty">
-          <img src="/apps/icons/new-bim-5d.svg" alt="" width="84" height="84">
-          <b>Open a BIM model</b>
-          <span>Drop a Revit <b>.rvt</b> or an <b>.ifc</b> file here. You get its quantities, a priced budget, a 4D schedule and cost control. It is read in this browser: nothing is uploaded.</span>
+          <img src="/apps/icons/new-bim-5d.svg?v=2" alt="New BIM 5D" width="72" height="72">
+          <span>Open a Revit (.rvt) or IFC model to get its quantities, budget, 4D schedule and cost control.</span>
           <div class="row"><button type="button" class="zs-btn" data-open>Open a model</button><button type="button" class="zs-btn ghost" data-sample>Try the sample</button></div>
-          <span class="mono fine">Revit 2024–2025 best · IFC2x3, IFC4 and IFC4.3 · <a href="#" data-goto="help" data-faq="prices">where do the prices come from?</a></span>
         </div>
         <div class="busy" id="busy" hidden>
           <div class="bx">
@@ -176,23 +174,22 @@
             <span id="busyS">Starting the reader</span>
             <div class="bar"><i id="busyBar"></i></div>
             <ol class="steps" id="busySteps"></ol>
-            <span class="mono fine">A 100 MB model takes about a minute. Everything happens on your computer.</span>
           </div>
         </div>
+        <button type="button" class="vpfs" id="vpFull" title="Full screen (Esc to leave)" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/></svg></button>
         <div class="isobar" id="isoBar" hidden><span id="isoTxt"></span><button type="button" class="zs-btn sm" id="isoAll" title="Show every element again (Esc)">Show the whole model</button></div>
         <div class="date4d" id="date4d" hidden><b id="d4date">—</b><span id="d4info"></span></div>
         <div class="meas" id="measInfo" hidden></div>
         <div class="vpbar" id="vpbar" hidden>
           <span class="mono" id="vpinfo"></span>
           <span class="grow"></span>
-          <span class="mono hint">Drag to orbit · right-drag to pan · scroll to zoom · click an element for its cost and dates</span>
         </div>
       </div>
       </div>
     </section>
 
     <section class="view" data-view="qty">
-      <div class="vh"><h2>Quantities</h2><p>Measured on the 3D geometry of every element: count, length, area, volume and steel weight, grouped as you choose. Click a row to see those elements in the model.</p></div>
+      <div class="vh"><h2>Quantities</h2></div>
       <div class="bar2">
         <label class="field inline"><span>Group by</span><select id="qGroup"><option value="type">Family and type</option><option value="cat">Category</option><option value="lvl">Level</option><option value="zone">Floor (schedule zone)</option></select></label>
         <span class="grow"></span><span class="mono dim" id="qNote"></span>
@@ -202,19 +199,21 @@
 
     <section class="view" data-view="budget">
       <div class="sheethead">
-        <div class="sh-t"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 9h16 M4 14h16 M10 4v16"/></svg><b>5D Budget</b><span class="mono dim">spreadsheet · one line per model type</span></div>
+        <div class="sh-t"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 9h16 M4 14h16 M10 4v16"/></svg><b>5D Budget</b></div>
         <div class="tabs" id="bTabs"><button type="button" class="on" data-bt="budget">Budget</button><button type="button" data-bt="apu">Unit price analysis</button><button type="button" data-bt="review">Not priced <em id="revN"></em></button></div>
         <span class="grow"></span>
         <span class="srcbadge" id="srcBadge"></span>
+        <button type="button" class="zs-btn ghost sm" id="b3d" title="Show the 3D model beside the budget: click a line to see its elements">3D beside</button>
       </div>
       <div class="cards" id="bCards"></div>
       <div class="sheet" id="bSheet"><p class="none">Open a model to price it.</p></div>
       <p class="fine" id="bNote"></p>
+      <div class="vpslot" id="slotBudget"><div class="gut gx" data-gut="b3dW" title="Drag to resize · double-click to reset"></div></div>
     </section>
 
     <section class="view" data-view="gantt">
       <div class="split">
-        <div class="vpslot top" id="slotGantt"></div>
+        <div class="vpslot top" id="slotGantt"><div class="gut gy" data-gut="g3dH" title="Drag to resize · double-click to reset"></div></div>
         <div class="gantt" id="gantt">
           <div class="ghead"><b>4D Schedule</b><span class="mono dim" id="gInfo"></span><span class="grow"></span>
             <label class="tgl"><input type="checkbox" id="gCrit"><span>Critical path only</span></label>
@@ -226,7 +225,7 @@
 
     <section class="view" data-view="control">
       <div class="sheethead">
-        <div class="sh-t"><svg viewBox="0 0 24 24"><path d="M5 21V4 M5 4h11l-2 4 2 4H5"/></svg><b>Site control</b><span class="mono dim">earned value at the cut-off</span></div>
+        <div class="sh-t"><svg viewBox="0 0 24 24"><path d="M5 21V4 M5 4h11l-2 4 2 4H5"/></svg><b>Site control</b></div>
         <label class="field inline"><span>Cut-off</span><input type="date" id="cutoff2"></label>
         <button type="button" class="zs-btn ghost" id="sampleProg" title="Fill % complete and actual cost with an example, to see how the control works">Example progress</button>
         <button type="button" class="zs-btn ghost" id="clearProg">Clear</button>
@@ -273,7 +272,7 @@
     </section>
 
     <section class="view" data-view="help">
-      <div class="vh"><h2>Help</h2><p>How New BIM 5D turns a model into a budget and a schedule, where the numbers come from, and how to use your own.</p></div>
+      <div class="vh"><h2>Help</h2></div>
       <div class="help-actions">
         <button type="button" class="zs-btn" data-tour>Take the guided tour</button>
         <button type="button" class="zs-btn ghost" data-open>Open my model</button>
@@ -303,10 +302,10 @@
     </section>
   </main>
 
+  <div class="gut gx gprops" data-gut="propsW" title="Drag to resize · double-click to reset"></div>
   <aside class="props" id="props" data-rtab="asst">
     <div class="zs-ph rtabs2"><button type="button" data-rtab="asst" class="on">Assistant</button><button type="button" data-rtab="props">Properties</button><span class="grow"></span><button type="button" class="x" id="propsClose" title="Clear selection" hidden>×</button><button type="button" class="x xa" id="asstClose" title="Close">×</button></div>
     <div class="asst" id="asst">
-      <div class="anote"><b>Own AI model.</b> Type what you want in your own words, or pick an action. A small AI model trained only for this app works out what you mean and does it. It runs in your browser: free, and nothing leaves it.</div>
       <div class="agemma" id="agemma" hidden data-noi18n></div>
       <div class="alog" id="alog" aria-live="polite" data-noi18n></div>
       <div class="asug" id="asug" data-noi18n></div>
@@ -318,7 +317,7 @@
   <div class="zs-status" id="statusbar"><span class="zs-cell"><i></i>Ready</span><span class="zs-cell grow">Open a Revit .rvt or an .ifc model to begin</span><button type="button" class="zs-cell clink" data-contact title="Write to us: suggestions, or work made to measure for your project">Suggestions · custom work</button></div>
 
   <div class="dropzone" id="drop" hidden>
-    <div class="dz"><img src="/apps/icons/new-bim-5d.svg" alt="" width="64" height="64"><b>Drop your model or your price base</b><span class="mono">.rvt · .ifc · .xlsx · read in your browser · nothing uploaded</span></div>
+    <div class="dz"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="64" height="64"><b>Drop your model or your price base</b><span class="mono">.rvt · .ifc · .xlsx · read in your browser · nothing uploaded</span></div>
   </div>
   <div class="contact" id="contact" hidden role="dialog" aria-label="Suggestions and custom work">
     <button type="button" class="x" id="contactX" title="Close">×</button>
@@ -335,8 +334,8 @@
 </div>
 
 <script src="/apps/tour.js?v=2"></script>
-<script src="/apps/new-bim-5d/i18n-es.js?v=5"></script>
+<script src="/apps/new-bim-5d/i18n-es.js?v=7"></script>
 <script src="/apps/new-bim-5d/i18n.js?v=2"></script>
-<script type="module" src="/apps/new-bim-5d/app.js?v=4"></script>
+<script type="module" src="/apps/new-bim-5d/app.js?v=5"></script>
 </body>
 </html>

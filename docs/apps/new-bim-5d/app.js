@@ -2,7 +2,7 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
-import { initAssistant } from './assist.js?v=7';
+import { initAssistant } from './assist.js?v=8';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -105,13 +105,60 @@ function view(v) {
   $$('.view').forEach((s) => s.classList.toggle('on', s.dataset.view === v));
   app.dataset.view = v;
   if (TAB_OF[v] && ['view', '4d', '5d'].includes(rtab) && rtab !== TAB_OF[v]) ribbon(TAB_OF[v]);
-  const slot = v === 'gantt' ? $('slotGantt') : $('slotModel');
+  const slot = v === 'gantt' ? $('slotGantt') : v === 'budget' && side3d ? $('slotBudget') : $('slotModel');
   if ($('vp').parentNode !== slot) slot.appendChild($('vp'));
   if (v === 'gantt') { if (S.loaded && !S.on4d) set4d(true); drawGantt(); }
   if (v === 'dash') drawDash();
   requestAnimationFrame(resize);
 }
 $('helpBtn').addEventListener('click', () => view('help'));
+
+/* light or dark view */
+function theme(t) { if (t === 'light') document.documentElement.dataset.theme = 'light'; else document.documentElement.removeAttribute('data-theme'); store.set('5d:theme', t || 'dark'); }
+theme(store.get('5d:theme', 'dark'));
+$('themeBtn').addEventListener('click', () => theme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
+
+/* full screen 3D */
+$('vpFull').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else if ($('vp').requestFullscreen) $('vp').requestFullscreen().catch(() => {}); });
+document.addEventListener('fullscreenchange', () => { $('vpFull').classList.toggle('on', !!document.fullscreenElement); requestAnimationFrame(resize); });
+
+/* budget with the 3D model beside it */
+let side3d = !!store.get('5d:side3d', false);
+function setSide3d(on) {
+  side3d = on; store.set('5d:side3d', on);
+  $$('.view[data-view=budget]').forEach((s) => s.classList.toggle('with3d', on));
+  $('b3d').classList.toggle('on', on); $('b3d').textContent = on ? T('Hide 3D') : T('3D beside');
+  if (!on) $$('#bSheet tr.picked').forEach((r) => r.classList.remove('picked'));
+  if (current === 'budget') view('budget');
+}
+$('b3d').addEventListener('click', () => setSide3d(!side3d));
+setSide3d(side3d);
+$('bSheet').addEventListener('click', (e) => {
+  if (!side3d || bTab !== 'budget' || e.target.closest('input, select, a, button')) return;
+  const tr = e.target.closest('tr'), a = tr && tr.querySelector('[data-see]'); if (a) seeItem(a.dataset.see);
+});
+
+/* curtains: drag a panel edge to resize it; double-click puts it back */
+const sizes = store.get('5d:sizes', {});
+Object.keys(sizes).forEach((k) => app.style.setProperty('--' + k, sizes[k] + 'px'));
+$$('.gut').forEach((g) => {
+  const k = g.dataset.gut, y = g.classList.contains('gy');
+  g.addEventListener('dblclick', () => { sizes[k] = null; app.style.removeProperty('--' + k); store.set('5d:sizes', Object.fromEntries(Object.entries(sizes).filter((x) => x[1] != null))); requestAnimationFrame(resize); });
+  g.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return; e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('on'); document.body.classList.add('dragging', y ? 'dy' : 'dx');
+    const box = (k === 'propsW' ? app : g.parentNode.parentNode).getBoundingClientRect();
+    const move = (ev) => {
+      let v;
+      if (k === 'propsW') v = Math.min(Math.max(box.right - ev.clientX, 220), box.width * 0.6);
+      else if (k === 'b3dW') v = Math.min(Math.max(box.right - ev.clientX, 240), box.width - 300);
+      else v = Math.min(Math.max(ev.clientY - box.top, 120), box.height - 120);
+      sizes[k] = Math.round(v); app.style.setProperty('--' + k, sizes[k] + 'px'); resize();
+    };
+    const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+      g.classList.remove('on'); document.body.classList.remove('dragging', 'dx', 'dy'); store.set('5d:sizes', Object.fromEntries(Object.entries(sizes).filter((x) => x[1] != null))); resize(); };
+    g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  });
+});
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-goto]'); if (g) { e.preventDefault(); view(g.dataset.goto); const d = g.dataset.faq && $('faq-' + g.dataset.faq); if (d) { d.open = true; d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); d.scrollIntoView({ block: 'center' }); } }
   if (e.target.closest('[data-open]')) { addMode = false; $('file').click(); }
@@ -134,7 +181,7 @@ function status(text, state) {
   $('statusbar').innerHTML = `<span class="zs-cell"><i></i>${esc(state || 'Ready')}</span>` +
     (S.loaded ? `<span class="zs-cell"><b>${S.models.length}</b> model${S.models.length > 1 ? 's' : ''}</span><span class="zs-cell"><b>${fint(S.els.length)}</b> elements</span>` +
       (b ? `<span class="zs-cell">Budget <b>${moneyC(b.total)}</b></span><span class="zs-cell"><b>${S.sched.T}</b> working days</span>` : '') : '') +
-    `<span class="zs-cell grow">${esc(text)}</span><span class="zs-cell">${esc(S.base && S.base.user ? 'your prices' : 'sample prices')} · nothing uploaded</span>` + CONTACT_CELL;
+    `<span class="zs-cell grow">${esc(text)}</span><span class="zs-cell">${esc(S.base && S.base.user ? 'your prices' : 'sample prices')}</span>` + CONTACT_CELL;
 }
 const CONTACT_CELL = '<button type="button" class="zs-cell clink" data-contact title="Write to us: suggestions, or work made to measure for your project">Suggestions · custom work</button>';
 /* contact: an address the person writes to from their own email; no form, no server */
@@ -231,7 +278,7 @@ async function openBuffer(buf, name, add, sample) {
     loadProject();
     S.loaded = true;
     afterLoad();
-    $('busy').hidden = true; $('empty').hidden = true; $('vpbar').hidden = false;
+    $('busy').hidden = true; $('empty').hidden = true; $('vpbar').hidden = false; $('vpFull').hidden = false;
     fillExportRow(); $$('.need').forEach((b) => (b.disabled = false)); if (window.N5D && N5D.asst) N5D.asst.refresh(); ['levelSel', 'cut', 'colorSel', 'day4d', 'cutoff'].forEach((k) => ($(k).disabled = false));
     $('fileName').innerHTML = S.models.map((m) => `<b>${esc(m.name)}</b> · ${m.kind}${m.version ? ' ' + esc(m.version) : ''} · ${mb(m.size)}`).join(' &nbsp;+&nbsp; ');
     document.title = name.replace(/\.(rvt|ifc)$/i, '') + ' — New BIM 5D';
@@ -378,12 +425,33 @@ function afterLoad() {
 
 /* ---------- 3D ---------- */
 const vp = $('vp');
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
-vp.prepend(renderer.domElement);
+let renderer = null, controls = null, lostTries = 0;
+/* The 3D view. If the graphics card drops it (seen on a MacBook Air while the bigger AI model ran), a new one is built
+   on its own after a moment with the same model, camera and colours: the geometry lives here, not on the card. */
+function makeRenderer() {
+  const old = renderer, tgt = controls ? controls.target.clone() : null;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); }
+  catch (e) { renderer = old; return false; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (old) { old.domElement.remove(); try { old.dispose(); } catch (e) { /* the old context is gone anyway */ } }
+  const el = renderer.domElement;
+  vp.prepend(el);
+  el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => { if (renderer.domElement === el) recover3d(); }, 800); });
+  el.addEventListener('pointerdown', canvasDown); el.addEventListener('pointerup', canvasUp);
+  if (controls) controls.dispose();
+  controls = new OrbitControls(camera, el); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
+  if (tgt) controls.target.copy(tgt);
+  if (old) resize();
+  return true;
+}
+function recover3d() {
+  if (renderer.getContext().isContextLost && !renderer.getContext().isContextLost()) return;   // the browser gave it back by itself
+  if (makeRenderer()) { lostTries = 0; toast(T('The 3D view was reset after the graphics card dropped it')); return; }
+  if (++lostTries < 5) setTimeout(recover3d, 2000 * lostTries);
+}
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
-const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
+makeRenderer();
 scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2f2c, 1.6));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(1, 2, 1.4); scene.add(sun);
 const fill = new THREE.DirectionalLight(0xd8ccff, 0.5); fill.position.set(-1.5, 0.6, -1); scene.add(fill);
@@ -496,15 +564,15 @@ function paint() {
 
 /* picking and measuring */
 const ray = new THREE.Raycaster(); let down = null, measuring = false, mpts = [], mline = null;
-renderer.domElement.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
-renderer.domElement.addEventListener('pointerup', (e) => {
+function canvasDown(e) { down = [e.clientX, e.clientY]; }
+function canvasUp(e) {
   if (!down || !S.loaded || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
   const r = renderer.domElement.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
   const hit = ray.intersectObjects(allMeshes().filter((m) => m.visible && [].concat(m.material)[0].opacity > 0.1), false).find((h) => cutPlane.distanceToPoint(h.point) >= 0);
   if (measuring) { if (hit) addMeasure(hit.point); return; }
   select(hit ? hit.object.userData.id : null);
-});
+}
 $('measBtn').addEventListener('click', () => { measuring = !measuring; $('measBtn').classList.toggle('on', measuring); clearMeasure(); if (measuring) { $('measInfo').hidden = false; $('measInfo').innerHTML = 'Click the first point'; } else $('measInfo').hidden = true; });
 function clearMeasure() { mpts = []; if (mline) { scene.remove(mline); mline.geometry.dispose(); mline = null; } }
 function addMeasure(p) {
@@ -590,7 +658,9 @@ function showProps() {
 function seeItem(key) {
   const it = S.itemBy.get(key); if (!it) return;
   if (!it.els.length) { status(it.name + ' is derived from the building, not drawn in the model.'); return; }
-  S.isolate = new Set(it.els.map((e) => e.id)); S.sel = null; view('model'); paint(); fitIds(S.isolate); showProps(); $('propsClose').hidden = false;
+  const beside = side3d && current === 'budget';
+  if (beside) $$('#bSheet tr').forEach((r) => { const a = r.querySelector('[data-see]'); r.classList.toggle('picked', !!a && a.dataset.see === key); });
+  S.isolate = new Set(it.els.map((e) => e.id)); S.sel = null; if (!beside) view('model'); paint(); fitIds(S.isolate); showProps(); $('propsClose').hidden = false;
   status('Showing ' + it.els.length + ' elements of ' + it.key + '. Click × in Properties to show everything.');
 }
 function srcTag(i) {
