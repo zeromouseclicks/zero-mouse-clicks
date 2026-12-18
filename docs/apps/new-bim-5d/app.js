@@ -730,7 +730,7 @@ function fillBudget() {
     $('bSheet').innerHTML = sheet(L(7), [['WBS'], ['Description'], ['Unit'], ['Quantity', 1], ['Unit price', 1], ['Total', 1], ['Elements']], h);
     $$('#bSheet [data-pi]').forEach((inp) => inp.addEventListener('change', () => setItemPrice(inp.dataset.pi, inp.value)));
     $$('#bSheet [data-qi]').forEach((inp) => inp.addEventListener('change', () => setItemQty(inp.dataset.qi, inp.value)));
-    $('bNote').innerHTML = `${esc(r.basis)} Every quantity and unit price can be typed over: yours are kept in this browser and marked <span class="tag y">yours</span>. Empty a box to go back to the measured or sample value. Check the measured quantities against the drawings before you rely on the total.`;
+    $('bNote').innerHTML = '';
   } else if (bTab === 'apu') {
     let h = '';
     b.chapters.forEach((c) => {
@@ -748,7 +748,7 @@ function fillBudget() {
         if (blank(x.value)) return dropOwn(key, k);
         const v = numIn(x.value); if (!(v > 0)) return fillBudget();
         editOV((ov) => { ov.items[key] = Object.assign(ov.items[key] || {}, { [k]: k === 'out' ? +(v / uF(it.unit)).toFixed(6) : Math.round(v) }); }); }); });
-    $('bNote').innerHTML = 'Unit price analysis: click an item to open its analysis by resource: <b>materials</b>, <b>labour</b>, <b>equipment</b> and <b>transport</b>, each with its unit, quantity per unit and price. The sum is the unit price of the budget; the labour-hours give the duration in the schedule.';
+    $('bNote').innerHTML = '';
   } else {
     const opts = assemblyOptions();
     const rows = b.review.concat(b.zeroQty.filter((i) => !i.skip));
@@ -757,7 +757,7 @@ function fillBudget() {
     const inc = b.included.reduce((s, i) => s + i.n, 0), exc = b.excluded.reduce((s, i) => s + i.n, 0);
     $('bSheet').innerHTML = sheet(L(4), [['Model type'], ['Elements', 1], ['Price it as'], ['']], h);
     $$('#bSheet [data-map]').forEach((s) => s.addEventListener('change', () => { if (s.value) editOV((ov) => { ov.map[s.dataset.map] = s.value; }); }));
-    $('bNote').innerHTML = `Types the app could not match to an assembly. Pick what each one is and it is priced and scheduled at once (kept in this browser). Not counted on purpose: <b>${fint(inc)}</b> elements that are part of another (stair landings, mullion patterns, curtain-wall containers) and <b>${fint(exc)}</b> that are not building elements (rooms, openings).`;
+    $('bNote').innerHTML = `Not counted on purpose: <b>${fint(inc)}</b> elements that are part of another (stair landings, mullion patterns, curtain-wall containers) and <b>${fint(exc)}</b> that are not building elements (rooms, openings).`;
   }
 }
 function assemblyOptions(sel) {
@@ -973,8 +973,6 @@ function fillBase(focusKey) {
   $$('#pTabs button').forEach((x) => x.classList.toggle('on', x.dataset.pt === pTab));
   const r = R(), ov = loadOV();
   $('baseInfo').textContent = (Object.keys(ov.asm).length || Object.keys(ov.items).length || Object.keys(ov.map).length ? 'your base · ' : 'sample · ') + r.name;
-  $('baseNote').innerHTML = `<b>Sample base, ${esc(r.name)}.</b> ${esc(r.basis)} Every value can be replaced: type it here, or <a href="#" data-tpl>download the template</a>, edit it in Excel and <a href="#" data-upbase>upload it</a>. ` +
-    `<span class="dim">Yours: ${Object.keys(ov.items).length} model prices · ${Object.keys(ov.asm).length} assemblies · ${Object.keys(ov.map).length} type matches.</span>`;
   if (!S.loaded && pTab === 'items') pTab = 'asm';
   let n = 1; const rn = () => `<td class="rn">${++n}</td>`;
   const inp = (attr, v, d) => `<input class="cell" ${attr} value="${v == null || v === '' ? '' : (+v).toFixed(d)}">`;
