@@ -139,7 +139,11 @@ code('''
 # Conversion exactly as Google's Gemma 3 270M ONNX notebook does it (same script and versions), in its own environment so they do not clash.
 !python -m venv /tmp/onnxenv && /tmp/onnxenv/bin/pip -q install torch --index-url https://download.pytorch.org/whl/cpu && /tmp/onnxenv/bin/pip -q install transformers==4.56.1 onnx==1.19.0 onnx_ir==0.1.7 onnxruntime==1.22.1 numpy huggingface_hub
 !wget -q -O build_gemma.py https://gist.githubusercontent.com/xenova/a219dbf3c7da7edd5dbb05f92410d7bd/raw/45f4c5a5227c1123efebe1e36d060672ee685a8e/build_gemma.py
-!/tmp/onnxenv/bin/python build_gemma.py --model_name {REPO} --output new-bim-5d-gemma-ONNX -p q4 q4f16
+r = subprocess.run(["/tmp/onnxenv/bin/python", "build_gemma.py", "--model_name", REPO, "--output", "new-bim-5d-gemma-ONNX", "-p", "q4", "q4f16"])
+if r.returncode:   # a model saved by a newer transformers may need a newer one to load: try again with it
+    !/tmp/onnxenv/bin/pip -q install -U "transformers>=4.57"
+    r = subprocess.run(["/tmp/onnxenv/bin/python", "build_gemma.py", "--model_name", REPO, "--output", "new-bim-5d-gemma-ONNX", "-p", "q4", "q4f16"])
+assert r.returncode == 0, "ONNX conversion failed: see the lines above"
 !cp new-bim-5d-gemma/tools.json new-bim-5d-gemma/README.md new-bim-5d-gemma-ONNX/ ; ls -la new-bim-5d-gemma-ONNX new-bim-5d-gemma-ONNX/onnx
 ''')
 code('''
