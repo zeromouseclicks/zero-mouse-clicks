@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/apps/shell.css?v=3">
-<link rel="stylesheet" href="/apps/new-bim-5d/app.css?v=6">
+<link rel="stylesheet" href="/apps/new-bim-5d/app.css?v=7">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -189,7 +189,6 @@
     </section>
 
     <section class="view" data-view="qty">
-      <div class="vh"><h2>Quantities</h2></div>
       <div class="bar2">
         <label class="field inline"><span>Group by</span><select id="qGroup"><option value="type">Family and type</option><option value="cat">Category</option><option value="lvl">Level</option><option value="zone">Floor (schedule zone)</option></select></label>
         <span class="grow"></span><span class="mono dim" id="qNote"></span>
@@ -199,7 +198,6 @@
 
     <section class="view" data-view="budget">
       <div class="sheethead">
-        <div class="sh-t"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 9h16 M4 14h16 M10 4v16"/></svg><b>5D Budget</b></div>
         <div class="tabs" id="bTabs"><button type="button" class="on" data-bt="budget">Budget</button><button type="button" data-bt="apu">Unit price analysis</button><button type="button" data-bt="review">Not priced <em id="revN"></em></button></div>
         <span class="grow"></span>
         <span class="srcbadge" id="srcBadge"></span>
@@ -215,7 +213,7 @@
       <div class="split">
         <div class="vpslot top" id="slotGantt"><div class="gut gy" data-gut="g3dH" title="Drag to resize · double-click to reset"></div></div>
         <div class="gantt" id="gantt">
-          <div class="ghead"><b>4D Schedule</b><span class="mono dim" id="gInfo"></span><span class="grow"></span>
+          <div class="ghead"><span class="mono dim" id="gInfo"></span><span class="grow"></span>
             <label class="tgl"><input type="checkbox" id="gCrit"><span>Critical path only</span></label>
             <label class="field inline"><span>Zoom</span><select id="gZoom"><option value="fit">Fit</option><option value="w">Weeks</option><option value="m">Months</option></select></label></div>
           <div class="gbody" id="gBody"><p class="none">Open a model to build its schedule.</p></div>
@@ -225,7 +223,6 @@
 
     <section class="view" data-view="control">
       <div class="sheethead">
-        <div class="sh-t"><svg viewBox="0 0 24 24"><path d="M5 21V4 M5 4h11l-2 4 2 4H5"/></svg><b>Site control</b></div>
         <label class="field inline"><span>Cut-off</span><input type="date" id="cutoff2"></label>
         <button type="button" class="zs-btn ghost" id="sampleProg" title="Fill % complete and actual cost with an example, to see how the control works">Example progress</button>
         <button type="button" class="zs-btn ghost" id="clearProg">Clear</button>
@@ -234,12 +231,11 @@
       </div>
       <div class="cards" id="cCards"></div>
       <div class="sheet" id="cSheet"><p class="none">Open a model to control it.</p></div>
-      <p class="fine">Type the % complete and the actual cost of each activity (or upload them in the Progress sheet of the template). PV = budget × % planned at the cut-off; EV = budget × % complete; AC = actual cost. SPI = EV / PV, CPI = EV / AC.</p>
     </section>
 
     <section class="view" data-view="dash">
       <div class="sheethead">
-        <div class="sh-t"><svg viewBox="0 0 24 24"><path d="M4 20h16 M7 20v-6 M12 20V8 M17 20v-10"/></svg><b>Owner's dashboard</b><span class="mono dim" id="dInfo"></span></div>
+        <div class="sh-t"><span class="mono dim" id="dInfo"></span></div>
         <label class="field inline"><span>Chapter</span><select id="fCh"><option value="">All</option></select></label>
         <label class="field inline"><span>Floor</span><select id="fZone"><option value="">All</option></select></label>
       </div>
@@ -248,31 +244,28 @@
 
     <section class="view" data-view="base">
       <div class="sheethead">
-        <div class="sh-t"><svg viewBox="0 0 24 24"><path d="M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg><b>Price and duration base</b><span class="mono dim" id="baseInfo"></span></div>
+        <div class="sh-t"><span class="mono dim" id="baseInfo"></span></div>
         <div class="tabs" id="pTabs"><button type="button" class="on" data-pt="items">This model</button><button type="button" data-pt="asm">Assemblies</button><button type="button" data-pt="set">Project settings</button></div>
         <span class="grow"></span>
         <button type="button" class="zs-btn ghost" data-tpl>Download template</button>
         <button type="button" class="zs-btn" data-upbase>Upload my base</button>
         <button type="button" class="zs-btn ghost" id="resetBase" title="Forget my prices and go back to the sample">Reset to sample</button>
       </div>
-      <div class="basenote" id="baseNote"></div>
       <div class="sheet" id="pSheet"><p class="none">Open a model to see the prices it uses.</p></div>
     </section>
 
     <section class="view" data-view="rfi">
-      <div class="vh"><h2>RFIs</h2><p>Requests for information tied to elements of the model. Select an element in 3D and click <b>Raise an RFI</b>, or write one here. They are kept in this browser for this model. <b>PDF</b> saves the RFI with a picture of the element, ready to attach to an email; <b>Copy text</b> gives you the message to paste.</p></div>
       <div class="rfiform" id="rfiForm">
         <input type="text" id="rfiTitle" placeholder="Subject, e.g. Slab edge at grid C/4 does not match the structure">
         <textarea id="rfiQ" rows="2" placeholder="The question, one answerable question"></textarea>
         <input type="email" id="rfiTo" placeholder="To (designer or consultant, for your records)">
-        <div class="row"><span class="mono dim" id="rfiEl">No element linked · select one in 3D to link it</span><span class="grow"></span><label class="field inline"><span>Answer needed by</span><input type="date" id="rfiDue"></label><button type="button" class="zs-btn" id="rfiAdd">Add RFI</button></div>
+        <div class="row"><span class="mono dim" id="rfiEl">No element linked</span><span class="grow"></span><label class="field inline"><span>Answer needed by</span><input type="date" id="rfiDue"></label><button type="button" class="zs-btn" id="rfiAdd">Add RFI</button></div>
       </div>
-      <div class="rfibar"><span class="dim">The app does not send email. Save the RFI as a <b>PDF</b> and attach it from <b>your own email</b> (Gmail, Outlook…); the log goes to Excel or PDF.</span><span class="grow"></span><button type="button" class="zs-btn ghost sm" data-exp="rfi:xlsx">RFI log · Excel</button><button type="button" class="zs-btn ghost sm" data-exp="rfi:pdf">RFI log · PDF</button></div>
+      <div class="rfibar"><span class="grow"></span><button type="button" class="zs-btn ghost sm" data-exp="rfi:xlsx">RFI log · Excel</button><button type="button" class="zs-btn ghost sm" data-exp="rfi:pdf">RFI log · PDF</button></div>
       <div class="tbl scroll" id="rfiTable"><p class="none">No RFIs yet.</p></div>
     </section>
 
     <section class="view" data-view="help">
-      <div class="vh"><h2>Help</h2></div>
       <div class="help-actions">
         <button type="button" class="zs-btn" data-tour>Take the guided tour</button>
         <button type="button" class="zs-btn ghost" data-open>Open my model</button>
@@ -284,7 +277,7 @@
         <details open><summary>What does New BIM 5D do?</summary><p>It opens a BIM model, a Revit <b>.rvt</b> or an <b>.ifc</b> from any BIM tool, in your browser, and turns it into the five dimensions of a project: <b>3D</b> is the model itself and the <b>quantities</b> measured on it; <b>4D</b> adds time: a <b>schedule</b> with the critical path that plays in the 3D view; <b>5D</b> adds cost: a <b>budget</b> with unit price analysis and <b>cost control</b> by earned value with an owner's dashboard. Each element shows its cost and the dates it is built. In BIM, 4D always means time (scheduling) and 5D means cost (budget).</p></details>
         <details id="faq-prices"><summary>Where do the prices and durations come from?</summary><p>From a <b>price and duration base</b>. Until you load yours, the app uses a <b>sample base</b> built for each model: every family and type in the model is matched to an <b>assembly</b> (for example <i>Concrete slabs: formwork, rebar, concrete and finish</i>, priced per m³, or <i>Metal stud and gypsum partition, finished both faces</i>, per m² of wall) and measured the way that assembly is priced. Two sample regions are included: <b>United States</b> (national average 2026, installed, including the trade contractor's overhead and profit, in USD) and <b>Colombia</b> (Bogotá 2026, direct cost without AIU, in COP). They are typical values from public cost references, good for a first order of magnitude and for comparing options; they are <b>not a quote</b>. Replace them with your own for a real estimate: the app always says which numbers are samples.</p></details>
         <details id="faq-template"><summary>How do I use my own prices and durations?</summary><p>Click <b>Template</b> (Home tab) to download an Excel file made for the model you have open. It has a sheet <b>This model</b> with one row per model type: its quantity, the assembly it is matched to, the unit price, the split into materials, labour and equipment, and the <b>output per crew-day</b> and <b>crew size</b> that give the durations. The <b>Assemblies</b> sheet holds the generic prices that apply to any model, <b>Settings</b> the project data (start date, working days, location factor, indirect costs, crews) and <b>Progress</b> the % complete and actual cost at a cut-off. Change what you need, save, and click <b>Upload base</b>. Units can be metric or US (m, m², m³, kg or LF, SF, CY, lb): the app converts them. Your base stays in this browser and is used again next time.</p></details>
-        <details id="faq-edit"><summary>Can I type my own numbers?</summary><p>Yes, every number that drives the budget and the schedule. Click it and type: <b>quantities</b> and <b>unit prices</b> in <b>5D Budget</b>; <b>output per crew-day</b> and <b>crew size</b> in <b>Unit price analysis</b>, with the full analysis by resource when you click an item; the <b>duration</b> of each activity in <b>4D Schedule</b>; the generic <b>assemblies</b>, start date, working days, indirect costs and crews in <b>Price base</b>; and progress and actual cost in <b>Control</b>. What you type is shown in <span style="color:#ffd479">yellow</span>, kept in this browser and goes out in the Excel template. <b>Empty a box</b> to go back to the measured or sample value.</p></details>
+        <details id="faq-edit"><summary>Can I type my own numbers?</summary><p>Yes, every number that drives the budget and the schedule. Click it and type: <b>quantities</b> and <b>unit prices</b> in <b>5D Budget</b>; <b>output per crew-day</b> and <b>crew size</b> in <b>Unit price analysis</b>, with the full analysis by resource when you click an item; the <b>duration</b> of each activity in <b>4D Schedule</b>; the generic <b>assemblies</b>, start date, working days, indirect costs and crews in <b>Price base</b>; and progress and actual cost in <b>Control</b>. What you type is shown in <span class="ownc">yellow</span>, kept in this browser and goes out in the Excel template. <b>Empty a box</b> to go back to the measured or sample value.</p></details>
         <details><summary>How is each quantity measured?</summary><p>On the 3D geometry, the way each assembly is priced: <b>concrete</b> by volume (m³), <b>structural steel</b> by weight (from the section name, W18x55 = 55 lb/ft, or from the volume at 7,850 kg/m³), <b>walls and partitions</b> by the area of one face with openings already cut, <b>floors, roofs, ceilings and finishes</b> by their top area, <b>windows</b> by width × height, <b>pipes and railings</b> by length, <b>ducts</b> by surface, and <b>doors, fixtures, lights and equipment</b> by count. Pipes and fittings are grouped by diameter. Elements that are part of another (stair landings, mullion patterns, curtain-wall containers, openings, rooms) are not counted twice; elements the app cannot recognise are listed under <b>Not priced</b> so nothing is hidden.</p></details>
         <details><summary>What is added that is not in the model?</summary><p>Only what a budget needs and a model rarely draws, each line marked as <b>derived</b> or <b>allowance</b> and shown with how it was computed: <b>site preparation</b> on the footprint, <b>excavation</b> when the lowest level is below ground, a <b>foundations allowance</b> if the model has no footings or piles, and, for an architectural model, allowances per m² of floor for <b>HVAC</b>, <b>electrical distribution</b>, <b>plumbing piping</b> and <b>fire protection</b> when those systems are not modelled. Turn allowances off in <b>Price base › Project settings</b>. Below the direct cost come <b>general conditions</b>, <b>overhead and profit</b> (AIU in Colombia) and <b>contingency</b>, as percentages you set.</p></details>
         <details><summary>How is the schedule built?</summary><p>The levels of the model are grouped into floors (zones). For each floor there is one activity per trade: structure, walls, envelope, MEP, finishes and doors. Each activity lasts its <b>crew-days</b> (quantity ÷ output per crew-day, the longest trade plus 30% of the others, which overlap) divided by the <b>number of crews</b> of that chapter. The logic is finish-to-start, floor by floor: the structure goes up floor after floor; walls and envelope of a floor start when the structure of the floor above is done; MEP follows the walls; finishes follow MEP and the envelope; doors close each floor. The critical path, floats and dates come from that network, on a 5-day (US) or 6-day (Colombia) week from the start date you set.</p></details>
@@ -317,7 +310,7 @@
   <div class="zs-status" id="statusbar"><span class="zs-cell"><i></i>Ready</span><span class="zs-cell grow">Open a Revit .rvt or an .ifc model to begin</span><button type="button" class="zs-cell clink" data-contact title="Write to us: suggestions, or work made to measure for your project">Suggestions · custom work</button></div>
 
   <div class="dropzone" id="drop" hidden>
-    <div class="dz"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="64" height="64"><b>Drop your model or your price base</b><span class="mono">.rvt · .ifc · .xlsx · read in your browser · nothing uploaded</span></div>
+    <div class="dz"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="64" height="64"><b>Drop your model or your price base</b><span class="mono">.rvt · .ifc · .xlsx</span></div>
   </div>
   <div class="contact" id="contact" hidden role="dialog" aria-label="Suggestions and custom work">
     <button type="button" class="x" id="contactX" title="Close">×</button>
@@ -336,6 +329,6 @@
 <script src="/apps/tour.js?v=2"></script>
 <script src="/apps/new-bim-5d/i18n-es.js?v=7"></script>
 <script src="/apps/new-bim-5d/i18n.js?v=2"></script>
-<script type="module" src="/apps/new-bim-5d/app.js?v=5"></script>
+<script type="module" src="/apps/new-bim-5d/app.js?v=6"></script>
 </body>
 </html>
