@@ -19,7 +19,7 @@ double requests and pulls out their details (dates, levels, categories) as funct
 2. Kaggle: *Add-ons → Secrets*, add `HF_TOKEN` with that token, and tick it for this notebook.
 3. *Settings*: Accelerator **GPU T4 x2** (one is used), Internet **on**. Then **Save Version → Save & Run All (Commit)**.
 
-It takes about an hour. At the end the model is on your Hugging Face account, as `new-bim-5d-gemma` (for Python)
+It takes about an hour and a half. At the end the model is on your Hugging Face account, as `new-bim-5d-gemma` (for Python)
 and `new-bim-5d-gemma-ONNX` (for the browser).
 
 Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms.
@@ -86,9 +86,9 @@ md('## 3 · Fine-tune (full, fp32: the T4 has no bf16)')
 code('''
 from trl import SFTConfig, SFTTrainer
 args = SFTConfig(
-    output_dir="out", max_length=1024, packing=False, num_train_epochs=2,
+    output_dir="out", max_length=1152, packing=False, num_train_epochs=1,
     per_device_train_batch_size=8, gradient_accumulation_steps=2, learning_rate=5e-5, lr_scheduler_type="cosine",
-    warmup_ratio=0.03, logging_steps=25, eval_strategy="steps", eval_steps=300, save_strategy="no",
+    warmup_steps=30, logging_steps=25, eval_strategy="steps", eval_steps=300, save_strategy="no",
     optim="adamw_torch", fp16=False, bf16=False, report_to="none", dataset_text_field="text",
 )
 trainer = SFTTrainer(model=model, args=args, train_dataset=ds_train, eval_dataset=ds_test, processing_class=tok)
