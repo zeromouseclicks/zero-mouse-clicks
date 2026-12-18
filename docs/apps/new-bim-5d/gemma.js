@@ -1,5 +1,5 @@
 /* New BIM 5D's optional bigger AI model: FunctionGemma 270M fine-tuned on this app's actions
-   (training/new-bim-5d-assistant/kaggle_gemma.ipynb). The person chooses to download it (about 430 MB, kept by the
+   (training/new-bim-5d-assistant/kaggle_gemma.ipynb). The person chooses to download it (about 340 MB, kept by the
    browser after the first time); it then runs on this device with transformers.js, on the graphics card (WebGPU). Nothing is sent anywhere and nothing is paid per use.
    It turns a request into function calls with their details, e.g. "export the budget and the schedule to excel" ->
    export{report:budget,format:excel} + export{report:schedule,format:excel}. assist.js carries them out.
