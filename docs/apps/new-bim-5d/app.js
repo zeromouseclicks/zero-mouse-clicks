@@ -2,7 +2,7 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
-import { initAssistant } from './assist.js?v=10';
+import { initAssistant } from './assist.js?v=11';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -1459,6 +1459,15 @@ const asst = initAssistant({
   cam: (k) => { if (current !== 'gantt') view('model'); cam(k); },
   region: (r) => { $('regionSel').value = r; $('regionSel').dispatchEvent(new Event('change')); },
   units: (u) => { S.settings.units = u; saveSettings(); if (S.loaded) recompute(); else fillBase(); },
+  qtyL: (v, u) => nf(qD(v, u), 1) + ' ' + uL(u),
+  /* several lines at once, one recompute: [[key, value shown to the person, or null to go back to measured/sample]] */
+  setItems: (field, rows) => editOV((ov) => rows.forEach(([key, v]) => {
+    const it = S.itemBy.get(key); if (!it) return; const o = ov.items[key] = ov.items[key] || {};
+    if (v == null) delete o[field]; else o[field] = field === 'qty' ? +(v / uF(it.unit)).toFixed(6) : +(v * uF(it.unit) / (+S.settings.locationFactor || 1)).toFixed(4);
+    if (!Object.keys(o).length) delete ov.items[key];
+  })),
+  setItemQty, setItemPrice, itemQ: (it) => qD(it.qty, it.unit), itemP: (it) => pD(it.price, it.unit), unitL: (u) => uL(u),
+  setDur: (k, v) => { if (v == null) delete S.durs[k]; else S.durs[k] = Math.max(0, Math.round(v)); saveDurs(); recompute(); },
 });
 document.addEventListener('langchange', () => { asst.hello(); fillExportRow(); if (S.loaded) { $$('.need').forEach((b) => (b.disabled = false)); recompute(); } });
 window.N5D = { S, view, select, recompute, THREE, set4dDay, asst };

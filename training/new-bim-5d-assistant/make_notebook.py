@@ -43,7 +43,7 @@ md('## 1 · Training data (same phrases as the small model, as function calls)')
 code('''
 !rm -rf zmc && git clone -q --depth 1 https://github.com/zeromouseclicks/zero-mouse-clicks zmc
 os.chdir("zmc/training/new-bim-5d-assistant")
-!python gen_gemma.py 12000
+!python gen_gemma.py 24000
 TOOLS = json.load(open("tools.json"))
 # kept as plain Python: each call has different arguments, and a datasets table would fill the missing ones with None
 train = [json.loads(l) for l in open("data/gemma_train.jsonl")]
@@ -102,7 +102,7 @@ model = trainer.model.eval()
 print("right functions after training (generated test):", score(model, 300))
 held = list(csv.DictReader(open("heldout.tsv"), delimiter="\\t"))
 import gen_gemma
-fn_of = lambda i: None if i == "none" else ("find" if i in ("find", "how_many") else "plan" if i == "plan_level" else "go_to" if i == "go_day"
+fn_of = lambda i: None if i == "none" else ("query" if i == "how_many" else "find" if i == "find" else "plan" if i == "plan_level" else "go_to" if i == "go_day"
                                            else "set_date" if i in ("cutoff", "start_date") else gen_gemma.MAP[i][0])
 ok = 0
 for h in held:

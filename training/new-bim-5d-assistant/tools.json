@@ -241,6 +241,102 @@
  {
   "type": "function",
   "function": {
+   "name": "query",
+   "description": "Answer a question about the elements of the open model",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "measure": {
+      "type": "string",
+      "enum": [
+       "count",
+       "cost",
+       "quantity",
+       "dates"
+      ]
+     },
+     "what": {
+      "type": "string",
+      "description": "category, type or material, as the user said it"
+     },
+     "level": {
+      "type": "string",
+      "description": "level, if the user said one"
+     }
+    },
+    "required": [
+     "measure",
+     "what"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "what_if",
+   "description": "Try a schedule change: an activity takes days more (or fewer, negative)",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "activity": {
+      "type": "string",
+      "description": "activity or work, as the user said it"
+     },
+     "days": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "activity",
+     "days"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "set_value",
+   "description": "Change a unit price, a quantity or a duration",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "field": {
+      "type": "string",
+      "enum": [
+       "price",
+       "quantity",
+       "duration"
+      ]
+     },
+     "item": {
+      "type": "string",
+      "description": "budget line or activity as the user said it; all for every price"
+     },
+     "value": {
+      "type": "number"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "set",
+       "add",
+       "percent"
+      ]
+     }
+    },
+    "required": [
+     "field",
+     "item",
+     "value"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
    "name": "app",
    "description": "Files and help",
    "parameters": {

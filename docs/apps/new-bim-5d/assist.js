@@ -25,8 +25,8 @@ export function initAssistant(A) {
   const $ = (id) => document.getElementById(id);
   let said = null;   // the language of the request being answered
   const es = () => (said || A.lang()) === 'es';
-  const SPANISH = /[áéíóúñ¿¡]|\b(que|cuanto|cuantos|cuantas|muestra\w*|ensena\w*|el|la|los|las|del|de|para|por|presupuesto|programacion|exporta\w*|descarga\w*|ver|todo|planta|nivel|hay|abre|abrir|cambia\w*|colorea\w*|ruta|ayuda|hola|precios|cantidades|tablero|avance|corte|piso)\b/;
-  const ENGLISH = /\b(the|how|show|export|what|me|open|find|plan|level|play|go|to|of|prices|budget|schedule|help|hello|hi|doors|walls|all)\b/;
+  const SPANISH = /[áéíóúñ¿¡]|\b(que|cuanto|cuantos|cuantas|muestra\w*|ensena\w*|el|la|los|las|del|de|para|por|presupuesto|programacion|exporta\w*|descarga\w*|ver|todo|planta|nivel|hay|abre|abrir|cambia\w*|colorea\w*|ruta|ayuda|hola|deshacer|precios|cantidades|tablero|avance|corte|piso)\b/;
+  const ENGLISH = /\b(the|how|show|export|what|me|open|find|plan|level|play|go|to|of|prices|budget|schedule|help|hello|hi|doors|walls|all|undo)\b/;
   const L = (en, sp) => (es() ? sp : en);
   const TT = (x) => (es() && window.I18N ? window.I18N.es(x) : x);
   const log = $('alog'), sug = $('asug'), form = $('aform'), q = $('aq');
@@ -332,9 +332,144 @@ export function initAssistant(A) {
     if (c.name === 'find' && a.what) return one(a.count === true ? 'how_many' : 'find', (a.count === true ? 'how many ' : 'find ') + a.what);
     if (c.name === 'plan' && a.level) return one('plan_level', 'plan ' + a.level);
     if (c.name === 'go_to' && a.when) return one('go_day', 'go to ' + a.when);
+    if (c.name === 'query') return gquery(a);
+    if (c.name === 'what_if') return gwhatif(a);
+    if (c.name === 'set_value') return gset(a);
     if (c.name === 'set_date' && a.date) return one(a.which === 'start' ? 'start_date' : 'cutoff', (a.which === 'start' ? 'start ' : 'cut-off ') + a.date);
     return false;
   }
+  /* questions answered from the open model's own data: the AI model only picks what to measure, the app does the sums */
+  function levelOf(x) {
+    const w = norm(String(x)).replace(/^(the |el |la )?(level|nivel|piso|floor|storey|planta)\s*/, '').trim(), Ls = A.S.levels.map((l) => [l.name, norm(l.name)]);
+    if (!w) return null;
+    const roof = /^(roof|cubierta|azotea|techo|terraza)$/.test(w);
+    const hit = Ls.find(([, n]) => n === w) || Ls.find(([, n]) => n === 'l' + w || n === 'level ' + w || n === 'nivel ' + w || n === 'piso ' + w)
+      || (roof && (Ls.find(([, n]) => /roof|cubierta|azotea/.test(n)) || Ls.filter(([, n]) => /^r\d*$/.test(n)).pop()))
+      || Ls.find(([, n]) => n.split(/[\s\-_]+/).includes(w));
+    return hit ? hit[0] : A.findLevel('level ' + w);
+  }
+  function pickEls(a) {
+    let els = A.S.els, lv = null, what = a.what ? norm(String(a.what)) : '';
+    if (what && !/^(all|everything|todo|todos|elements?|elementos?|model|modelo)$/.test(what)) {
+      const cs = catIn(what);
+      els = cs.length ? els.filter((e) => cs.includes(A.catName(e))) : els.filter((e) => norm((e.type || '') + ' ' + (e.name || '') + ' ' + (e.material || '')).includes(what));
+    }
+    if (a.level) { lv = levelOf(a.level); if (!lv) return { els: [], lv: null, badLevel: a.level }; els = els.filter((e) => e.level === lv); }
+    return { els, lv };
+  }
+  function gquery(a) {
+    if (!A.S.loaded) return needModel();
+    const { els, lv, badLevel } = pickEls(a);
+    const what = a.what && !/^(all|everything|todo|todos|elements?|elementos?|model|modelo)$/.test(norm(String(a.what))) ? escH(String(a.what)) : L('elements', 'elementos'), where = lv ? L(' on ', ' en ') + '<b>' + escH(lv) + '</b>' : '';
+    if (badLevel) { say(L(`There is no level “${escH(badLevel)}” in this model.`, `No hay un nivel “${escH(badLevel)}” en este modelo.`)); return true; }
+    if (!els.length) { say(L(`Nothing in the model matches “${what}”${where}.`, `Nada en el modelo coincide con “${what}”${where}.`)); return true; }
+    A.isolate(els.map((e) => e.id));
+    const m = a.measure || 'count', n = A.fint(els.length), back = [[L('Show everything', 'Mostrar todo'), 'show all']];
+    if (m === 'cost') {
+      const c = els.reduce((t, e) => t + (isFinite(e.cost) ? e.cost : 0), 0), tot = A.S.budget ? A.S.budget.direct : 0;
+      say(L(`${n} ${what}${where} cost <b>${A.money(c)}</b>` + (tot ? ` (${Math.round(c / tot * 100)}% of the direct cost)` : '') + '. Shown in 3D.',
+        `${n} ${what}${where} cuestan <b>${A.money(c)}</b>` + (tot ? ` (${Math.round(c / tot * 100)} % del costo directo)` : '') + '. Resaltados en 3D.'), back);
+      return true;
+    }
+    if (m === 'quantity') {
+      const by = new Map(); els.forEach((e) => { const it = A.S.itemBy && A.S.itemBy.get(e.key); if (!it || it.skip || !isFinite(e.qty)) return; by.set(it.unit, (by.get(it.unit) || 0) + e.qty); });
+      const q = [...by].map(([u, v]) => '<b>' + A.qtyL(v, u) + '</b>').join(' · ');
+      say(q ? L(`${n} ${what}${where}: ${q}.`, `${n} ${what}${where}: ${q}.`) : L(`${n} ${what}${where}; they have no priced quantity.`, `${n} ${what}${where}; no tienen cantidad con precio.`), back);
+      return true;
+    }
+    if (m === 'dates' || m === 'duration') {
+      const sc = A.S.sched, acts = new Set(); els.forEach((e) => { const x = sc && sc.elAct.get(e.id); if (x && x.a) acts.add(x.a); });
+      if (!acts.size) { say(L(`${n} ${what}${where}; they are not in the schedule.`, `${n} ${what}${where}; no están en la programación.`), back); return true; }
+      const L0 = [...acts], es = Math.min(...L0.map((x) => x.es)), ef = Math.max(...L0.map((x) => x.ef)), crit = L0.some((x) => x.crit);
+      say(L(`${n} ${what}${where} are built from <b>${A.fd(A.dayDate(es))}</b> to <b>${A.fd(A.dayDate(ef))}</b>, ${ef - es} working days in ${L0.length} ${L0.length > 1 ? 'activities' : 'activity'}` + (crit ? ', on the critical path.' : '.'),
+        `${n} ${what}${where} se construyen del <b>${A.fd(A.dayDate(es))}</b> al <b>${A.fd(A.dayDate(ef))}</b>, ${ef - es} días hábiles en ${L0.length} ${L0.length > 1 ? 'actividades' : 'actividad'}` + (crit ? ', en la ruta crítica.' : '.')), back);
+      return true;
+    }
+    say(L(`<b>${n}</b> ${what}${where}, shown in 3D.`, `<b>${n}</b> ${what}${where}, resaltados en 3D.`), back);
+    return true;
+  }
+  /* "what if the slabs take 5 days more?": changes that activity's duration (shown in yellow, undo with one click) */
+  function gwhatif(a) {
+    if (!A.S.loaded) return needModel();
+    const sc = A.S.sched, w = norm(String(a.activity || '')), d = Math.round(Number(a.days));
+    if (!w || !isFinite(d) || !d) return false;
+    const act = findAct(w);
+    if (!act) { say(L(`I could not find an activity like “${escH(a.activity)}” in the schedule.`, `No encontré una actividad como “${escH(a.activity)}” en la programación.`)); return true; }
+    return changeDur(act, act.dur + d);
+  }
+  function findAct(w) {
+    const sc = A.S.sched;
+    const words = w.split(/\s+/).filter((x) => x.length > 2), nums = w.match(/\b\d+\b/g) || [];
+    const score = (x) => { const n = norm(x.name + ' ' + (TT(x.name) || '')), tk = n.split(/[^a-z0-9]+/); return words.filter((k) => n.includes(k.replace(/e?s$/, ''))).length + nums.reduce((t, d) => t + (tk.includes('l' + d) ? 2 : tk.includes(d) ? 0.5 : 0), 0); };
+    let act = null, best = 0; sc.acts.forEach((x) => { if (x.virtual) return; const s = score(x); if (s > best || (s === best && s && x.crit && !act.crit)) { best = s; act = x; } });
+    const cs = catIn(w);
+    if (cs.length && best < words.length) {   // "the slabs": the activity that builds most of them
+      const n = new Map(); A.S.els.forEach((e) => { const x = cs.includes(A.catName(e)) && sc.elAct.get(e.id); if (x && x.a) n.set(x.a, (n.get(x.a) || 0) + 1); });
+      const top = [...n].sort((p, q) => q[1] - p[1] || (q[0].crit - p[0].crit))[0]; if (top) act = top[0];
+    }
+    return act;
+  }
+  function changeDur(act, nd) {
+    const sc = A.S.sched; nd = Math.max(1, Math.round(nd));
+    const before = sc.T, f0 = A.fd(sc.finish), k = act.key, was = act.dur, name = escH(TT(act.name)), prev = A.S.durs ? A.S.durs[k] : undefined;
+    A.setDur(k, nd);
+    const after = A.S.sched.T, f1 = A.fd(A.S.sched.finish), diff = after - before;
+    say(L(`<b>${name}</b>: ${was} → ${nd} working days. The project now ends <b>${f1}</b> (was ${f0}): ` + (diff ? `<b>${diff > 0 ? '+' : ''}${diff}</b> working days.` : 'no change, the activity had float.'),
+      `<b>${name}</b>: ${was} → ${nd} días hábiles. El proyecto ahora termina el <b>${f1}</b> (antes ${f0}): ` + (diff ? `<b>${diff > 0 ? '+' : ''}${diff}</b> días hábiles.` : 'sin cambio, la actividad tenía holgura.')),
+      [[L('Undo', 'Deshacer'), 'undo that change']]); undo.push([k, prev]);
+    return true;
+  }
+  /* "concrete at 520 a cubic yard", "beams quantity 40", "excavation takes 15 days", "all prices up 10%" */
+  function findItems(w) {
+    const its = (A.S.budget ? A.S.budget.items : []).filter((i) => !i.skip);
+    if (/^\d+(\.\d+)+$/.test(w)) return its.filter((i) => i.wbs === w);
+    if (!w || /^(all|everything|todo|todos|budget|presupuesto|all prices|todos los precios)$/.test(w)) return its;
+    const cs = catIn(w), words = w.split(/\s+/).filter((x) => x.length > 2).map((k) => k.replace(/e?s$/, ''));
+    const sc = (i) => { const n = norm(i.name + ' ' + (TT(i.name) || '') + ' ' + (i.type || '') + ' ' + (i.wbs || '')); return words.filter((k) => n.includes(k)).length; };
+    let best = 0, out = []; its.forEach((i) => { const v = sc(i); if (v > best) { best = v; out = [i]; } else if (v && v === best) out.push(i); });
+    if (best < words.length && cs.length) { const byCat = its.filter((i) => i.els && i.els.some((e) => cs.includes(A.catName(e)))); if (byCat.length) out = byCat; }
+    return out;
+  }
+  function gset(a) {
+    if (!A.S.loaded) return needModel();
+    const f = String(a.field || '').toLowerCase(), mode = String(a.mode || 'set').toLowerCase(), v = Number(String(a.value).replace(/[^0-9.\-]/g, '')), w = norm(String(a.item || ''));
+    if (!isFinite(v)) return false;
+    const nv = (cur) => mode === 'percent' ? cur * (1 + v / 100) : mode === 'add' ? cur + v : v;
+    if (f === 'duration') {
+      const act = findAct(w); if (!act) { say(L(`I could not find an activity like “${escH(a.item)}” in the schedule.`, `No encontré una actividad como “${escH(a.item)}” en la programación.`)); return true; }
+      return changeDur(act, nv(act.dur));
+    }
+    if (f !== 'price' && f !== 'quantity') return false;
+    const wb = String(a.item || '').trim().replace(/-/g, '.'), its = findItems(/^\d+(\.\d+)+$/.test(wb) ? wb : w);
+    if (!its.length) { say(L(`No budget line matches “${escH(a.item || '')}”.`, `Ninguna línea del presupuesto coincide con “${escH(a.item || '')}”.`)); return true; }
+    if (mode === 'set' && its.length > 1 && (f === 'quantity' || its.length > 6)) {
+      say(L(`“${escH(a.item)}” matches ${its.length} budget lines. Which one?`, `“${escH(a.item)}” coincide con ${its.length} líneas del presupuesto. ¿Cuál?`), its.slice(0, 6).map((i) => [i.wbs + ' ' + TT(i.name).slice(0, 40), (f === 'price' ? 'price ' : 'quantity ') + i.wbs.replace(/\./g, '-') + ' ' + v]));
+      return true;
+    }
+    const before = A.S.budget.total, rows = [];
+    const fld = f === 'price' ? 'price' : 'qty';
+    its.forEach((i) => { const cur = f === 'price' ? A.itemP(i) : A.itemQ(i), to = nv(cur); if (to >= 0) rows.push([i, cur, to]); });
+    undo.push(['items', fld, rows.map(([i, cur]) => [i.key, (fld === 'price' ? i.src === 'model' : i.qtyOwn) ? cur : null])]);
+    A.setItems(fld, rows.map(([i, , to]) => [i.key, to]));
+    const after = A.S.budget.total, d = after - before, fmt = (i, x) => f === 'price' ? A.money(x) + ' / ' + A.unitL(i.unit) : A.fint(Math.round(x * 10) / 10) + ' ' + A.unitL(i.unit);
+    const list = rows.slice(0, 3).map(([i, cur, to]) => `${escH(i.wbs)} ${escH(TT(i.name))}: ${fmt(i, cur)} → <b>${fmt(i, to)}</b>`).join('<br>') + (rows.length > 3 ? L(`<br>…and ${rows.length - 3} more lines.`, `<br>…y ${rows.length - 3} líneas más.`) : '');
+    say(list + '<br>' + L(`Budget now <b>${A.money(after)}</b> (${d >= 0 ? '+' : ''}${A.money(d)}). Shown in yellow in the budget.`, `Presupuesto ahora <b>${A.money(after)}</b> (${d >= 0 ? '+' : ''}${A.money(d)}). Se ve en amarillo en el presupuesto.`),
+      [[L('Undo', 'Deshacer'), 'undo that change'], [L('See the budget', 'Ver el presupuesto'), 'budget']]);
+    return true;
+  }
+  const undo = [];
+  // the same questions without the bigger model, for the usual wordings
+  const DR = [], drun = (t) => { for (const [ok, run] of DR) if (ok(t)) return run(t); return false; };
+  const lvIn = (t) => { const m = t.match(/\b(?:on|in|at|en|del?)\s+(?:the\s+|el\s+)?(?:level|nivel|piso|floor)\s+([a-z0-9\-_]+)/); return m ? m[1] : null; };
+  DR.push([(t) => A.S.loaded && catIn(t).length && /\b(cost|costs|cuestan?|costo|cuanta plata|valen?|valor)\b/.test(t), (t) => gquery({ measure: 'cost', what: TT(catIn(t)[0]).toLowerCase(), level: lvIn(t) })]);
+  DR.push([(t) => A.S.loaded && catIn(t).length && /\b(when|cuando|dates?|fechas?|how long|demora\w*)\b/.test(t), (t) => gquery({ measure: 'dates', what: TT(catIn(t)[0]).toLowerCase(), level: lvIn(t) })]);
+  DR.push([(t) => A.S.loaded && /\b(what if|que pasa si|y si|si)\b.*\b(\d+)\s*(more )?(days?|dias?)\b/.test(t), (t) => {
+    const n = +t.match(/(\d+)\s*(?:more )?(?:days?|dias?)/)[1], early = /\b(earlier|antes|less|menos|fewer)\b/.test(t);
+    const act = t.replace(/\b(what if|que pasa si|y si|si|takes?|tarda|se demora|se atrasa|is delayed|delayed|demora|\d+|more|mas|days?|dias?|earlier|antes|longer|when do we finish|cuando terminamos)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    return gwhatif({ activity: act, days: early ? -n : n });
+  }]);
+  add((t) => /^(price|quantity) \d+(-\d+)+ -?\d+$/.test(t), (t) => { const [f, w, v] = t.split(' '); return gset({ field: f, item: w, value: v }); });
+  add((t) => undo.length && /^(undo|deshacer)( (that|this|the|ese|este|el))? (change|cambio)$|^(undo|deshacer)$/.test(t), () => { const u = undo.pop(); if (u[0] === 'items') A.setItems(u[1], u[2]); else A.setDur(u[0], u[1] == null ? null : u[1]); say(L('Change undone.', 'Cambio deshecho.')); return true; });
   const gbox = $('agemma');
   function gemmaUI() {
     if (!gbox) return;
@@ -384,6 +519,7 @@ export function initAssistant(A) {
           if (!(p2 && p2.intent !== 'none' && p2.p >= SURE)) { why = 'AI (bigger)'; say(escH(g.text), suggestions().slice(0, 4)); return done(); }
         }
       }
+      if (!viaChip && drun(t)) { why = 'data question'; return done(); }
       const pr = viaChip ? null : await brain.predict(raw);
       if (pr && pr.pl > 0.8) said = pr.lang;
       why = pr ? `AI: ${pr.intent} ${Math.round(pr.p * 100)}%` : '';
