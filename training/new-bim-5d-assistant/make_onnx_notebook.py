@@ -52,6 +52,17 @@ from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
 from onnxruntime.quantization import QuantFormat
 m = onnx.load("onnx-out/onnx/model.onnx")
 print("ops before:", sorted({n.op_type for n in m.graph.node}))
+# The output layer reuses the embedding table through a Transpose, which the quantizer can't see through (it stayed
+# 32-bit: 670 MB). Give it its own transposed copy, so both are stored in 4 bits.
+from onnx import numpy_helper as nh
+import numpy as np
+inits = {i.name: i for i in m.graph.initializer}
+for n in list(m.graph.node):
+    if n.op_type == "Transpose" and n.input[0] in inits:
+        perm = [list(a.ints) for a in n.attribute if a.name == "perm"]
+        arr = np.ascontiguousarray(np.transpose(nh.to_array(inits[n.input[0]]), perm[0] if perm else None))
+        m.graph.initializer.append(nh.from_array(arr, n.output[0])); m.graph.node.remove(n)
+        print("untied", n.input[0], "->", n.output[0], arr.shape)
 cfg = DefaultWeightOnlyQuantConfig(block_size=32, is_symmetric=True, accuracy_level=4, quant_format=QuantFormat.QOperator,
                                    op_types_to_quantize=("MatMul", "Gather"), quant_axes=(("MatMul", 0), ("Gather", 1)))
 q = MatMulNBitsQuantizer(m, algo_config=cfg); q.process()
