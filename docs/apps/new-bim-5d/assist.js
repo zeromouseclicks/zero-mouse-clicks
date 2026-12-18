@@ -64,7 +64,9 @@ export function initAssistant(A) {
     const c = [['Doors', 'Show me the doors', 'Muéstrame las puertas', 'find doors'], ['Columns', 'Show me the columns', 'Muéstrame las columnas', 'find columns'], ['Walls', 'Show me the walls', 'Muéstrame los muros', 'find walls'], ['Pipes', 'Show me the pipes', 'Muéstrame las tuberías', 'find pipes']].find((x) => has(x[0]));
     return c ? [L(c[1], c[2]), c[3]] : null;
   }
-  function fillSug() { sug.innerHTML = suggestions().map(chip).join(''); }
+  /* the buttons help at the start; after the first request they would only take room from the conversation */
+  let asked = false;
+  function fillSug() { sug.innerHTML = asked ? '' : suggestions().map(chip).join(''); sug.hidden = asked; }
 
   /* ---- reading dates and numbers in what people type ---- */
   function parseDay(t) {
@@ -339,9 +341,9 @@ export function initAssistant(A) {
     if (!gemma.available()) { gbox.hidden = true; return; }
     gbox.hidden = false;
     const st = gemma.status();
-    gbox.innerHTML = st === 'ready' ? L('<b>Bigger AI model on.</b> It understands longer and double requests.', '<b>Modelo de IA grande activo.</b> Entiende pedidos más largos y dobles.')
+    gbox.innerHTML = st === 'ready' ? L('Bigger AI model on.', 'Modelo de IA grande activo.')
       : st === 'loading' ? L('Downloading the bigger AI model… <span id="agp">0%</span>', 'Descargando el modelo de IA grande… <span id="agp">0%</span>')
-      : st === 'failed' && gemma.reason() === 'gpu' ? L('The bigger AI model was too heavy for this graphics card and was switched off. If the 3D view is blank, reload the page (F5).', 'El modelo de IA grande era demasiado pesado para esta tarjeta gráfica y se apagó. Si el 3D quedó en blanco, recarga la página (F5).')
+      : st === 'failed' && gemma.reason() === 'gpu' ? L('The bigger AI model was too heavy for this graphics card and was switched off; the 3D view was rebuilt.', 'El modelo de IA grande era demasiado pesado para esta tarjeta gráfica y se apagó; el visor 3D se rehízo.')
       : (st === 'failed' ? L('The bigger model could not start in this browser. ', 'El modelo grande no pudo arrancar en este navegador. ') : '') +
         L(`<button type="button" class="achip" id="agbtn">Use the bigger AI model</button> <span class="dim">about 340 MB, downloaded once, then runs here</span>`,
           `<button type="button" class="achip" id="agbtn">Usar el modelo de IA grande</button> <span class="dim">unos 340 MB, se descarga una vez y luego corre aquí</span>`);
@@ -360,6 +362,7 @@ export function initAssistant(A) {
   let why = '';   // shown when hovering an answer: what the model understood
   async function ask(text, viaChip) {
     const raw = String(text || '').trim(); if (!raw) return;
+    asked = true;
     const t = norm(raw);
     said = SPANISH.test(raw.toLowerCase()) || SPANISH.test(t) ? 'es' : ENGLISH.test(t) ? 'en' : null;
     say(escH(raw), null, 'me');
@@ -400,7 +403,7 @@ export function initAssistant(A) {
   q.addEventListener('focus', () => brain.load(), { once: true });
 
   function hello() {
-    log.innerHTML = ''; said = null;
+    log.innerHTML = ''; said = null; asked = false;
     say(L('Hi. Tell me what you want in your own words, for example <b>put the budget in a spreadsheet</b> or <b>where are the doors?</b>, and I do it for you.',
       'Hola. Dime con tus palabras qué quieres, por ejemplo <b>pásame el presupuesto en Excel</b> o <b>¿dónde están las puertas?</b>, y lo hago por ti.'));
     fillSug();
