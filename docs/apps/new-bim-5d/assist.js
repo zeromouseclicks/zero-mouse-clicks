@@ -3,7 +3,7 @@
    which picks one of the routines below; key-word rules stay as the backup when the model is unsure or cannot load.
    Nothing is sent anywhere. initAssistant(api) receives the app's own functions. */
 import * as brain from './brain.js?v=1';
-import * as gemma from './gemma.js?v=3';
+import * as gemma from './gemma.js?v=4';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -342,8 +342,8 @@ export function initAssistant(A) {
     gbox.innerHTML = st === 'ready' ? L('<b>Bigger AI model on.</b> It understands longer and double requests.', '<b>Modelo de IA grande activo.</b> Entiende pedidos más largos y dobles.')
       : st === 'loading' ? L('Downloading the bigger AI model… <span id="agp">0%</span>', 'Descargando el modelo de IA grande… <span id="agp">0%</span>')
       : (st === 'failed' ? L('The bigger model could not start in this browser. ', 'El modelo grande no pudo arrancar en este navegador. ') : '') +
-        L(`<button type="button" class="achip" id="agbtn">Use the bigger AI model</button> <span class="dim">about 430 MB, downloaded once, then runs here</span>`,
-          `<button type="button" class="achip" id="agbtn">Usar el modelo de IA grande</button> <span class="dim">unos 430 MB, se descarga una vez y luego corre aquí</span>`);
+        L(`<button type="button" class="achip" id="agbtn">Use the bigger AI model</button> <span class="dim">about 340 MB, downloaded once, then runs here</span>`,
+          `<button type="button" class="achip" id="agbtn">Usar el modelo de IA grande</button> <span class="dim">unos 340 MB, se descarga una vez y luego corre aquí</span>`);
     const b = $('agbtn'); if (b) b.onclick = startGemma;
   }
   function startGemma() {

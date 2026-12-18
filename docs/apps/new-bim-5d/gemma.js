@@ -1,5 +1,5 @@
 /* New BIM 5D's optional bigger AI model: FunctionGemma 270M fine-tuned on this app's actions
-   (training/new-bim-5d-assistant/kaggle_gemma.ipynb). The person chooses to download it (about 430 MB, kept by the
+   (training/new-bim-5d-assistant/kaggle_gemma.ipynb). The person chooses to download it (about 340 MB, kept by the
    browser after the first time); it then runs on this device with transformers.js, on the graphics card (WebGPU). Nothing is sent anywhere and nothing is paid per use.
    It turns a request into function calls with their details, e.g. "export the budget and the schedule to excel" ->
    export{report:budget,format:excel} + export{report:schedule,format:excel}. assist.js carries them out.
@@ -14,13 +14,14 @@ const tjs = (v) => `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${v}`
 const SYSTEM = 'You are the assistant of New BIM 5D, a construction app (3D model, 4D schedule, 5D budget). Call the functions that do what the user asks.';
 const KEY = '5d:gemma';
 
-/* Only offered on graphics cards that WebGPU lets compute in 16 bits (shader-f16): there it is about 430 MB and quick.
-   Older ones (e.g. Intel 9th gen) can't run this file, and on the CPU it takes minutes per request, so they keep the
-   small model alone. `supported` settles once the card has been asked. */
-let f16 = false;
+/* Offered wherever WebGPU works. The file is 4-bit weights with 32-bit math, so it needs no 16-bit support from the
+   graphics card (the 16-bit build failed on two test cards: no shader-f16 on one, an invalid LayerNorm shader on the
+   other). On the CPU a request takes minutes (the tool list makes the prompt about 900 tokens), so without WebGPU the
+   small model works alone. `supported` settles once the card has been asked. */
+let gpu = false;
 export const supported = (navigator.gpu ? navigator.gpu.requestAdapter() : Promise.resolve(null))
-  .then((a) => { f16 = !!a && a.features.has('shader-f16'); return f16; }).catch(() => false);
-export const available = () => !!MODEL && f16;
+  .then((a) => { gpu = !!a; return gpu; }).catch(() => false);
+export const available = () => !!MODEL && gpu;
 export const wanted = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
 export const webgpu = () => !!navigator.gpu;
 
@@ -44,7 +45,7 @@ export function load(onProgress) {
         const T = await import(tjs(v));
         const [tok, mdl] = await Promise.all([
           T.AutoTokenizer.from_pretrained(MODEL),
-          T.AutoModelForCausalLM.from_pretrained(MODEL, { dtype: 'q4f16', device: 'webgpu', progress_callback }),
+          T.AutoModelForCausalLM.from_pretrained(MODEL, { dtype: 'q4', device: 'webgpu', progress_callback }),
         ]);
         model = mdl;
         const m = { tok, model, tools, v };

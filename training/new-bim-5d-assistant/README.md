@@ -59,12 +59,13 @@ Results (18 Dec 2026, one epoch, 12,000 examples, about 2.5 hours on a T4):
 | fine-tuned, the 108 hand-written phrases | 105 / 108 |
 
 Published: [Julianpaez/new-bim-5d-gemma](https://huggingface.co/Julianpaez/new-bim-5d-gemma) (full weights) and
-[Julianpaez/new-bim-5d-gemma-ONNX](https://huggingface.co/Julianpaez/new-bim-5d-gemma-ONNX) (`model_q4f16`, about 430 MB,
-used by the app; `model_q4`, about 800 MB). The 4-bit model gives the same calls as the full one on the checks in the notebook.
-
-In the browser the app offers it only where WebGPU can compute in 16 bits (`shader-f16`): the file keeps its embedding
-table in 16 bits, so older graphics cards (e.g. Intel 9th gen) can't run it, and on the CPU a request takes minutes
-because the tool list makes the prompt about 950 tokens long. Elsewhere the small model works alone.
+[Julianpaez/new-bim-5d-gemma-ONNX](https://huggingface.co/Julianpaez/new-bim-5d-gemma-ONNX). The app uses `onnx/model_q4.onnx`
+(about 340 MB): 4-bit weights (MatMulNBits, and GatherBlockQuantized for the embedding table) with 32-bit math, the output
+layer untied from the embedding so it is 4-bit too, and logits computed for the last position only. Built that way because
+the 16-bit build (`model_q4f16`, still in the repository) failed on two test graphics cards: one has no `shader-f16`, the
+other rejected its LayerNorm shader. On an Intel 9th-gen laptop GPU the 4-bit/32-bit file loads in 11 s and answers in
+6–9 s, with the right calls on 6 of 6 test requests (the first build, with a 32-bit output layer over the whole prompt,
+took about 90 s a request). On the CPU a request takes minutes, so the app offers it only with WebGPU.
 
 To run it: accept the FunctionGemma licence on Hugging Face, make a write token, add it in Kaggle as the secret
 `HF_TOKEN`, import the notebook (Code → New Notebook ▾ → Import Notebook → Link, with the raw GitHub URL of
