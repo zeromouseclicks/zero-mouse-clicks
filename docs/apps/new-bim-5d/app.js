@@ -6,7 +6,7 @@ import { initAssistant } from './assist.js?v=2';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import * as E from './engine.js?v=2';
+import * as E from './engine.js?v=3';
 import { measureTris } from './measure.js?v=1';
 import { readWorkbook, writeWorkbook } from './xlsx.js?v=1';
 
@@ -339,10 +339,11 @@ function clearAll() {
 function loadProject() {
   const p = store.get('5d:prog:' + S.key, null);
   S.prog = (p && p.prog) || {}; S.progSample = !!(p && p.sample); S.cutoff = (p && p.cutoff) || '';
-  S.rfis = store.get('5d:rfi:' + S.key, []); S.cuts = store.get('5d:cuts:' + S.key, []);
+  S.rfis = store.get('5d:rfi:' + S.key, []); S.cuts = store.get('5d:cuts:' + S.key, []); S.durs = store.get('5d:dur:' + S.key, {});
 }
 const saveProg = () => store.set('5d:prog:' + S.key, { prog: S.prog, sample: S.progSample, cutoff: S.cutoff });
 const saveRfis = () => store.set('5d:rfi:' + S.key, S.rfis);
+const saveDurs = () => store.set('5d:dur:' + S.key, S.durs);
 const saveSettings = () => store.set('5d:settings', S.settings);
 const ovKey = () => '5d:base:' + S.settings.region;
 const loadOV = () => Object.assign({ asm: {}, items: {}, map: {}, name: '' }, store.get(ovKey(), {}));
@@ -360,7 +361,7 @@ function recompute() {
   if (!S.loaded) return;
   S.base = makeBase();
   S.budget = E.buildBudget({ elements: S.els }, S.base, S.settings);
-  S.sched = E.buildSchedule(S.budget, S.settings);
+  S.sched = E.buildSchedule(S.budget, Object.assign({}, S.settings, { durOv: S.durs || {} }));
   S.itemBy = new Map(S.budget.items.map((i) => [i.key, i]));
   S.els.forEach((e) => { const it = S.itemBy.get(e.key); e.cost = it && !it.skip ? e.qty * it.price : 0; });
   if (!S.cutoff || !E.parseDate(S.cutoff)) S.cutoff = E.iso(S.sched.cal.date(Math.round(S.sched.T * 0.4)));
@@ -649,28 +650,34 @@ function fillBudget() {
     b.chapters.forEach((c) => {
       h += `<tr class="ch">${rn()}<td>${c.wbs}</td><td colspan="4">${esc(c.name)}</td><td class="n">${money(c.total)}</td><td></td></tr>`;
       c.items.forEach((i) => {
-        h += `<tr>${rn()}<td>${i.wbs}</td><td class="w">${esc(i.name)}${srcTag(i)}<small>${esc(i.derived ? i.type : i.key)}</small></td><td>${uL(i.unit)}</td><td class="n">${nf(qD(i.qty, i.unit), 2)}</td>` +
-          `<td class="n"><input class="cell" data-pi="${esc(i.key)}" value="${pD(i.price, i.unit).toFixed(2)}" title="Type your unit price"></td><td class="n">${money(i.total)}</td>` +
+        h += `<tr>${rn()}<td>${i.wbs}</td><td class="w">${esc(i.name)}${srcTag(i)}<small>${esc(i.derived ? i.type : i.key)}</small></td><td>${uL(i.unit)}</td><td class="n">${qtyCell(i)}</td>` +
+          `<td class="n"><input class="cell${i.src === 'model' ? ' own' : ''}" data-pi="${esc(i.key)}" value="${pD(i.price, i.unit).toFixed(2)}" title="Type your unit price. Empty the box to go back to the sample price."></td><td class="n">${money(i.total)}</td>` +
           `<td>${i.n ? `<a href="#" class="lnk" data-see="${esc(i.key)}">${fint(i.n)} · see in the model</a>` : '<span class="dim">derived</span>'}</td></tr>`;
       });
     });
     const tr = (label, v, cls) => `<tr class="${cls || 'sum'}">${rn()}<td></td><td colspan="4">${label}</td><td class="n">${money(v)}</td><td></td></tr>`;
     h += tr('Direct cost', b.direct, 'tot') + tr('General conditions · ' + S.settings.gc + '%', b.gc) + tr(esc(r.ohpLabel) + ' · ' + S.settings.ohp + '%', b.ohp) + tr('Contingency · ' + S.settings.contingency + '%', b.cont) + tr('TOTAL', b.total, 'tot');
     $('bSheet').innerHTML = sheet(L(7), [['WBS'], ['Description'], ['Unit'], ['Quantity', 1], ['Unit price', 1], ['Total', 1], ['Elements']], h);
-    $$('#bSheet [data-pi]').forEach((inp) => inp.addEventListener('change', () => setItemPrice(inp.dataset.pi, +inp.value)));
-    $('bNote').innerHTML = `${esc(r.basis)} Unit prices you type here are kept in this browser and marked <span class="tag y">yours</span>. Quantities are measured on the model: check them against the drawings before you rely on the total.`;
+    $$('#bSheet [data-pi]').forEach((inp) => inp.addEventListener('change', () => setItemPrice(inp.dataset.pi, inp.value)));
+    $$('#bSheet [data-qi]').forEach((inp) => inp.addEventListener('change', () => setItemQty(inp.dataset.qi, inp.value)));
+    $('bNote').innerHTML = `${esc(r.basis)} Every quantity and unit price can be typed over: yours are kept in this browser and marked <span class="tag y">yours</span>. Empty a box to go back to the measured or sample value. Check the measured quantities against the drawings before you rely on the total.`;
   } else if (bTab === 'apu') {
     let h = '';
     b.chapters.forEach((c) => {
       h += `<tr class="ch">${rn()}<td>${c.wbs}</td><td colspan="10">${esc(c.name)}</td></tr>`;
       c.items.forEach((i) => { const a = E.apu(i), f = uF(i.unit), open = apuOpen === i.key, mine = !!(S.base.items[i.key] && S.base.items[i.key].res);
         h += `<tr class="apur${open ? ' open' : ''}" data-apu="${esc(i.key)}">${rn()}<td>${i.wbs}</td><td class="w"><span class="caret">${open ? '▾' : '▸'}</span> ${esc(i.name)}<small>${esc(i.derived ? i.type : i.key)}${mine ? ' · <span class="tag y">yours</span>' : ''}</small></td><td>${uL(i.unit)}</td><td class="n">${moneyP(pD(i.price, i.unit))}</td><td class="n">${moneyP(a.mat / f)}</td><td class="n">${moneyP(a.lab / f)}</td><td class="n">${moneyP(a.eq / f)}</td><td class="n">${moneyP(a.tra / f)}</td>` +
-          `<td class="n">${i.out ? nf(i.out * f, i.out * f < 10 ? 2 : 0) : '—'}</td><td class="n">${i.crew || ''}</td><td class="n">${nf(a.crewDays, 1)}</td></tr>`;
+          `<td class="n"><input class="cell" data-ao="${esc(i.key)}" value="${i.out ? +(i.out * f).toFixed(i.out * f < 10 ? 2 : 0) : ''}" title="Output of one crew in a day, in ${uL(i.unit)}. Empty the box to go back to the sample."></td><td class="n"><input class="cell" data-ac="${esc(i.key)}" value="${i.crew || ''}" title="People in the crew. Empty the box to go back to the sample."></td><td class="n">${nf(a.crewDays, 1)}</td></tr>`;
         if (open) h += `<tr class="apued"><td class="rn"></td><td colspan="11">${apuEditor(i)}</td></tr>`; });
     });
     $('bSheet').innerHTML = sheet(L(11), [['WBS'], ['Item and assembly'], ['Unit'], ['Unit price', 1], ['Materials', 1], ['Labour', 1], ['Equipment', 1], ['Transport', 1], ['Output / crew-day', 1], ['Crew', 1], ['Crew-days', 1]], h);
     $$('#bSheet [data-apu]').forEach((tr) => tr.addEventListener('click', () => { apuOpen = apuOpen === tr.dataset.apu ? null : tr.dataset.apu; fillBudget(); const o = document.querySelector('#bSheet tr.apued'); if (o) o.scrollIntoView({ block: 'nearest' }); }));
     wireApu();
+    $$('#bSheet [data-ao], #bSheet [data-ac]').forEach((x) => { x.addEventListener('click', (ev) => ev.stopPropagation());
+      x.addEventListener('change', () => { const key = x.dataset.ao || x.dataset.ac, k = x.dataset.ao ? 'out' : 'crew', it = S.itemBy.get(key); if (!it) return;
+        if (blank(x.value)) return dropOwn(key, k);
+        const v = numIn(x.value); if (!(v > 0)) return fillBudget();
+        editOV((ov) => { ov.items[key] = Object.assign(ov.items[key] || {}, { [k]: k === 'out' ? +(v / uF(it.unit)).toFixed(6) : Math.round(v) }); }); }); });
     $('bNote').innerHTML = 'Unit price analysis: click an item to open its analysis by resource: <b>materials</b>, <b>labour</b>, <b>equipment</b> and <b>transport</b>, each with its unit, quantity per unit and price. The sum is the unit price of the budget; the labour-hours give the duration in the schedule.';
   } else {
     const opts = assemblyOptions();
@@ -687,8 +694,25 @@ function assemblyOptions(sel) {
   return E.CHAPTERS.map((c) => `<optgroup label="${esc(c.name)}">` + Object.values(S.base.asm).filter((a) => a.ch === c.id).map((a) => `<option value="${a.code}"${a.code === sel ? ' selected' : ''}>${esc(a.name)} (${uL(a.unit)})</option>`).join('') + '</optgroup>').join('') +
     `<optgroup label="Not priced"><option value="X.INC"${sel === 'X.INC' ? ' selected' : ''}>Included in another item</option><option value="X.EXC"${sel === 'X.EXC' ? ' selected' : ''}>Not a building element</option></optgroup>`;
 }
-function setItemPrice(key, v) {
-  const it = S.itemBy.get(key); if (!it || !(v >= 0)) return;
+/* a typed value replaces the measured or sample one; an empty box gives it back */
+const blank = (v) => String(v == null ? '' : v).trim() === '';
+const numIn = (v) => +String(v).replace(/\s/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.');
+function dropOwn(key, k) { editOV((ov) => { const o = ov.items[key]; if (o) { delete o[k]; if (!Object.keys(o).length) delete ov.items[key]; } }); }
+function qtyCell(i) {
+  const tip = i.qtyOwn ? 'Your quantity. Measured on the model: ' + nf(qD(i.qtyM, i.unit), 2) + ' ' + uL(i.unit) + '. Empty the box to go back to it.' : 'Measured on the model. Type your own quantity to replace it.';
+  return `<input class="cell${i.qtyOwn ? ' own' : ''}" data-qi="${esc(i.key)}" value="${+qD(i.qty, i.unit).toFixed(2)}" title="${esc(tip)}">`;
+}
+function setItemQty(key, raw) {
+  const it = S.itemBy.get(key); if (!it) return;
+  if (blank(raw)) { dropOwn(key, 'qty'); status('Quantity of ' + key + ' back to the measured one.'); return; }
+  const v = numIn(raw); if (!(v >= 0)) return fillBudget();
+  editOV((ov) => { ov.items[key] = Object.assign(ov.items[key] || {}, { qty: +(v / uF(it.unit)).toFixed(6) }); });
+  status('Quantity of ' + key + ' set to ' + nf(v, 2) + ' ' + uL(it.unit) + '.');
+}
+function setItemPrice(key, raw) {
+  const it = S.itemBy.get(key); if (!it) return;
+  if (blank(raw)) { dropOwn(key, 'price'); status('Unit price of ' + key + ' back to the sample.'); return; }
+  const v = numIn(raw); if (!(v >= 0)) return fillBudget();
   const metric = v * uF(it.unit) / (+S.settings.locationFactor || 1);
   editOV((ov) => { ov.items[key] = Object.assign(ov.items[key] || {}, { price: +metric.toFixed(4) }); });
   status('Unit price of ' + key + ' set to ' + moneyP(v) + ' / ' + uL(it.unit) + '.');
@@ -705,8 +729,9 @@ function drawGantt() {
   const acts = sc.acts.filter((a) => !$('gCrit').checked || a.crit);
   $('gInfo').textContent = `${sc.acts.length} activities · ${sc.T} working days · ${fd(sc.start)} → ${fd(sc.finish)} · ${sc.acts.filter((a) => a.crit).length} on the critical path`;
   const tb = `<table><thead><tr><th>#</th><th>Activity</th><th>Days</th><th>Start</th><th>Finish</th><th>Pred.</th><th>Float</th></tr></thead><tbody>` +
-    acts.map((a) => `<tr data-k="${esc(a.key)}" class="${a.crit ? 'crit' : ''}${a.key === selAct ? ' sel' : ''}"><td class="n">${a.id}</td><td class="nm" title="${esc(a.name)}"><div>${esc(a.name)}</div></td><td class="n">${a.dur}</td><td>${fd(a.start)}</td><td>${fd(a.finish)}</td><td class="n">${a.pred.map((p) => p.id).join(', ')}</td><td class="n">${a.tf}</td></tr>`).join('') + '</tbody></table>';
-  $('gBody').innerHTML = `<div class="gwrap"><div class="gtab" id="gTab">${tb}</div><div class="gchart" id="gChart"></div></div>`;
+    acts.map((a) => `<tr data-k="${esc(a.key)}" class="${a.crit ? 'crit' : ''}${a.key === selAct ? ' sel' : ''}"><td class="n">${a.id}</td><td class="nm" title="${esc(a.name)}"><div>${esc(a.name)}</div></td><td class="n"><input class="cell${a.durOwn ? ' own' : ''}" data-du="${esc(a.key)}" value="${a.dur}" title="${esc(a.durOwn ? 'Your duration, in working days. Computed from the quantities: ' + a.durCalc + '. Empty the box to go back to it.' : 'Working days, computed from the quantities, outputs and crews. Type your own to replace it.')}"></td><td>${fd(a.start)}</td><td>${fd(a.finish)}</td><td class="n">${a.pred.map((p) => p.id).join(', ')}</td><td class="n">${a.tf}</td></tr>`).join('') + '</tbody></table>';
+  const nOwn = sc.acts.filter((a) => a.durOwn).length;
+  $('gBody').innerHTML = (nOwn ? `<div class="gown"><span>${nOwn} durations typed by you</span><button type="button" class="lnk" id="gDurReset">Back to the computed durations</button></div>` : '') + `<div class="gwrap"><div class="gtab" id="gTab">${tb}</div><div class="gchart" id="gChart"></div></div>`;
   const tw = $('gTab').offsetWidth, avail = Math.max(300, $('gBody').clientWidth - tw - 24);
   const z = $('gZoom').value, pxd = z === 'w' ? 14 : z === 'm' ? 4 : Math.max(1.2, avail / (sc.T + 2));
   const W = Math.ceil((sc.T + 2) * pxd) + 20, H = 34 + acts.length * 24 + 8, x = (d) => 10 + d * pxd;
@@ -739,6 +764,11 @@ function drawGantt() {
   svg.addEventListener('pointermove', (ev) => { if (drag) setX(ev); });
   svg.addEventListener('pointerup', () => { drag = false; });
   $$('#gTab tbody tr, #gSvg .bar[data-k]').forEach((r) => r.addEventListener('click', () => pickActivity(r.dataset.k)));
+  $$('#gTab [data-du]').forEach((x) => { x.addEventListener('click', (ev) => ev.stopPropagation());
+    x.addEventListener('change', () => { const k = x.dataset.du, a = S.sched.acts.find((y) => y.key === k);
+      if (blank(x.value)) delete S.durs[k]; else { const v = numIn(x.value); if (!(v >= 0)) return drawGantt(); S.durs[k] = Math.round(v); }
+      saveDurs(); selAct = k; recompute(); if (a) status(a.name + ': ' + (S.durs[k] != null ? S.durs[k] + ' working days, typed by you.' : 'computed duration again.')); }); });
+  if ($('gDurReset')) $('gDurReset').addEventListener('click', () => { S.durs = {}; saveDurs(); recompute(); });
   if (z !== 'fit') { const sx = Math.max(0, dx - avail / 2); $('gBody').scrollLeft = sx; }
 }
 function moveDateLine() {
@@ -881,15 +911,18 @@ function fillBase(focusKey) {
   if (pTab === 'items') {
     const its = S.budget.items.filter((i) => !i.derived).sort((a, b) => a.ch.localeCompare(b.ch) || b.total - a.total);
     const h = its.map((i) => { const f = uF(i.unit);
-      return `<tr${i.key === focusKey ? ' class="sum" id="pFocus"' : ''}>${rn()}<td class="w">${esc(i.key)}<small>${esc(i.cls)} · ${fint(i.n)} elements</small></td><td><select class="cell" data-pm="${esc(i.type)}">${assemblyOptions(i.skip ? i.code : i.code)}</select></td><td>${uL(i.unit)}</td><td class="n">${i.skip ? '' : nf(qD(i.qty, i.unit), 2)}</td>` +
+      return `<tr${i.key === focusKey ? ' class="sum" id="pFocus"' : ''}>${rn()}<td class="w">${esc(i.key)}<small>${esc(i.cls)} · ${fint(i.n)} elements</small></td><td><select class="cell" data-pm="${esc(i.type)}">${assemblyOptions(i.skip ? i.code : i.code)}</select></td><td>${uL(i.unit)}</td><td class="n">${i.skip ? '' : qtyCell(i)}</td>` +
         (i.skip ? '<td colspan="6" class="dim">not priced</td>' :
           `<td class="n">${inp(`data-pk="${esc(i.key)}" data-f="price"`, pD(i.price, i.unit), 2)}</td><td class="n">${inp(`data-pk="${esc(i.key)}" data-f="mat"`, i.mat * 100, 0)}</td><td class="n">${inp(`data-pk="${esc(i.key)}" data-f="lab"`, i.lab * 100, 0)}</td><td class="n">${inp(`data-pk="${esc(i.key)}" data-f="eq"`, i.eq * 100, 0)}</td>` +
           `<td class="n">${inp(`data-pk="${esc(i.key)}" data-f="out"`, i.out * f, i.out * f < 10 ? 2 : 0)}</td><td class="n">${inp(`data-pk="${esc(i.key)}" data-f="crew"`, i.crew, 0)}</td>`) + `<td>${srcTag(i)}</td></tr>`; }).join('');
     $('pSheet').innerHTML = sheet(L(11), [['Model type'], ['Assembly'], ['Unit'], ['Quantity', 1], ['Unit price', 1], ['Mat. %', 1], ['Lab. %', 1], ['Eq. %', 1], ['Output / crew-day', 1], ['Crew', 1], ['Source']], h);
     $$('#pSheet [data-pm]').forEach((s) => s.addEventListener('change', () => editOV((ov2) => { ov2.map[s.dataset.pm] = s.value; })));
+    $$('#pSheet [data-qi]').forEach((inp) => inp.addEventListener('change', () => setItemQty(inp.dataset.qi, inp.value)));
     $$('#pSheet input[data-pk]').forEach((x) => x.addEventListener('change', () => {
-      const it = S.itemBy.get(x.dataset.pk), f = uF(it.unit), v = +x.value; if (!(v >= 0)) return; const k = x.dataset.f;
-      if (k === 'price') return setItemPrice(it.key, v);
+      const it = S.itemBy.get(x.dataset.pk), f = uF(it.unit), k = x.dataset.f;
+      if (k === 'price') return setItemPrice(it.key, x.value);
+      if (blank(x.value)) return dropOwn(it.key, k);
+      const v = numIn(x.value); if (!(v >= 0)) return;
       editOV((o) => { const own = o.items[it.key] = o.items[it.key] || {}; own[k] = k === 'out' ? v / f : k === 'crew' ? v : v / 100; });
     }));
     const fo = $('pFocus'); if (fo) fo.scrollIntoView({ block: 'center' });
@@ -1037,8 +1070,8 @@ function downloadTemplate() {
     items.push([i.key, i.type, i.cls, i.n, i.code, i.name, uL(i.unit), +(qD(i.qty, i.unit)).toFixed(3), i.skip ? '' : +(pD(i.price / lf, i.unit)).toFixed(4), i.skip ? '' : Math.round(i.mat * 100), i.skip ? '' : Math.round(i.lab * 100), i.skip ? '' : Math.round(i.eq * 100), i.skip ? '' : +(i.out * f).toFixed(3), i.skip ? '' : i.crew, i.skip ? i.skip : (i.src === 'model' ? 'yours' : 'sample')]); });
   const asm = [['Code', 'Chapter', 'Description', 'Unit', 'Measured as', 'Unit price', 'Materials %', 'Labour %', 'Equipment %', 'Output per crew-day', 'Crew size', 'Source']];
   Object.values(base.asm).filter((a) => a.ch).forEach((a) => { const f = uF(a.unit); asm.push([a.code, a.ch, a.name, uL(a.unit), a.measure, Array.isArray(a.price) ? pD(a.price[0], a.unit).toFixed(2) + ' + ' + pD(a.price[1], a.unit).toFixed(3) + '×DN' : +pD(a.price, a.unit).toFixed(4), Math.round(a.mat * 100), Math.round(a.lab * 100), Math.round(a.eq * 100), +(a.out * f).toFixed(3), a.crew, a.src === 'user' ? 'yours' : 'sample']); });
-  const prog = [['Cut-off date', S.cutoff || ''], ['Key (do not change)', 'WBS', 'Activity', 'Start', 'Finish', 'Budget', '% planned', '% complete', 'Actual cost']];
-  if (S.sched) { const v = evmNow(); v.rows.forEach((x) => { const p = S.prog[x.a.key] || {}; prog.push([x.a.key, x.a.wbs, x.a.name, E.iso(x.a.start), E.iso(x.a.finish), Math.round(x.bac), Math.round(x.pp * 100), p.pct != null ? p.pct : '', p.ac != null ? Math.round(p.ac) : '']); }); }
+  const prog = [['Cut-off date', S.cutoff || ''], ['Key (do not change)', 'WBS', 'Activity', 'Start', 'Finish', 'Budget', '% planned', '% complete', 'Actual cost', 'Duration (working days)']];
+  if (S.sched) { const v = evmNow(); v.rows.forEach((x) => { const p = S.prog[x.a.key] || {}; prog.push([x.a.key, x.a.wbs, x.a.name, E.iso(x.a.start), E.iso(x.a.finish), Math.round(x.bac), Math.round(x.pp * 100), p.pct != null ? p.pct : '', p.ac != null ? Math.round(p.ac) : '', x.a.dur]); }); }
   const name = (S.loaded ? baseName() + '-' : '') + 'price-base-' + s.region.toLowerCase() + '.xlsx';
   save(new Blob([writeWorkbook([
     { name: 'Read me', rows: readme, title: true, head: 0, widths: [120] },
@@ -1095,6 +1128,9 @@ async function uploadBase(f) {
       [['mat', 9], ['lab', 10], ['eq', 11]].forEach(([k, c]) => { const x = num(r[c]); if (x != null && cur0 && Math.abs(x / 100 - cur0[k]) > 0.005) own[k] = x / 100; });
       const out = num(r[12]); if (out != null && cur0 && Math.abs(out / pu[1] - cur0.out) > cur0.out * 0.001 + 1e-9) own.out = out / pu[1];
       const crew = num(r[13]); if (crew != null && cur0 && crew !== cur0.crew) own.crew = crew;
+      const qx = num(r[7]), qm = cur0 ? (cur0.qtyM != null ? cur0.qtyM : cur0.qty) : null;
+      if (qx != null && cur0 && !cur0.skip && Math.abs(qx / pu[1] - qm) > Math.max(qm * 0.001, 1e-6)) own.qty = qx / pu[1];
+      else if (qx != null && cur0 && cur0.qtyOwn && ov.items[key]) delete ov.items[key].qty;
       if (Object.keys(own).length) { ov.items[key] = Object.assign(ov.items[key] || {}, own); nI++; }
     });
     ov.name = f.name.replace(/\.xlsx$/i, '');
@@ -1103,7 +1139,9 @@ async function uploadBase(f) {
     if (pg && S.sched) {
       const cd = pg[0] && pg[0][1]; const d = typeof cd === 'number' ? E.iso(new Date(Math.round((cd - 25569) * 864e5) + new Date().getTimezoneOffset() * 6e4)) : String(cd || '').trim();
       if (E.parseDate(d)) S.cutoff = d;
-      pg.slice(2).forEach((r) => { const k = String(r[0] || '').trim(); if (!k) return; const p = num(r[7]), ac = num(r[8]); if (p == null && ac == null) return; S.prog[k] = Object.assign({}, p != null ? { pct: Math.max(0, Math.min(100, p)) } : {}, ac != null ? { ac } : {}); nP++; });
+      pg.slice(2).forEach((r) => { const k = String(r[0] || '').trim(); if (!k) return; const du = num(r[9]), a0 = S.sched.acts.find((y) => y.key === k);
+        if (du != null && a0) { if (Math.round(du) !== a0.durCalc) S.durs[k] = Math.round(du); else delete S.durs[k]; saveDurs(); }
+        const p = num(r[7]), ac = num(r[8]); if (p == null && ac == null) return; S.prog[k] = Object.assign({}, p != null ? { pct: Math.max(0, Math.min(100, p)) } : {}, ac != null ? { ac } : {}); nP++; });
       if (nP) { S.progSample = false; saveProg(); }
     }
     if (S.loaded) recompute(); else fillBase();
