@@ -6,7 +6,11 @@
    Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms. */
 
 export const MODEL = 'Julianpaez/new-bim-5d-gemma-ONNX';   // Hugging Face id of the ONNX model, set once it is published, e.g. 'user/new-bim-5d-gemma-ONNX'
-const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+/* transformers.js versions to try, newest first. Each brings its own build of the ONNX Runtime engine, and some graphics
+   cards reject one build's shaders (e.g. 4.3.2: "Invalid ShaderModule LayerNorm") but take another's. A short test run
+   right after loading decides. ?tjs=x.y.z in the address tries only that version. */
+const TJS_VERSIONS = (() => { const v = new URLSearchParams(globalThis.location ? location.search : '').get('tjs'); return v && /^[\w.-]+$/.test(v) ? [v] : ['4.3.2', '4.2.0', '4.0.1']; })();
+const tjs = (v) => `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${v}`;
 const SYSTEM = 'You are the assistant of New BIM 5D, a construction app (3D model, 4D schedule, 5D budget). Call the functions that do what the user asks.';
 const KEY = '5d:gemma';
 
@@ -28,21 +32,34 @@ export function load(onProgress) {
   if (!MODEL) return Promise.resolve(false);
   if (!ready) ready = (async () => {
     state = 'loading';
-    const T = await import(TJS);
-    const device = 'webgpu';
     const files = {};
     const progress_callback = (p) => {
       if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; const v = Object.values(files); onProgress && onProgress(v.reduce((a, x) => a + x[0], 0) / v.reduce((a, x) => a + x[1], 0)); }
     };
-    const [tok, model, tools] = await Promise.all([
-      T.AutoTokenizer.from_pretrained(MODEL),
-      T.AutoModelForCausalLM.from_pretrained(MODEL, { dtype: 'q4f16', device, progress_callback }),
-      fetch(`https://huggingface.co/${MODEL}/resolve/main/tools.json`).then((r) => r.json()),
-    ]);
-    try { localStorage.setItem(KEY, '1'); } catch (e) { /* private mode */ }
-    state = 'ready';
-    return { tok, model, tools };
-  })().catch((e) => { console.warn('Bigger model not available:', e); state = 'failed'; ready = null; return null; });
+    const tools = await fetch(`https://huggingface.co/${MODEL}/resolve/main/tools.json`).then((r) => r.json());
+    let last;
+    for (const v of TJS_VERSIONS) {
+      let model;
+      try {
+        const T = await import(tjs(v));
+        const [tok, mdl] = await Promise.all([
+          T.AutoTokenizer.from_pretrained(MODEL),
+          T.AutoModelForCausalLM.from_pretrained(MODEL, { dtype: 'q4f16', device: 'webgpu', progress_callback }),
+        ]);
+        model = mdl;
+        const m = { tok, model, tools, v };
+        await run(m, 'hola', 2);   // the graphics card compiles its programs here: fails now rather than on a real request
+        try { localStorage.setItem(KEY, '1'); } catch (e) { /* private mode */ }
+        state = 'ready';
+        console.info('Bigger model ready with transformers.js', v);
+        return m;
+      } catch (e) {
+        last = e; console.warn(`Bigger model: transformers.js ${v} could not run it here:`, e);
+        try { model && model.dispose && (await model.dispose()); } catch (e2) { /* */ }
+      }
+    }
+    throw last;
+  })().catch((e) => { console.warn('Bigger model not available:', e); state = 'failed'; ready = null; forget(); return null; });
   return ready.then((m) => !!m);
 }
 export function forget() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } }
@@ -62,12 +79,16 @@ export function parse(out) {
   return { calls, text };
 }
 
-/* -> { calls: [{name, args}], text } or null if the model is not loaded */
-export async function ask(text) {
-  const m = ready && (await ready); if (!m) return null;
+async function run(m, text, max) {
   const msgs = [{ role: 'developer', content: SYSTEM }, { role: 'user', content: String(text).slice(0, 400) }];
   const x = m.tok.apply_chat_template(msgs, { tools: m.tools, add_generation_prompt: true, return_dict: true });
-  const out = await m.model.generate({ ...x, max_new_tokens: 128, do_sample: false });
+  const out = await m.model.generate({ ...x, max_new_tokens: max, do_sample: false });
   const n = x.input_ids.dims.at(-1);
-  return parse(m.tok.batch_decode(out.slice(null, [n, out.dims[1]]), { skip_special_tokens: false })[0]);
+  return m.tok.batch_decode(out.slice(null, [n, out.dims[1]]), { skip_special_tokens: false })[0];
+}
+/* -> { calls: [{name, args}], text } or null if the model is not loaded. If the graphics card fails mid-way the model
+   is switched off for this visit (status 'failed') and null is returned, so the small model answers instead. */
+export async function ask(text) {
+  const m = ready && (await ready); if (!m) return null;
+  try { return parse(await run(m, text, 128)); } catch (e) { console.warn('Bigger model failed:', e); state = 'failed'; ready = null; return null; }
 }
