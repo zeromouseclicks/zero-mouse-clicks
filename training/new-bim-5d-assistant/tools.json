@@ -1,0 +1,270 @@
+[
+ {
+  "type": "function",
+  "function": {
+   "name": "export",
+   "description": "Download a report",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "report": {
+      "type": "string",
+      "enum": [
+       "full",
+       "budget",
+       "schedule",
+       "control",
+       "quantities",
+       "picture",
+       "list"
+      ]
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "excel",
+       "pdf",
+       "word",
+       "png",
+       "default"
+      ]
+     }
+    },
+    "required": [
+     "report"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "tell",
+   "description": "Answer with a figure of the open model",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "what": {
+      "type": "string",
+      "enum": [
+       "cost",
+       "duration",
+       "most_expensive",
+       "progress"
+      ]
+     }
+    },
+    "required": [
+     "what"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "view",
+   "description": "Open a view of the app",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "enum": [
+       "model",
+       "budget",
+       "unit_prices",
+       "not_priced",
+       "schedule",
+       "control",
+       "dashboard",
+       "price_base",
+       "quantities",
+       "rfi",
+       "help"
+      ]
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "find",
+   "description": "Show elements in 3D; count=true to count them",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "what": {
+      "type": "string",
+      "description": "category or type, as the user said it"
+     },
+     "count": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "what"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "plan",
+   "description": "Plan view of a level",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "level": {
+      "type": "string",
+      "description": "level as the user said it"
+     }
+    },
+    "required": [
+     "level"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "go_to",
+   "description": "Show the 4D model at a moment",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "when": {
+      "type": "string",
+      "description": "day, week, month, %, or date, as the user said it"
+     }
+    },
+    "required": [
+     "when"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "set_date",
+   "description": "Set the start date or the progress cut-off date",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "which": {
+      "type": "string",
+      "enum": [
+       "start",
+       "cutoff"
+      ]
+     },
+     "date": {
+      "type": "string",
+      "description": "the date as the user said it"
+     }
+    },
+    "required": [
+     "which",
+     "date"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "display",
+   "description": "Change what the 3D shows",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "option": {
+      "type": "string",
+      "enum": [
+       "critical_path",
+       "all_activities",
+       "play",
+       "xray_on",
+       "xray_off",
+       "color_cost",
+       "color_chapter",
+       "color_priced",
+       "color_model",
+       "top",
+       "front",
+       "fit",
+       "iso",
+       "show_all"
+      ]
+     }
+    },
+    "required": [
+     "option"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "settings",
+   "description": "Change prices, units or language",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "set": {
+      "type": "string",
+      "enum": [
+       "prices_colombia",
+       "prices_usa",
+       "units_imperial",
+       "units_metric",
+       "spanish",
+       "english"
+      ]
+     }
+    },
+    "required": [
+     "set"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "app",
+   "description": "Files and help",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "do": {
+      "type": "string",
+      "enum": [
+       "open_sample",
+       "open_file",
+       "add_model",
+       "upload_prices",
+       "price_template",
+       "example_progress",
+       "tour",
+       "help",
+       "contact"
+      ]
+     }
+    },
+    "required": [
+     "do"
+    ]
+   }
+  }
+ }
+]

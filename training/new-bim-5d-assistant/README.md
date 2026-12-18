@@ -41,3 +41,16 @@ cp out/brain.onnx out/brain.json ../../docs/apps/new-bim-5d/model/
 To teach it something new: add phrases to `intents.py` (or a new intent plus its routine in `assist.js` and its entry in
 `CANON`/`LABEL` there), add a few hand-written checks to `heldout.tsv`, and retrain. A GPU is not needed; on Kaggle it
 runs the same and uses the GPU when there is one.
+
+## The optional bigger model (FunctionGemma 270M, fine-tuned)
+
+`gen_gemma.py` turns the same phrases into function calls with their arguments (`tools.json`: export, tell, view, find,
+plan, go_to, set_date, display, settings, app), including two requests in one sentence. `kaggle_gemma.ipynb` (written
+by `make_notebook.py`) fine-tunes `google/functiongemma-270m-it` on a free Kaggle T4, checks it on `heldout.tsv`, and
+publishes it to Hugging Face, also as 4-bit ONNX for transformers.js in the browser.
+
+To run it: accept the FunctionGemma licence on Hugging Face, make a write token, add it in Kaggle as the secret
+`HF_TOKEN`, import the notebook (File → Import notebook → GitHub, this repository, `training/new-bim-5d-assistant/kaggle_gemma.ipynb`),
+choose GPU T4 and Internet on, and Save & Run All.
+
+Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms.
