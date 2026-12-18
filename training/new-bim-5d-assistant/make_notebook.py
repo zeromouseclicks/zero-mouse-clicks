@@ -19,8 +19,8 @@ double requests and pulls out their details (dates, levels, categories) as funct
 2. Kaggle: *Add-ons → Secrets*, add `HF_TOKEN` with that token, and tick it for this notebook.
 3. *Settings*: Accelerator **GPU T4 x2** (one is used), Internet **on**. Then **Save Version → Save & Run All (Commit)**.
 
-It takes about an hour and a half. At the end the model is on your Hugging Face account, as `new-bim-5d-gemma` (for Python)
-and `new-bim-5d-gemma-ONNX` (for the browser).
+It takes about two and a half hours. At the end the model is on your Hugging Face account as `new-bim-5d-gemma`;
+then `kaggle_gemma_onnx.ipynb` makes the browser version `new-bim-5d-gemma-ONNX`.
 
 Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms.
 ''')
@@ -115,7 +115,7 @@ print(f"hand-written phrases: {ok}/{len(held)}")
 for t in ["export the budget and the schedule to excel", "muéstrame las columnas del nivel 3 y luego la ruta crítica", "corte al 30 de abril de 2027"]:
     print(t, "→", run(model, [{"role": "developer", "content": gen_gemma.SYSTEM}, {"role": "user", "content": t}]))
 ''')
-md('## 5 · Publish: the model, then the browser version (ONNX, 4-bit)')
+md('## 5 · Publish the model')
 code('''
 model.save_pretrained("new-bim-5d-gemma", safe_serialization=True); tok.save_pretrained("new-bim-5d-gemma")
 json.dump(TOOLS, open("new-bim-5d-gemma/tools.json", "w"), indent=1)
@@ -135,21 +135,8 @@ create_repo(REPO, exist_ok=True)
 upload_folder(folder_path="new-bim-5d-gemma", repo_id=REPO, commit_message="New BIM 5D fine-tune")
 print("https://huggingface.co/" + REPO)
 ''')
-code('''
-# Conversion exactly as Google's Gemma 3 270M ONNX notebook does it (same script and versions), in its own environment so they do not clash.
-!python -m venv /tmp/onnxenv && /tmp/onnxenv/bin/pip -q install torch --index-url https://download.pytorch.org/whl/cpu && /tmp/onnxenv/bin/pip -q install transformers==4.56.1 onnx==1.19.0 onnx_ir==0.1.7 onnxruntime==1.22.1 numpy huggingface_hub
-!wget -q -O build_gemma.py https://gist.githubusercontent.com/xenova/a219dbf3c7da7edd5dbb05f92410d7bd/raw/45f4c5a5227c1123efebe1e36d060672ee685a8e/build_gemma.py
-r = subprocess.run(["/tmp/onnxenv/bin/python", "build_gemma.py", "--model_name", REPO, "--output", "new-bim-5d-gemma-ONNX", "-p", "q4", "q4f16"])
-if r.returncode:   # a model saved by a newer transformers may need a newer one to load: try again with it
-    !/tmp/onnxenv/bin/pip -q install -U "transformers>=4.57"
-    r = subprocess.run(["/tmp/onnxenv/bin/python", "build_gemma.py", "--model_name", REPO, "--output", "new-bim-5d-gemma-ONNX", "-p", "q4", "q4f16"])
-assert r.returncode == 0, "ONNX conversion failed: see the lines above"
-!cp new-bim-5d-gemma/tools.json new-bim-5d-gemma/README.md new-bim-5d-gemma-ONNX/ ; ls -la new-bim-5d-gemma-ONNX new-bim-5d-gemma-ONNX/onnx
-''')
-code('''
-create_repo(REPO + "-ONNX", exist_ok=True)
-upload_folder(folder_path="new-bim-5d-gemma-ONNX", repo_id=REPO + "-ONNX", commit_message="ONNX for the browser (q4, q4f16)")
-print("Browser model: https://huggingface.co/" + REPO + "-ONNX  ← give this name to Claude")
+md('''
+Done. Now run `kaggle_gemma_onnx.ipynb` (same secret, no GPU needed) to publish the browser version `new-bim-5d-gemma-ONNX`.
 ''')
 
 nb = {'cells': cells, 'metadata': {'kernelspec': {'name': 'python3', 'display_name': 'Python 3', 'language': 'python'},
