@@ -342,8 +342,8 @@ export function initAssistant(A) {
     gbox.innerHTML = st === 'ready' ? L('<b>Bigger AI model on.</b> It understands longer and double requests.', '<b>Modelo de IA grande activo.</b> Entiende pedidos más largos y dobles.')
       : st === 'loading' ? L('Downloading the bigger AI model… <span id="agp">0%</span>', 'Descargando el modelo de IA grande… <span id="agp">0%</span>')
       : (st === 'failed' ? L('The bigger model could not start in this browser. ', 'El modelo grande no pudo arrancar en este navegador. ') : '') +
-        L(`<button type="button" class="achip" id="agbtn">Use the bigger AI model</button> <span class="dim">about 300 MB, downloaded once, runs here${gemma.webgpu() ? '' : ', slow without WebGPU'}</span>`,
-          `<button type="button" class="achip" id="agbtn">Usar el modelo de IA grande</button> <span class="dim">unos 300 MB, se descarga una vez, corre aquí${gemma.webgpu() ? '' : ', lento sin WebGPU'}</span>`);
+        L(`<button type="button" class="achip" id="agbtn">Use the bigger AI model</button> <span class="dim">about 430 MB, downloaded once, then runs here</span>`,
+          `<button type="button" class="achip" id="agbtn">Usar el modelo de IA grande</button> <span class="dim">unos 430 MB, se descarga una vez y luego corre aquí</span>`);
     const b = $('agbtn'); if (b) b.onclick = startGemma;
   }
   function startGemma() {

@@ -1,7 +1,6 @@
 /* New BIM 5D's optional bigger AI model: FunctionGemma 270M fine-tuned on this app's actions
-   (training/new-bim-5d-assistant/kaggle_gemma.ipynb). The person chooses to download it (a few hundred MB, kept by the
-   browser after the first time); it then runs on this device with transformers.js, on the graphics card when there is
-   WebGPU. Nothing is sent anywhere and nothing is paid per use.
+   (training/new-bim-5d-assistant/kaggle_gemma.ipynb). The person chooses to download it (about 430 MB, kept by the
+   browser after the first time); it then runs on this device with transformers.js, on the graphics card (WebGPU). Nothing is sent anywhere and nothing is paid per use.
    It turns a request into function calls with their details, e.g. "export the budget and the schedule to excel" ->
    export{report:budget,format:excel} + export{report:schedule,format:excel}. assist.js carries them out.
    Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms. */
@@ -11,7 +10,8 @@ const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const SYSTEM = 'You are the assistant of New BIM 5D, a construction app (3D model, 4D schedule, 5D budget). Call the functions that do what the user asks.';
 const KEY = '5d:gemma';
 
-export const available = () => !!MODEL;
+/* Only offered with WebGPU: the graphics-card version is about 430 MB and quick; the CPU one is about 800 MB and slow. */
+export const available = () => !!MODEL && !!navigator.gpu;
 export const wanted = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
 export const webgpu = () => !!navigator.gpu;
 
@@ -24,14 +24,14 @@ export function load(onProgress) {
   if (!ready) ready = (async () => {
     state = 'loading';
     const T = await import(TJS);
-    const device = webgpu() ? 'webgpu' : 'wasm';
+    const device = 'webgpu';
     const files = {};
     const progress_callback = (p) => {
       if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; const v = Object.values(files); onProgress && onProgress(v.reduce((a, x) => a + x[0], 0) / v.reduce((a, x) => a + x[1], 0)); }
     };
     const [tok, model, tools] = await Promise.all([
       T.AutoTokenizer.from_pretrained(MODEL),
-      T.AutoModelForCausalLM.from_pretrained(MODEL, { dtype: device === 'webgpu' ? 'q4f16' : 'q4', device, progress_callback }),
+      T.AutoModelForCausalLM.from_pretrained(MODEL, { dtype: 'q4f16', device, progress_callback }),
       fetch(`https://huggingface.co/${MODEL}/resolve/main/tools.json`).then((r) => r.json()),
     ]);
     try { localStorage.setItem(KEY, '1'); } catch (e) { /* private mode */ }
