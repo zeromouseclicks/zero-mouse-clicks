@@ -53,6 +53,9 @@ window.I18N_ES = {
   'Template saved to your downloads': 'Plantilla guardada en tus descargas',
   /* assistant */
   'Own AI model.': 'Modelo de IA propio.',
+  'No 3D view in this browser': 'Sin visor 3D en este navegador',
+  'Chrome turned off 3D graphics (WebGL) on this computer. Quantities, budget, schedule, reports and the assistant still work.': 'Chrome apagó los gráficos 3D (WebGL) en este computador. Cantidades, presupuesto, programación, informes y el asistente siguen funcionando.',
+  'To get the 3D view back, quit Chrome completely (Cmd+Q on a Mac, or close every window) and open it again.': 'Para recuperar el 3D, cierra Chrome por completo (Cmd+Q en Mac, o cierra todas las ventanas) y ábrelo de nuevo.',
   'The 3D view was reset after the graphics card dropped it': 'El visor 3D se recuperó después de que la tarjeta gráfica lo soltara',
   '3D beside': '3D al lado', 'Hide 3D': 'Ocultar 3D', 'Show the 3D model beside the budget: click a line to see its elements': 'Ver el modelo 3D al lado del presupuesto: haz clic en una línea para ver sus elementos',
   'Full screen (Esc to leave)': 'Pantalla completa (Esc para salir)', 'Light or dark view': 'Vista clara u oscura', 'Drag to resize · double-click to reset': 'Arrastra para cambiar el tamaño · doble clic para volver',
