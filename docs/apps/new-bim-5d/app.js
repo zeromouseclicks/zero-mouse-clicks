@@ -431,7 +431,8 @@ let renderer = null, controls = null, lostTries = 0;
 function makeRenderer() {
   const old = renderer, tgt = controls ? controls.target.clone() : null;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); }
-  catch (e) { renderer = old; return false; }
+  catch (e) { renderer = old; if (!old) no3d(e); return false; }
+  const gone = $('no3d'); if (gone) gone.remove();
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
   if (old) { old.domElement.remove(); try { old.dispose(); } catch (e) { /* the old context is gone anyway */ } }
   const el = renderer.domElement;
@@ -443,6 +444,17 @@ function makeRenderer() {
   if (tgt) controls.target.copy(tgt);
   if (old) resize();
   return true;
+}
+/* Chrome can turn 3D graphics (WebGL) off for a whole computer, for example after the graphics card stopped several
+   times. Then there is no 3D view, but quantities, budget, schedule, reports and the assistant must still work. */
+function no3d(e) {
+  console.warn('No 3D view in this browser:', e);
+  if (!controls) controls = new OrbitControls(camera, vp);   // keeps the camera code working with nothing to draw
+  if ($('no3d')) return;
+  const d = document.createElement('div'); d.id = 'no3d'; d.className = 'no3d';
+  d.innerHTML = '<b>' + T('No 3D view in this browser') + '</b><br>' + T('Chrome turned off 3D graphics (WebGL) on this computer. Quantities, budget, schedule, reports and the assistant still work.') +
+    '<br>' + T('To get the 3D view back, quit Chrome completely (Cmd+Q on a Mac, or close every window) and open it again.');
+  vp.appendChild(d);
 }
 function recover3d() {
   if (renderer.getContext().isContextLost && !renderer.getContext().isContextLost()) return;   // the browser gave it back by itself
@@ -457,9 +469,9 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(1, 2, 1.
 const fill = new THREE.DirectionalLight(0xd8ccff, 0.5); fill.position.set(-1.5, 0.6, -1); scene.add(fill);
 const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6);
 let box = new THREE.Box3(), grid = null, edges = null;
-function resize() { const w = vp.clientWidth, h = vp.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = vp.clientWidth, h = vp.clientHeight; if (!w || !h) return; if (renderer) renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(vp); resize();
-(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+(function loop() { requestAnimationFrame(loop); controls.update(); if (renderer) renderer.render(scene, camera); })();
 const allMeshes = () => { const out = []; S.meshes.forEach((ms) => ms.forEach((m) => out.push(m))); return out; };
 function fitBox() {
   box = new THREE.Box3(); S.models.forEach((m) => { m.group.updateMatrixWorld(true); box.expandByObject(m.group); });
@@ -1079,7 +1091,7 @@ function rfiCopy(r) {
 /* the element seen in 3D, as a JPEG on a dark background */
 function elementJpeg(id) {
   return new Promise((res) => {
-    if (id == null || !S.byId.has(id)) return res(null);
+    if (id == null || !S.byId.has(id) || !renderer) return res(null);
     const prevIso = S.isolate, prevSel = S.sel, prevView = current, pos = camera.position.clone(), tgt = controls.target.clone();
     if (current !== 'model' && current !== 'gantt') view('model');
     const xr = $('xray'), prevX = xr.checked; xr.checked = true; S.sel = id; paint();
@@ -1276,6 +1288,7 @@ function doExport(k, f) {
   const r = REPORTS[k]; if (!r) return false;
   if (r.tpl) { downloadTemplate(); return true; }
   if (!S.loaded) { toast(T('Open a model first'), '', T('Then every report can be downloaded.')); return false; }
+  if (r.png && !renderer) { toast(T('No 3D view in this browser')); return false; }
   if (r.png) { requestAnimationFrame(() => renderer.domElement.toBlob((b) => { const n = baseName() + '-3d.png'; save(b, n); toast(T('Picture saved to your downloads'), n); })); return true; }
   if (f === 'xlsx') {
     const all = sheetsAll(), name = baseName() + '-' + r.file + '.xlsx';

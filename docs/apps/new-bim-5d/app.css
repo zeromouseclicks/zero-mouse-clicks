@@ -558,3 +558,6 @@ body.dragging canvas { pointer-events:none; }
 :root[data-theme=light] .zs-tip p { color:var(--body); }
 :root[data-theme=light] .zs-spot { box-shadow:0 0 0 9999px rgba(0,0,0,.45); }
 :root[data-theme=light] .toast, :root[data-theme=light] .contact { box-shadow:0 18px 50px rgba(0,0,0,.2); }
+
+.no3d { position:absolute; left:50%; top:24px; transform:translateX(-50%); max-width:520px; z-index:5; background:var(--c2); color:var(--body); border:1px solid var(--c3); border-radius:10px; padding:10px 14px; font-size:12.5px; line-height:1.5; }
+.no3d b { color:var(--zs-fg); }
