@@ -43,7 +43,7 @@ md('## 1 · Training data (same phrases as the small model, as function calls)')
 code('''
 !rm -rf zmc && git clone -q --depth 1 https://github.com/zeromouseclicks/zero-mouse-clicks zmc
 os.chdir("zmc/training/new-bim-5d-assistant")
-!python gen_gemma.py 24000
+!python gen_gemma.py 16000
 TOOLS = json.load(open("tools.json"))
 # kept as plain Python: each call has different arguments, and a datasets table would fill the missing ones with None
 train = [json.loads(l) for l in open("data/gemma_train.jsonl")]
@@ -59,8 +59,10 @@ from datasets import Dataset
 # the tokenizer adds <bos> itself when training, so it is taken off the rendered text
 as_text = lambda rows: Dataset.from_list([{"text": tok.apply_chat_template(r["messages"], tools=TOOLS, tokenize=False).removeprefix(tok.bos_token)} for r in rows])
 ds_train, ds_test = as_text(train), as_text(test[:150])
-lens = [len(tok(t)["input_ids"]) for t in ds_train["text"][:300]]
+lens = [len(tok(t)["input_ids"]) for t in ds_train["text"][:1000]]
 print("tokens per example: max", max(lens), "mean", sum(lens) // len(lens))
+# an example longer than max_length loses its answer, and the model learns to write the function list instead
+assert max(lens) < 1500, "examples longer than max_length: shorten tools.json or raise max_length"
 ''')
 md('## 2 · How the model does before training')
 code('''
@@ -88,7 +90,7 @@ md('## 3 · Fine-tune (full, fp32: the T4 has no bf16)')
 code('''
 from trl import SFTConfig, SFTTrainer
 args = SFTConfig(
-    output_dir="out", max_length=1152, packing=False, num_train_epochs=1,
+    output_dir="out", max_length=1536, packing=False, num_train_epochs=1,
     per_device_train_batch_size=8, gradient_accumulation_steps=2, learning_rate=5e-5, lr_scheduler_type="cosine",
     warmup_steps=30, logging_steps=25, eval_strategy="steps", eval_steps=300, save_strategy="no",
     optim="adamw_torch", fp16=False, bf16=False, report_to="none", dataset_text_field="text",
@@ -131,6 +133,7 @@ Training code: https://github.com/zeromouseclicks/zero-mouse-clicks/tree/main/tr
 Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms.
 """)
 from huggingface_hub import create_repo, upload_folder
+assert ok >= 95, f"only {ok}/{len(held)} hand-written phrases right: not published"
 create_repo(REPO, exist_ok=True)
 upload_folder(folder_path="new-bim-5d-gemma", repo_id=REPO, commit_message="New BIM 5D fine-tune")
 print("https://huggingface.co/" + REPO)

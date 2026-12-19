@@ -40,7 +40,7 @@
   "type": "function",
   "function": {
    "name": "tell",
-   "description": "Answer with a figure of the open model",
+   "description": "Tell a project figure",
    "parameters": {
     "type": "object",
     "properties": {
@@ -95,16 +95,13 @@
   "type": "function",
   "function": {
    "name": "find",
-   "description": "Show elements in 3D; count=true to count them",
+   "description": "Show elements in 3D",
    "parameters": {
     "type": "object",
     "properties": {
      "what": {
       "type": "string",
-      "description": "category or type, as the user said it"
-     },
-     "count": {
-      "type": "boolean"
+      "description": "as said"
      }
     },
     "required": [
@@ -123,7 +120,7 @@
     "properties": {
      "level": {
       "type": "string",
-      "description": "level as the user said it"
+      "description": "as said"
      }
     },
     "required": [
@@ -142,7 +139,7 @@
     "properties": {
      "when": {
       "type": "string",
-      "description": "day, week, month, %, or date, as the user said it"
+      "description": "as said"
      }
     },
     "required": [
@@ -155,7 +152,7 @@
   "type": "function",
   "function": {
    "name": "set_date",
-   "description": "Set the start date or the progress cut-off date",
+   "description": "Set start or cut-off date",
    "parameters": {
     "type": "object",
     "properties": {
@@ -168,7 +165,7 @@
      },
      "date": {
       "type": "string",
-      "description": "the date as the user said it"
+      "description": "as said"
      }
     },
     "required": [
@@ -242,7 +239,7 @@
   "type": "function",
   "function": {
    "name": "query",
-   "description": "Answer a question about the elements of the open model",
+   "description": "Question on model elements",
    "parameters": {
     "type": "object",
     "properties": {
@@ -257,11 +254,11 @@
      },
      "what": {
       "type": "string",
-      "description": "category, type or material, as the user said it"
+      "description": "as said"
      },
      "level": {
       "type": "string",
-      "description": "level, if the user said one"
+      "description": "as said"
      }
     },
     "required": [
@@ -275,13 +272,13 @@
   "type": "function",
   "function": {
    "name": "what_if",
-   "description": "Try a schedule change: an activity takes days more (or fewer, negative)",
+   "description": "Activity takes days more (negative: fewer)",
    "parameters": {
     "type": "object",
     "properties": {
      "activity": {
       "type": "string",
-      "description": "activity or work, as the user said it"
+      "description": "as said"
      },
      "days": {
       "type": "integer"
@@ -298,7 +295,7 @@
   "type": "function",
   "function": {
    "name": "set_value",
-   "description": "Change a unit price, a quantity or a duration",
+   "description": "Change a price, quantity or duration",
    "parameters": {
     "type": "object",
     "properties": {
@@ -312,7 +309,7 @@
      },
      "item": {
       "type": "string",
-      "description": "budget line or activity as the user said it; all for every price"
+      "description": "as said; all = every price"
      },
      "value": {
       "type": "number"
