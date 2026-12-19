@@ -28,17 +28,17 @@ E = lambda *v: {'type': 'string', 'enum': list(v)}
 S = lambda d: {'type': 'string', 'description': d}
 TOOLS = [
     fn('export', 'Download a report', {'report': E('full', 'budget', 'schedule', 'control', 'quantities', 'picture', 'list'), 'format': E('excel', 'pdf', 'word', 'png', 'default')}, ['report']),
-    fn('tell', 'Answer with a figure of the open model', {'what': E('cost', 'duration', 'most_expensive', 'progress')}, ['what']),
+    fn('tell', 'Tell a project figure', {'what': E('cost', 'duration', 'most_expensive', 'progress')}, ['what']),
     fn('view', 'Open a view of the app', {'name': E('model', 'budget', 'unit_prices', 'not_priced', 'schedule', 'control', 'dashboard', 'price_base', 'quantities', 'rfi', 'help')}, ['name']),
-    fn('find', 'Show elements in 3D; count=true to count them', {'what': S('category or type, as the user said it'), 'count': {'type': 'boolean'}}, ['what']),
-    fn('plan', 'Plan view of a level', {'level': S('level as the user said it')}, ['level']),
-    fn('go_to', 'Show the 4D model at a moment', {'when': S('day, week, month, %, or date, as the user said it')}, ['when']),
-    fn('set_date', 'Set the start date or the progress cut-off date', {'which': E('start', 'cutoff'), 'date': S('the date as the user said it')}, ['which', 'date']),
+    fn('find', 'Show elements in 3D', {'what': S('as said')}, ['what']),
+    fn('plan', 'Plan view of a level', {'level': S('as said')}, ['level']),
+    fn('go_to', 'Show the 4D model at a moment', {'when': S('as said')}, ['when']),
+    fn('set_date', 'Set start or cut-off date', {'which': E('start', 'cutoff'), 'date': S('as said')}, ['which', 'date']),
     fn('display', 'Change what the 3D shows', {'option': E('critical_path', 'all_activities', 'play', 'xray_on', 'xray_off', 'color_cost', 'color_chapter', 'color_priced', 'color_model', 'top', 'front', 'fit', 'iso', 'show_all')}, ['option']),
     fn('settings', 'Change prices, units or language', {'set': E('prices_colombia', 'prices_usa', 'units_imperial', 'units_metric', 'spanish', 'english')}, ['set']),
-    fn('query', 'Answer a question about the elements of the open model', {'measure': E('count', 'cost', 'quantity', 'dates'), 'what': S('category, type or material, as the user said it'), 'level': S('level, if the user said one')}, ['measure', 'what']),
-    fn('what_if', 'Try a schedule change: an activity takes days more (or fewer, negative)', {'activity': S('activity or work, as the user said it'), 'days': {'type': 'integer'}}, ['activity', 'days']),
-    fn('set_value', 'Change a unit price, a quantity or a duration', {'field': E('price', 'quantity', 'duration'), 'item': S('budget line or activity as the user said it; all for every price'), 'value': {'type': 'number'}, 'mode': E('set', 'add', 'percent')}, ['field', 'item', 'value']),
+    fn('query', 'Question on model elements', {'measure': E('count', 'cost', 'quantity', 'dates'), 'what': S('as said'), 'level': S('as said')}, ['measure', 'what']),
+    fn('what_if', 'Activity takes days more (negative: fewer)', {'activity': S('as said'), 'days': {'type': 'integer'}}, ['activity', 'days']),
+    fn('set_value', 'Change a price, quantity or duration', {'field': E('price', 'quantity', 'duration'), 'item': S('as said; all = every price'), 'value': {'type': 'number'}, 'mode': E('set', 'add', 'percent')}, ['field', 'item', 'value']),
     fn('app', 'Files and help', {'do': E('open_sample', 'open_file', 'add_model', 'upload_prices', 'price_template', 'example_progress', 'tour', 'help', 'contact')}, ['do']),
 ]
 
@@ -101,7 +101,7 @@ def one(intent, lang):
             return None
         if intent == 'how_many':                           # counting is a question on the model's data
             return t, [('query', {'measure': 'count', 'what': clean(what)})]
-        return t, [('find', {'what': clean(what), 'count': False})]
+        return t, [('find', {'what': clean(what)})]
     if intent == 'plan_level':
         return t, [('plan', {'level': clean(got['lvl'])})]
     if intent == 'go_day':
