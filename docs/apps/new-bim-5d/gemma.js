@@ -52,7 +52,10 @@ export function load(onProgress) {
     const progress_callback = (p) => {
       if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; const v = Object.values(files); onProgress && onProgress(v.reduce((a, x) => a + x[0], 0) / v.reduce((a, x) => a + x[1], 0)); }
     };
-    const tools = await fetch(`https://huggingface.co/${MODEL}/resolve/main/tools.json`).then((r) => r.json());
+    // the function list the model was trained with; the training repo has the newest one, the ONNX repo is the fallback
+    const getJson = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const tools = await getJson(`https://huggingface.co/${MODEL.replace(/-ONNX$/, '')}/resolve/main/tools.json`)
+      .catch(() => getJson(`https://huggingface.co/${MODEL}/resolve/main/tools.json`));
     let last;
     for (const v of TJS_VERSIONS) {
       let model;

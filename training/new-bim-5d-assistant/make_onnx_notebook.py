@@ -109,8 +109,8 @@ for text in ["export the budget and the schedule to excel", "muéstrame la plant
 ''')
 code('''
 create_repo(REPO + "-ONNX", exist_ok=True)
-# only the new 4-bit file: model_q4f16 and the config already on the Hub stay as they are
-upload_folder(folder_path="onnx-out", repo_id=REPO + "-ONNX", allow_patterns=["onnx/model_q4.onnx", "onnx/model_q4.onnx_data"],
+# only the new 4-bit file and the function list: model_q4f16 and the config already on the Hub stay as they are
+upload_folder(folder_path="onnx-out", repo_id=REPO + "-ONNX", allow_patterns=["onnx/model_q4.onnx", "onnx/model_q4.onnx_data", "tools.json"],
               commit_message="model_q4: 4-bit weights with 32-bit math (runs on graphics cards without 16-bit support)")
 print("Browser model: https://huggingface.co/" + REPO + "-ONNX")
 ''')
