@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/apps/shell.css?v=3">
-<link rel="stylesheet" href="/apps/new-bim-5d/app.css?v=10">
+<link rel="stylesheet" href="/apps/new-bim-5d/app.css?v=11">
 <script type="importmap">
 {
  "imports": {
@@ -88,7 +88,7 @@
         <button class="zs-tool need" type="button" id="pdfBtn" data-exp="full:pdf" title="Print or save the report as PDF" disabled><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M15 3v4h4 M9 13h2a1.5 1.5 0 0 1 0 3H9v-5 M14 16v-5h2"/></svg><span>PDF</span></button>
         <button class="zs-tool need" type="button" id="shotBtn" data-exp="pic:png" title="Save the current 3D view as a picture" disabled><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Picture</span></button>
         <button class="zs-tool" type="button" data-rtgo="export" title="Every report, one by one"><svg viewBox="0 0 24 24"><path d="M5 12h.01 M12 12h.01 M19 12h.01"/></svg><span>More</span></button>
-      </div><span class="zs-glabel">Export reports</span></div>
+      </div><span class="zs-glabel on">Export formats</span></div>
       <div class="zs-group grow-g"><div class="zs-tools kpis" id="rk"></div><span class="zs-glabel">Project</span></div>
     </div>
     <div class="rpanel" data-rp="view" hidden>
@@ -130,7 +130,7 @@
       <div class="zs-group"><div class="zs-tools">
         <button class="zs-tool need" type="button" data-exp="sched:xlsx" disabled><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M8 8l8 8 M16 8l-8 8"/></svg><span>Excel</span></button>
         <button class="zs-tool need" type="button" data-exp="sched:pdf" disabled><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M15 3v4h4 M9 13h2a1.5 1.5 0 0 1 0 3H9v-5 M14 16v-5h2"/></svg><span>PDF</span></button>
-      </div><span class="zs-glabel">Export the schedule</span></div>
+      </div><span class="zs-glabel on">Export formats</span></div>
     </div>
     <div class="rpanel" data-rp="5d" hidden>
       <div class="zs-group"><div class="zs-tools">
@@ -151,7 +151,7 @@
       <div class="zs-group"><div class="zs-tools">
         <button class="zs-tool need" type="button" data-exp="budget:xlsx" disabled><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M8 8l8 8 M16 8l-8 8"/></svg><span>Excel</span></button>
         <button class="zs-tool need" type="button" data-exp="budget:pdf" disabled><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M15 3v4h4 M9 13h2a1.5 1.5 0 0 1 0 3H9v-5 M14 16v-5h2"/></svg><span>PDF</span></button>
-      </div><span class="zs-glabel">Export the budget</span></div>
+      </div><span class="zs-glabel on">Export formats</span></div>
     </div>
     <div class="rpanel" data-rp="export" hidden>
       <div class="exprow" id="expRow"></div>
@@ -339,7 +339,7 @@
 </div>
 
 <script src="/apps/tour.js?v=2"></script>
-<script src="/apps/new-bim-5d/i18n-es.js?v=8"></script>
+<script src="/apps/new-bim-5d/i18n-es.js?v=9"></script>
 <script src="/apps/new-bim-5d/i18n.js?v=2"></script>
 <script>
 /* If the app cannot start on some computer, say why on screen (with the browser version) instead of leaving dead buttons. */
@@ -359,6 +359,6 @@
   setTimeout(function () { if (!window.N5D) window.__5dFail('The app did not start (app.js did not finish loading).'); }, 20000);
 })();
 </script>
-<script type="module" src="/apps/new-bim-5d/app.js?v=11" onerror="__5dFail('Could not load app.js or one of its parts (network, blocked file or integrity check).')"></script>
+<script type="module" src="/apps/new-bim-5d/app.js?v=12" onerror="__5dFail('Could not load app.js or one of its parts (network, blocked file or integrity check).')"></script>
 </body>
 </html>

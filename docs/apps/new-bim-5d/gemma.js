@@ -5,7 +5,11 @@
    export{report:budget,format:excel} + export{report:schedule,format:excel}. assist.js carries them out.
    Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms. */
 
-export const MODEL = 'Julianpaez/new-bim-5d-gemma-ONNX';   // Hugging Face id of the ONNX model, set once it is published, e.g. 'user/new-bim-5d-gemma-ONNX'
+export const MODEL = 'Julianpaez/new-bim-5d-gemma-ONNX';
+// exact Hugging Face versions to load: a browser keeps the files it downloaded under the same address, so a new name here
+// is what makes every browser download a retrained model. After each retraining put the new commit ids here.
+const REV = '95f54db89332f9974d1cdf44f5ac5b6034a18ade';        // MODEL (ONNX files, 19-dic)
+const TOOLS_REV = 'd452e93e9421d4931986a7c65b1d61ce5f734dc7';  // training repo: its tools.json is the list the model learned   // Hugging Face id of the ONNX model, set once it is published, e.g. 'user/new-bim-5d-gemma-ONNX'
 /* transformers.js versions to try, newest first. Each brings its own build of the ONNX Runtime engine, and some graphics
    cards reject one build's shaders (e.g. 4.3.2: "Invalid ShaderModule LayerNorm") but take another's. A short test run
    right after loading decides. ?tjs=x.y.z in the address tries only that version. */
@@ -54,16 +58,16 @@ export function load(onProgress) {
     };
     // the function list the model was trained with; the training repo has the newest one, the ONNX repo is the fallback
     const getJson = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
-    const tools = await getJson(`https://huggingface.co/${MODEL.replace(/-ONNX$/, '')}/resolve/main/tools.json`)
-      .catch(() => getJson(`https://huggingface.co/${MODEL}/resolve/main/tools.json`));
+    const tools = await getJson(`https://huggingface.co/${MODEL.replace(/-ONNX$/, '')}/resolve/${TOOLS_REV}/tools.json`)
+      .catch(() => getJson(`https://huggingface.co/${MODEL}/resolve/${REV}/tools.json`));
     let last;
     for (const v of TJS_VERSIONS) {
       let model;
       try {
         const T = await import(tjs(v));
         const [tok, mdl] = await Promise.all([
-          T.AutoTokenizer.from_pretrained(MODEL),
-          T.AutoModelForCausalLM.from_pretrained(MODEL, { dtype: 'q4', device: 'webgpu', progress_callback }),
+          T.AutoTokenizer.from_pretrained(MODEL, { revision: REV }),
+          T.AutoModelForCausalLM.from_pretrained(MODEL, { revision: REV, dtype: 'q4', device: 'webgpu', progress_callback }),
         ]);
         model = mdl;
         const m = { tok, model, tools, v };
