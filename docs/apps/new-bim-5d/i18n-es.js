@@ -41,7 +41,7 @@ window.I18N_ES = {
   '4D on': '4D activo', 'Show unbuilt as ghost': 'Lo no construido, transparente', 'Construction sequence': 'Secuencia constructiva', 'Cut-off date': 'Fecha de corte',
   'Go to cut-off': 'Ir al corte', 'Control': 'Control', 'Built': 'Construido', 'In progress': 'En curso', 'Behind plan': 'Atrasado', 'Not started': 'Sin empezar', 'Legend': 'Convenciones',
   'Export the schedule': 'Exportar la programación', 'Unit prices': 'Precios unitarios', 'Not priced': 'Sin precio', 'Quantities': 'Cantidades', '5D budget': 'Presupuesto 5D',
-  'Cost control': 'Control de costos', 'Dashboard': 'Tablero', 'Export the budget': 'Exportar el presupuesto', 'RFIs': 'RFIs', 'Ready': 'Listo',
+  'Cost control': 'Control de costos', 'Dashboard': 'Tablero', 'Export the budget': 'Exportar el presupuesto', 'Export formats': 'Formatos de exportación', 'RFIs': 'RFIs', 'Ready': 'Listo',
   'Open a Revit .rvt or an .ifc model to begin': 'Abre un modelo .rvt de Revit o un .ifc para empezar',
   /* export reports */
   'Full report': 'Informe completo', 'Budget, unit prices, schedule, control and quantities': 'Presupuesto, precios unitarios, programación, control y cantidades',

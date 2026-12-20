@@ -3,7 +3,7 @@
    which picks one of the routines below; key-word rules stay as the backup when the model is unsure or cannot load.
    Nothing is sent anywhere. initAssistant(api) receives the app's own functions. */
 import * as brain from './brain.js?v=3';
-import * as gemma from './gemma.js?v=8';
+import * as gemma from './gemma.js?v=9';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -507,11 +507,11 @@ export function initAssistant(A) {
     try {
       // buttons carry the routines' own commands; typed words go to the model first
       if (!viaChip && gemma.status() === 'ready') {
-        const g = await gemma.ask(raw);
+        const g = await gemma.ask(forModel(raw));
         if (gemma.status() === 'failed') gemmaUI();
         if (g && g.calls.length) {
           why = 'AI (bigger): ' + g.calls.map((c) => c.name).join(' + ');
-          let n = 0; for (const c of g.calls) if (gcall(c)) n++;
+          let n = 0; for (const c of g.calls) if (gcall(priceFix(c, raw))) n++;
           if (n) return done();
         }
         if (g && !g.calls.length && g.text) {
@@ -535,6 +535,19 @@ export function initAssistant(A) {
     } catch (err) { console.error(err); say(L('That did not work: ', 'Eso no funcionó: ') + escH(err.message || err)); return; } finally { wait.remove(); }
     say(L('I did not understand that. Try one of these, or type <b>help</b>:', 'No entendí eso. Prueba una de estas, o escribe <b>ayuda</b>:'), suggestions().slice(0, 6));
     done();
+  }
+  // words the bigger model reads badly: weeks become working days, "por ciento" becomes %
+  const NUMW = { a: 1, an: 1, one: 1, un: 1, una: 1, two: 2, dos: 2, three: 3, tres: 3, four: 4, cuatro: 4 };
+  function forModel(s) {
+    return s.replace(/\b(\d+|an?|one|two|three|four|una?|dos|tres|cuatro)\s+(semanas?|weeks?)\b/gi,
+      (m, n, w) => { const k = (/^\d+$/.test(n) ? +n : NUMW[n.toLowerCase()]) * 5; return /^s/i.test(w) ? k + ' días' : k + ' days'; })
+      .replace(/\s*(por ?ciento|percent)\b/gi, ' %');
+  }
+  // "súbele un 10 % a los precios" sometimes comes back as a schedule what-if: it is a price change
+  function priceFix(c, s) {
+    if (c.name !== 'what_if' || !/\b(precios?|prices?)\b/i.test(s)) return c;
+    const a = c.args || {}, all = /\b(tod[oa]s|all|every)\b/i.test(s) || a.activity === 'all';
+    return { name: 'set_value', args: { field: 'price', item: all ? 'all' : a.activity, mode: /%|por ?ciento|percent/i.test(s) ? 'percent' : 'add', value: a.days } };
   }
   function done() { said = null; why = ''; fillSug(); }
   form.addEventListener('submit', (e) => { e.preventDefault(); const v = q.value; q.value = ''; ask(v); });

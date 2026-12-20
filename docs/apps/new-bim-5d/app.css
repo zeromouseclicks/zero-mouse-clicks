@@ -512,6 +512,8 @@ body.dragging canvas { pointer-events:none; }
 @media (max-width:700px) { .nb > .gut.gprops, .nb.sel > .gut.gprops, .nb.asst-open > .gut.gprops { display:none; } }
 .vpfs[hidden] { display:none; }
 .nb .zs-glabel { display:none; }
+/* the only label kept: Excel, Word, PDF alone do not say what they are for */
+.nb .zs-glabel.on { display:block; font:500 11px/1.2 inherit; font-family:inherit; letter-spacing:0; color:var(--zs-mute); border-top:1px solid var(--zs-line, rgba(127,127,127,.35)); margin:4px 6px 0; padding-top:3px; }
 :root[data-theme=light] .vp { background:radial-gradient(120% 90% at 50% 20%, #fbfbf9 0%, #ecece8 60%, #e2e2dd 100%); }
 :root[data-theme=light] .empty { background-image:linear-gradient(rgba(106,79,214,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(106,79,214,.07) 1px, transparent 1px); }
 
