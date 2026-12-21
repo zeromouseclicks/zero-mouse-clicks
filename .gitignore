@@ -16,3 +16,7 @@ private/
 # furniture bench: developer images stay local (evaluation only), results are regenerated
 bench/images/
 bench/results/
+# New BIM 5D MCP: lib/ is copied from docs/apps by build.js; the packed .tgz is published in docs/mcp/
+mcp/new-bim-5d/node_modules/
+mcp/new-bim-5d/lib/
+mcp/new-bim-5d/*.tgz
