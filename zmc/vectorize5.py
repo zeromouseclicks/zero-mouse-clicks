@@ -320,6 +320,17 @@ def vectorize5(mask, area_m2=None, image=None, scale=None):
         if op.get('weak') and op.get('marked'):
             op['style'] = 'opening'            # el folleto marca sus puertas y aquí no hay: paso sin puerta
 
+    # every apartment has a front door. If no door opens to the outside, the outside opening with door
+    # evidence (leaf or swing seen by the model) and a door's width is the entry the model took for a
+    # window: brochures draw furniture in front of it (the classic fridge in the swing).
+    if not any(o['kind'] == 'door' and None in o['rooms'] for o in openings) and s0:
+        def width(o):
+            return ((o['x1'] - o['x0']) if o['orient'] == 'h' else (o['y1'] - o['y0'])) * (scale or s0)
+        cand = [o for o in openings if o['kind'] == 'window' and None in o['rooms'] and o['rooms'] != [None, None]
+                and 0.7 <= width(o) <= 1.25 and (o['ev']['dr'] >= 0.1 or o['ev']['sw'] >= 0.3)]
+        if cand:
+            best = max(cand, key=lambda o: o['ev']['dr'] + 0.5 * o['ev']['sw'])
+            best['kind'] = 'door'; best['found_entry'] = True
     outd = []
     for op in openings:
         ra, rb = op['rooms']
