@@ -82,7 +82,7 @@ function makeRpc(url) {
   r.stop = () => { if (w) { w.terminate(); w = null; } };
   return r;
 }
-const RVT = makeRpc('/apps/new-ifc/worker.js?v=2');
+const RVT = makeRpc('/apps/new-ifc/worker.js?v=3');
 const IFC = makeRpc('/apps/new-bim-5d/ifc-worker.js?v=2');
 // the readers' WebAssembly, fetched by the page so the offline copy (sw.js) serves it; null: the worker fetches it itself
 const wasmOf = {};
@@ -199,10 +199,10 @@ function copyAddr() {
   else prompt('', ADDR);
 }
 let toastT = 0;
-function toast(title, sub, hint) {
+function toast(title, sub, hint, ms) {
   const t = $('toast'); t.innerHTML = `<span class="ok">✓</span><div><b>${esc(title)}</b>${sub ? `<span class="mono">${esc(sub)}</span>` : ''}<em>${hint == null ? WHERE : hint}</em></div>`;
   t.hidden = false; t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
-  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 7000);
+  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), ms || 7000);
 }
 function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
 const baseName = () => (S.models.length ? S.models[0].name.replace(/\.(rvt|ifc)$/i, '') : 'project').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'project';
@@ -287,12 +287,17 @@ async function openBuffer(buf, name, add, sample) {
     document.title = name.replace(/\.(rvt|ifc)$/i, '') + ' — New BIM 5D';
     status('Opened ' + name + '. Click any element to see its cost and dates.');
     if (sample) toast('Sample model open', 'Snowdon Towers · structural', 'Prices are the sample base: see <b>Price base</b> to use yours.');
+    else {   // the .rvt reader drew some elements as stand-in boxes: point to the IFC from Revit, which carries every shape
+      const nb = S.els.filter((e) => e.approx).length, L = (en, es) => (lang() === 'es' ? es : en);
+      if (nb > 0 && S.models.some((m) => m.kind === 'Revit')) toast(L('Some shapes are approximate', 'Algunas formas son aproximadas'), L(fint(nb) + ' elements with an approximate shape', fint(nb) + ' elementos con forma aproximada'),
+        L('For every shape exact, export the model to IFC from Revit (File › Export › IFC) and open that file here.', 'Para ver todas las formas exactas, exporta el modelo a IFC desde Revit (Archivo › Exportar › IFC) y abre ese archivo aquí.'), 15000);
+    }
   } catch (err) { RVT.onProgress = IFC.onProgress = null; fail(err); }
 }
 
 async function readRvt(buf, model, off) {
   step('start', 'Starting the Revit reader (4 MB, only the first time)', null);
-  { const wasm = await wasmBytes('/apps/new-ifc/wasm/newbim_bg.wasm?v=1'); await RVT.call({ cmd: 'boot', arg: { wasm } }, wasm ? [wasm] : []); delete wasmOf['/apps/new-ifc/wasm/newbim_bg.wasm?v=1']; }
+  { const wasm = await wasmBytes('/apps/new-ifc/wasm/newbim_bg.wasm?v=2'); await RVT.call({ cmd: 'boot', arg: { wasm } }, wasm ? [wasm] : []); delete wasmOf['/apps/new-ifc/wasm/newbim_bg.wasm?v=2']; }
   RVT.onProgress = (p) => { const k = STAGE[p.stage] || 'decode'; step(k, STEPS.find((s) => s[0] === k)[1] + (p.pct >= 0 ? ' · ' + p.pct + '%' : ''), p.pct >= 0 ? p.pct : null); };
   const res = await RVT.call({ cmd: 'open', arg: { buf } }, [buf]);
   RVT.onProgress = null;
@@ -330,13 +335,34 @@ async function readRvt(buf, model, off) {
     if (e.q && e.q.tris <= 12 && (/bbox|turned_box/i.test(c.body_source || '') || c.profile_resolved === 'false') && e.cls !== 'IFCSPACE') {
       const b = new THREE.Box3(); ms.forEach((m) => b.expandByObject(m)); const z = b.getSize(new THREE.Vector3());
       const lo = Math.min(z.x, z.z), hi = Math.max(z.x, z.z);   // a thick straight wall (foundation) is a true box: only flag walls far thicker than any wall
-      if (/WALL/.test(e.cls) ? lo > 0.9 || (lo > 0.7 && lo / hi > 0.3) : Math.min(lo, z.y) > 0.6) { e.approx = true; e.q.box = true; ms.forEach((m) => { m.userData.approx = true; }); }
+      if (/WALL/.test(e.cls) ? lo > 0.9 || (lo > 0.7 && lo / hi > 0.3) : Math.min(lo, z.y) > 0.6) {
+        e.approx = true; e.q.box = true;
+        if (TREE.test(e.name) && z.y > 1) plantTree(ms, b); else ms.forEach((m) => { m.userData.approx = true; });
+      }
     }
     ms.forEach((m) => { m.userData.id = e.id; });
     S.meshes.set(e.id, ms); els.push(e);
     if (++k % 400 === 0) { step('qty', 'Measuring quantities · ' + fint(k) + ' of ' + fint(rows.length), k / rows.length * 100); await tick(); }
   }
   return els;
+}
+/* a tree or plant whose family shape the reader cannot decode: a trunk and a crown inside its box, instead of a block */
+const TREE = /\b(tree|trees|árbol|arbol|baum|bäume|palm|palma|shrub|bush|arbusto|plant|planta|pflanze|hedge|seto|conifer|pine|pino|oak|maple|locust)\b/i;
+const treeMats = [new THREE.MeshStandardMaterial({ color: 0x7a5a3e, roughness: .9 }), new THREE.MeshStandardMaterial({ color: 0x6f9a4e, roughness: .9 })];
+function plantTree(ms, b) {
+  const z = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), h = z.y, r = Math.min(z.x, z.z) / 2;
+  const parts = [new THREE.CylinderGeometry(r * 0.07, r * 0.1, h * 0.45, 8).translate(c.x, b.min.y + h * 0.225, c.z),
+    new THREE.IcosahedronGeometry(1, 2).scale(r * 0.95, h * 0.33, r * 0.95).translate(c.x, b.min.y + h * 0.64, c.z)].map((g) => g.toNonIndexed());
+  const n = parts[0].attributes.position.count, pos = new Float32Array((n + parts[1].attributes.position.count) * 3);
+  pos.set(parts[0].attributes.position.array); pos.set(parts[1].attributes.position.array, n * 3);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.addGroup(0, n, 0); g.addGroup(n, pos.length / 3 - n, 1);
+  ms.forEach((m, i) => {
+    m.updateMatrixWorld(true);
+    m.geometry = i ? new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)) : g.clone().applyMatrix4(m.matrixWorld.clone().invert());
+    if (!i) m.geometry.computeVertexNormals();
+    m.material = treeMats.map((x) => x.clone());
+  });
 }
 function worldPart(m) {
   const g = m.geometry, p = g.attributes.position, W = m.matrixWorld, pos = new Float32Array(p.count * 3), v = new THREE.Vector3();
