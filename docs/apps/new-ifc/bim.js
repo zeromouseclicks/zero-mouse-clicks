@@ -32,7 +32,7 @@ const catOf = (t) => { t = String(t || '').toUpperCase(); return CAT[t] || [t.re
 let worker = null, seq = 0; const waiting = new Map(); let onProgress = null;
 function rpc(cmd, arg, transfer) {
   if (!worker) {
-    worker = new Worker('/apps/new-ifc/worker.js?v=1', { type: 'module' });
+    worker = new Worker('/apps/new-ifc/worker.js?v=2', { type: 'module' });
     worker.onmessage = (e) => {
       const m = e.data;
       if (m.progress) { onProgress && onProgress(m.progress); return; }

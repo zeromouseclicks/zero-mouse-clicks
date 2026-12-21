@@ -400,7 +400,25 @@ input[type=date]:disabled { opacity:.4; }
 .asug { display:flex; flex-wrap:wrap; gap:5px; padding:8px 12px; border-top:1px solid var(--zs-line); max-height:120px; overflow-y:auto; }
 .achip { background:var(--c1); border:1px solid #34304a; color:var(--zs-fg); font:inherit; font-size:11.5px; padding:3px 9px; border-radius:999px; cursor:pointer; }
 .achip:hover { border-color:var(--zs-acc); background:var(--acc-soft); }
-.ain { display:flex; gap:6px; padding:8px 12px 12px; }
+.ain { display:flex; gap:6px; padding:8px 12px 4px; }
+/* which AI model reads the chat: a small pill under the box, its menu opens upwards */
+.amodel { position:relative; padding:0 12px 10px; }
+.apill { display:inline-flex; align-items:center; gap:6px; background:none; border:0; color:var(--zs-mute); font:inherit; font-size:11px; padding:3px 6px; margin-left:-6px; border-radius:6px; cursor:pointer; }
+.apill b { color:var(--zs-fg); font-weight:600; }
+.apill:hover, .apill[aria-expanded=true] { background:var(--c2); }
+.apill .dot { width:7px; height:7px; border-radius:50%; background:#3fb950; flex:none; }
+.apill .dot.busy { background:#d29922; animation:awt 1s infinite ease-in-out; }
+.amenu { position:absolute; left:8px; right:8px; bottom:100%; margin-bottom:4px; display:flex; flex-direction:column; gap:2px; padding:6px; background:var(--c1); border:1px solid var(--zs-line); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.35); z-index:30; max-height:70vh; overflow-y:auto; }
+.aopt { display:flex; flex-direction:column; align-items:flex-start; gap:1px; text-align:left; background:none; border:0; border-radius:7px; padding:7px 9px; color:var(--zs-fg); font:inherit; font-size:12px; cursor:pointer; }
+.aopt span { color:var(--zs-mute); font-size:11px; line-height:1.4; }
+.aopt:hover:not(:disabled) { background:var(--c2); } .aopt.on { background:var(--acc-soft); } .aopt:disabled { opacity:.55; cursor:default; }
+.alink { align-self:flex-start; background:none; border:0; color:var(--zs-acc); font:inherit; font-size:11.5px; padding:4px 9px; cursor:pointer; }
+.aown { display:flex; flex-direction:column; gap:7px; padding:6px 9px 4px; border-top:1px solid var(--zs-line); margin-top:4px; }
+.aown label { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--zs-mute); }
+.aown label[hidden], .aown .lnote[hidden] { display:none; }
+.aown input, .aown select { background:var(--c0); border:1px solid var(--zs-line); border-radius:6px; color:var(--zs-fg); font:inherit; font-size:12px; padding:5px 7px; }
+.aown p { margin:0; font-size:10.5px; line-height:1.45; } .aown .lnote { display:block; margin-top:4px; } .aown code { font-size:10px; }
+.aown .arow { display:flex; align-items:center; gap:8px; }
 .ain input { flex:1; min-width:0; background:var(--c0); border:1px solid var(--zs-line); border-radius:8px; color:var(--zs-fg); font:inherit; font-size:13px; padding:7px 10px; }
 .ain input:focus { outline:none; border-color:var(--zs-acc); }
 .ain .zs-btn { padding:4px 12px; }

@@ -47,6 +47,15 @@ async function off(r) {
 }
 if (globalThis.document) document.addEventListener('webglcontextlost', () => { if (state === 'ready' || state === 'loading') off('gpu'); }, true);
 
+// the function list the model was trained with (also given to the user's own model); the training repo has the newest one, the ONNX repo is the fallback
+let toolsP = null;
+export function getTools() {
+  const getJson = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  if (!toolsP) toolsP = getJson(`https://huggingface.co/${MODEL.replace(/-ONNX$/, '')}/resolve/${TOOLS_REV}/tools.json`)
+    .catch(() => getJson(`https://huggingface.co/${MODEL}/resolve/${REV}/tools.json`)).catch((e) => { toolsP = null; throw e; });
+  return toolsP;
+}
+
 /* onProgress(fraction 0..1) while downloading. Resolves to true when the model can answer. */
 export function load(onProgress) {
   if (!MODEL) return Promise.resolve(false);
@@ -56,10 +65,7 @@ export function load(onProgress) {
     const progress_callback = (p) => {
       if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; const v = Object.values(files); onProgress && onProgress(v.reduce((a, x) => a + x[0], 0) / v.reduce((a, x) => a + x[1], 0)); }
     };
-    // the function list the model was trained with; the training repo has the newest one, the ONNX repo is the fallback
-    const getJson = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
-    const tools = await getJson(`https://huggingface.co/${MODEL.replace(/-ONNX$/, '')}/resolve/${TOOLS_REV}/tools.json`)
-      .catch(() => getJson(`https://huggingface.co/${MODEL}/resolve/${REV}/tools.json`));
+    const tools = await getTools();
     let last;
     for (const v of TJS_VERSIONS) {
       let model;

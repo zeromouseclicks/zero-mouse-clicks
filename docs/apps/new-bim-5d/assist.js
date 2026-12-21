@@ -3,7 +3,8 @@
    which picks one of the routines below; key-word rules stay as the backup when the model is unsure or cannot load.
    Nothing is sent anywhere. initAssistant(api) receives the app's own functions. */
 import * as brain from './brain.js?v=3';
-import * as gemma from './gemma.js?v=9';
+import * as gemma from './gemma.js?v=10';
+import * as own from './own.js?v=1';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -103,8 +104,10 @@ export function initAssistant(A) {
   const FORMAT = /\b(excel|xlsx|spreadsheet|hoja de calculo|pdf|word|docx?|png|picture|image|imagen|foto|captura|screenshot)\b/;
 
   add((t) => /^(help|ayuda|hi|hello|hola|buenas|menu|options|opciones)$|what can you do|que (puedes|sabes) hacer|como funciona|comandos|instrucciones/.test(t), () => {
-    say(L('I am <b>New BIM 5D\'s own AI model</b>, small and trained only for this app. I run in your browser, free, and nothing you type leaves it. Tell me in your own words what you want and I do it. Some things you can ask:',
-      'Soy el <b>modelo de IA propio de New BIM 5D</b>, pequeño y entrenado solo para esta app. Corro en tu navegador, gratis, y nada de lo que escribes sale de él. Dime con tus palabras qué quieres y lo hago. Algunas cosas que puedes pedir:') +
+    say((effective() === 'own' ? L(`I am New BIM 5D's assistant, and <b>${escH(nameOf('own'))}</b>, your own model, reads what you type. Tell me in your own words what you want and I do it. Some things you can ask:`,
+        `Soy el asistente de New BIM 5D, y <b>${escH(nameOf('own'))}</b>, tu propio modelo, lee lo que escribes. Dime con tus palabras qué quieres y lo hago. Algunas cosas que puedes pedir:`)
+      : L(`I am <b>${nameOf(effective())}</b>, New BIM 5D's own AI model, trained only for this app. I run in your browser, free, and nothing you type leaves it. Tell me in your own words what you want and I do it. Some things you can ask:`,
+        `Soy <b>${nameOf(effective())}</b>, el modelo de IA propio de New BIM 5D, entrenado solo para esta app. Corro en tu navegador, gratis, y nada de lo que escribes sale de él. Dime con tus palabras qué quieres y lo hago. Algunas cosas que puedes pedir:`)) +
       '<ul>' + L('<li><b>Open</b> the sample or my model · add the structure model</li><li><b>How much</b> does it cost? · <b>how long</b> does it take? · most expensive items</li><li><b>Export</b> the budget / schedule / control / quantities to Excel or PDF · full report in Word</li><li><b>Play</b> the 4D · show the model on <b>March 2027</b> · day 40 · 50%</li><li>Critical path · cut-off on 2027-05-01 · example progress · SPI and CPI</li><li>Show me the <b>doors</b> · how many columns · plan of level 2 · top view · x-ray · colour by cost</li><li>Prices in Colombia / US · metric or imperial units · start on 2027-02-01</li><li>Template · upload my prices · tour · switch to Spanish</li><li>Save my project · suggestions · custom work</li>',
         '<li><b>Abrir</b> el ejemplo o mi modelo · agregar el modelo de estructura</li><li>¿<b>Cuánto cuesta</b>? · ¿<b>cuánto dura</b>? · ítems más costosos</li><li><b>Exportar</b> presupuesto / programación / control / cantidades a Excel o PDF · informe completo en Word</li><li><b>Reproducir</b> el 4D · ver el modelo en <b>marzo 2027</b> · día 40 · 50%</li><li>Ruta crítica · corte al 2027-05-01 · avance de ejemplo · SPI y CPI</li><li>Muéstrame las <b>puertas</b> · cuántas columnas · planta del nivel 2 · vista superior · rayos X · colorear por costo</li><li>Precios de Colombia / EE. UU. · unidades métricas o imperiales · iniciar el 2027-02-01</li><li>Plantilla · subir mis precios · recorrido · cambiar a inglés</li><li>Guardar mi proyecto · sugerencias · trabajo a la medida</li>') + '</ul>');
     return true;
@@ -470,30 +473,95 @@ export function initAssistant(A) {
   }]);
   add((t) => /^(price|quantity) \d+(-\d+)+ -?\d+$/.test(t), (t) => { const [f, w, v] = t.split(' '); return gset({ field: f, item: w, value: v }); });
   add((t) => undo.length && /^(undo|deshacer)( (that|this|the|ese|este|el))? (change|cambio)$|^(undo|deshacer)$/.test(t), () => { const u = undo.pop(); if (u[0] === 'items') A.setItems(u[1], u[2]); else A.setDur(u[0], u[1] == null ? null : u[1]); say(L('Change undone.', 'Cambio deshecho.')); return true; });
-  const gbox = $('agemma');
-  function gemmaUI() {
-    if (!gbox) return;
-    if (!gemma.available()) { gbox.hidden = true; return; }
-    gbox.hidden = false;
-    const st = gemma.status();
-    gbox.innerHTML = st === 'ready' ? L('Bigger AI model on.', 'Modelo de IA grande activo.')
-      : st === 'loading' ? L('Downloading the bigger AI model… <span id="agp">0%</span>', 'Descargando el modelo de IA grande… <span id="agp">0%</span>')
-      : st === 'failed' && gemma.reason() === 'slow' ? L('The bigger AI model was too slow on this computer and was switched off; the app\'s own model answers.', 'El modelo de IA grande era demasiado lento en este computador y se apagó; responde el modelo propio de la app.')
-      : st === 'failed' && gemma.reason() === 'gpu' ? L('The bigger AI model was too heavy for this graphics card and was switched off; the 3D view was rebuilt.', 'El modelo de IA grande era demasiado pesado para esta tarjeta gráfica y se apagó; el visor 3D se rehízo.')
-      : (st === 'failed' ? L('The bigger model could not start in this browser. ', 'El modelo grande no pudo arrancar en este navegador. ') : '') +
-        L(`<button type="button" class="achip" id="agbtn">Use the bigger AI model</button> <span class="dim">about 340 MB, downloaded once, then runs here</span>`,
-          `<button type="button" class="achip" id="agbtn">Usar el modelo de IA grande</button> <span class="dim">unos 340 MB, se descarga una vez y luego corre aquí</span>`);
-    const b = $('agbtn'); if (b) b.onclick = startGemma;
+  /* ---- which model reads what is typed: Plumb Mini (built in), Plumb (downloaded once) or the user's own model ---- */
+  const MINI = 'Plumb Mini 1.0', BIG = 'Plumb 1.0';   // after retraining: 1.1; a bigger model or new abilities: 2.0
+  const MK = '5d:ai';
+  let mode = (() => { try { return localStorage.getItem(MK) || (gemma.wanted() ? 'plumb' : 'mini'); } catch (e) { return 'mini'; } })();
+  let menuOpen = false, setupOpen = false, pct = 0;
+  const gbox = $('agemma'), mbox = $('amodel');
+  const effective = () => (mode === 'own' && own.get() ? 'own' : mode === 'plumb' && gemma.status() === 'ready' ? 'plumb' : 'mini');
+  const nameOf = (m) => (m === 'own' ? own.name(own.get()) : m === 'plumb' ? BIG : MINI);
+  function setMode(m) {
+    mode = m; try { localStorage.setItem(MK, m); } catch (e) { /* private mode */ }
+    if (m !== 'plumb') gemma.forget();
+    menuOpen = false; setupOpen = false; modelUI();
   }
+  function modelUI() {
+    if (gbox) {   // only when Plumb had to stop
+      const st = gemma.status(), r = gemma.reason();
+      gbox.hidden = !(mode === 'plumb' && st === 'failed');
+      gbox.innerHTML = r === 'slow' ? L(`${BIG} was too slow on this computer and was switched off; ${MINI} answers.`, `${BIG} era demasiado lento en este computador y se apagó; responde ${MINI}.`)
+        : r === 'gpu' ? L(`${BIG} was too heavy for this graphics card and was switched off; the 3D view was rebuilt.`, `${BIG} era demasiado pesado para esta tarjeta gráfica y se apagó; el visor 3D se rehízo.`)
+        : L(`${BIG} could not start in this browser; ${MINI} answers.`, `${BIG} no pudo arrancar en este navegador; responde ${MINI}.`);
+    }
+    if (!mbox) return;
+    const eff = effective(), loading = mode === 'plumb' && gemma.status() === 'loading';
+    const where = eff === 'own' ? (own.PROVIDERS[own.get().provider].local ? L('on this computer', 'en este computador') : own.PROVIDERS[own.get().provider].label)
+      : L('in your browser', 'en tu navegador');
+    let h = `<button type="button" class="apill" id="apill" title="${L('Change the AI model', 'Cambiar el modelo de IA')}" aria-expanded="${menuOpen}"><i class="dot${loading ? ' busy' : ''}"></i><b>${escH(loading ? BIG : nameOf(eff))}</b> · ${loading ? L('downloading ', 'descargando ') + pct + '%' : escH(where)} ▾</button>`;
+    if (menuOpen) {
+      const c = own.get(), gpuOk = gemma.available();
+      const item = (m, title, sub, dis) => `<button type="button" class="aopt${eff === m || (m === 'plumb' && loading) ? ' on' : ''}" data-m="${m}"${dis ? ' disabled' : ''}><b>${title}</b><span>${sub}</span></button>`;
+      h += '<div class="amenu">' +
+        item('mini', MINI, L('Built in and instant. Short requests, in English or Spanish.', 'Incluido e instantáneo. Pedidos cortos, en inglés o español.')) +
+        item('plumb', BIG, gpuOk ? L('Freer requests, two things at once. About 340 MB, downloaded once.', 'Pedidos más libres, dos cosas a la vez. Unos 340 MB, se bajan una vez.')
+          : L('Needs WebGPU, as in recent Chrome or Edge.', 'Necesita WebGPU, como en Chrome o Edge recientes.'), !gpuOk) +
+        item('own', L('My own model', 'Mi propio modelo'), c ? escH(c.model) + ' · ' + own.PROVIDERS[c.provider].label : L('Claude, OpenAI, OpenRouter, or Ollama / LM Studio on this computer.', 'Claude, OpenAI, OpenRouter, u Ollama / LM Studio en este computador.')) +
+        (c && !setupOpen ? `<button type="button" class="alink" id="aownset">${L('Change my model', 'Cambiar mi modelo')}</button>` : '') +
+        (setupOpen ? ownForm(c) : '') + '</div>';
+    }
+    mbox.innerHTML = h;
+    $('apill').onclick = (e) => { e.stopPropagation(); menuOpen = !menuOpen; setupOpen = false; modelUI(); };
+    mbox.querySelectorAll('.aopt').forEach((b) => { b.onclick = (e) => {
+      e.stopPropagation(); const m = b.dataset.m;
+      if (m === 'plumb') { setMode('plumb'); startGemma(); } else if (m === 'own' && !own.get()) { setupOpen = true; modelUI(); } else setMode(m);
+    }; });
+    const set = $('aownset'); if (set) set.onclick = (e) => { e.stopPropagation(); setupOpen = true; modelUI(); };
+    const f = $('aownf'); if (f) wireOwnForm(f);
+  }
+  function ownForm(c) {
+    const pv = (c && c.provider) || 'anthropic', P = own.PROVIDERS[pv];
+    const opts = Object.entries(own.PROVIDERS).map(([k, v]) => `<option value="${k}"${k === pv ? ' selected' : ''}>${v.label}${v.local ? L(' (this computer)', ' (este computador)') : ''}</option>`).join('');
+    return `<form class="aown" id="aownf" autocomplete="off">
+      <label>${L('Provider', 'Proveedor')}<select name="provider">${opts}</select></label>
+      <label>${L('Model', 'Modelo')}<input name="model" required value="${escH((c && c.provider === pv && c.model) || P.model)}" placeholder="${L('model name, as your provider writes it', 'nombre del modelo, como lo escribe tu proveedor')}"></label>
+      <label class="k"${P.key ? '' : ' hidden'}>${L('API key', 'Clave de API')}<input name="key" type="password" value="${escH((c && c.provider === pv && c.key) || '')}"></label>
+      <label>${L('Address', 'Dirección')}<input name="url" value="${escH((c && c.provider === pv && c.url) || P.url)}"></label>
+      <p class="dim">${L('Saved only in this browser. What you type in the assistant goes to this provider, and it charges you as usual. Your 3D model never leaves this computer.',
+        'Se guarda solo en este navegador. Lo que escribes en el asistente va a este proveedor, que te cobra como siempre. El modelo 3D nunca sale de este computador.')}
+      <span class="lnote"${P.local ? '' : ' hidden'}>${L('Ollama: start it with <code>OLLAMA_ORIGINS=https://zeromouseclicks.com</code>. LM Studio: turn on CORS in its server settings. Use a model that can call tools.',
+        'Ollama: arráncalo con <code>OLLAMA_ORIGINS=https://zeromouseclicks.com</code>. LM Studio: activa CORS en la configuración del servidor. Usa un modelo que sepa llamar herramientas (tools).')}</span></p>
+      <div class="arow"><button type="submit" class="zs-btn">${L('Save and use', 'Guardar y usar')}</button>${c ? `<button type="button" class="alink" id="aownx">${L('Forget it', 'Olvidarlo')}</button>` : ''}</div>
+    </form>`;
+  }
+  function wireOwnForm(f) {
+    f.onclick = (e) => e.stopPropagation();
+    f.provider.onchange = () => {   // a new provider: its own defaults
+      const P = own.PROVIDERS[f.provider.value];
+      f.model.value = P.model; f.url.value = P.url; f.key.value = '';
+      f.querySelector('.k').hidden = !P.key; f.querySelector('.lnote').hidden = !P.local;
+    };
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const P = own.PROVIDERS[f.provider.value];
+      own.save({ provider: f.provider.value, model: f.model.value.trim(), key: P.key ? f.key.value.trim() : '', url: f.url.value.trim() || P.url });
+      setMode('own');
+      say(L(`Now <b>${escH(own.name(own.get()))}</b> reads what you type. Ask me anything about the model.`, `Ahora <b>${escH(own.name(own.get()))}</b> lee lo que escribes. Pídeme lo que quieras sobre el modelo.`));
+    };
+    const x = $('aownx'); if (x) x.onclick = (e) => { e.stopPropagation(); own.forget(); setMode('mini'); };
+  }
+  document.addEventListener('click', (e) => { if (menuOpen && mbox && !mbox.contains(e.target)) { menuOpen = false; setupOpen = false; modelUI(); } });
   function startGemma() {
-    const p = gemma.load((f) => { const e = $('agp'); if (e) e.textContent = Math.round(f * 100) + '%'; });
-    gemmaUI(); p.then(gemmaUI);
+    pct = 0;
+    const p = gemma.load((f) => { pct = Math.round(f * 100); modelUI(); });
+    modelUI(); p.then(modelUI);
   }
-  gemma.onChange(gemmaUI);
+  gemma.onChange(modelUI);
   gemma.supported.then(() => {
-    if (gemma.available() && gemma.wanted()) q.addEventListener('focus', startGemma, { once: true });
-    gemmaUI();
+    if (mode === 'plumb' && gemma.available() && gemma.wanted()) q.addEventListener('focus', startGemma, { once: true });
+    modelUI();
   });
+  modelUI();
 
   let why = '';   // shown when hovering an answer: what the model understood
   async function ask(text, viaChip) {
@@ -506,28 +574,35 @@ export function initAssistant(A) {
     log.appendChild(wait); log.scrollTop = log.scrollHeight;
     try {
       // buttons carry the routines' own commands; typed words go to the model first
-      if (!viaChip && gemma.status() === 'ready') {
-        const g = await gemma.ask(forModel(raw));
-        if (gemma.status() === 'failed') gemmaUI();
+      const eff = viaChip ? 'mini' : effective();
+      if (eff !== 'mini') {
+        let g = null;
+        const tag = nameOf(eff);
+        if (eff === 'own') {
+          try { g = await own.ask(own.get(), raw, await gemma.getTools()); } catch (e) {
+            say(L(`${escH(tag)} did not answer (${escH(e.message || e)}). ${MINI} answers instead.`, `${escH(tag)} no respondió (${escH(e.message || e)}). Responde ${MINI} en su lugar.`));
+          }
+        } else { g = await gemma.ask(forModel(raw)); if (gemma.status() === 'failed') modelUI(); }
         if (g && g.calls.length) {
-          why = 'AI (bigger): ' + g.calls.map((c) => c.name).join(' + ');
+          why = tag + ': ' + g.calls.map((c) => c.name).join(' + ');
           let n = 0; for (const c of g.calls) if (gcall(priceFix(c, raw))) n++;
           if (n) return done();
         }
         if (g && !g.calls.length && g.text) {
+          if (eff === 'own') { why = tag; say(escH(g.text), suggestions().slice(0, 4)); return done(); }
           const p2 = await brain.predict(raw);
-          if (!(p2 && p2.intent !== 'none' && p2.p >= SURE)) { why = 'AI (bigger)'; say(escH(g.text), suggestions().slice(0, 4)); return done(); }
+          if (!(p2 && p2.intent !== 'none' && p2.p >= SURE)) { why = tag; say(escH(g.text), suggestions().slice(0, 4)); return done(); }
         }
       }
       if (!viaChip && drun(t)) { why = 'data question'; return done(); }
       const pr = viaChip ? null : await brain.predict(raw);
       if (pr && pr.pl > 0.8) said = pr.lang;
-      why = pr ? `AI: ${pr.intent} ${Math.round(pr.p * 100)}%` : '';
+      why = pr ? `${MINI}: ${pr.intent} ${Math.round(pr.p * 100)}%` : '';
       if (pr && pr.p >= SURE && pr.intent !== 'none' && act(pr, t)) return done();
       why = pr ? why + ' · rules' : '';
       if (rules(t)) return done();
       if (pr && pr.intent === 'none' && pr.p >= SURE) {
-        say(L('That is outside what I know. I am this app\'s own small AI model: I understand what you want to do <b>in New BIM 5D</b>, like these:', 'Eso está fuera de lo que sé. Soy el modelo de IA propio de esta app, pequeño: entiendo lo que quieres hacer <b>en New BIM 5D</b>, como esto:'), suggestions().slice(0, 6));
+        say(L('That is outside what I know. I am ' + MINI + ', this app\'s own small AI model: I understand what you want to do <b>in New BIM 5D</b>, like these:', 'Eso está fuera de lo que sé. Soy ' + MINI + ', el modelo de IA propio de esta app, pequeño: entiendo lo que quieres hacer <b>en New BIM 5D</b>, como esto:'), suggestions().slice(0, 6));
         return done();
       }
       const maybe = pr ? pr.top.filter(([i, p]) => p >= MAYBE && i !== 'none' && LABEL[i] && CANON[i] != null) : [];
@@ -549,7 +624,7 @@ export function initAssistant(A) {
     const a = c.args || {}, all = /\b(tod[oa]s|all|every)\b/i.test(s) || a.activity === 'all';
     return { name: 'set_value', args: { field: 'price', item: all ? 'all' : a.activity, mode: /%|por ?ciento|percent/i.test(s) ? 'percent' : 'add', value: a.days } };
   }
-  function done() { said = null; why = ''; fillSug(); }
+  function done() { said = null; why = ''; fillSug(); modelUI(); }
   form.addEventListener('submit', (e) => { e.preventDefault(); const v = q.value; q.value = ''; ask(v); });
   document.addEventListener('click', (e) => { const c = e.target.closest('[data-ask]'); if (c) { e.preventDefault(); ask(c.dataset.ask, true); } });
   q.addEventListener('focus', () => brain.load(), { once: true });
