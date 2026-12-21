@@ -1,0 +1,34 @@
+{
+  "name": "new-bim-5d-mcp",
+  "version": "1.0.0",
+  "description": "New BIM 5D as an MCP server: a Revit (.rvt) or IFC model on your computer to quantities, budget, 4D schedule and Excel, for Claude Code, Claude Cowork, Codex or any MCP client.",
+  "type": "module",
+  "bin": {
+    "new-bim-5d-mcp": "server.js"
+  },
+  "files": [
+    "server.js",
+    "core.js",
+    "lib/",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node build.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://zeromouseclicks.com/apps/new-bim-5d/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zeromouseclicks/zero-mouse-clicks",
+    "directory": "mcp/new-bim-5d"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "three": "0.170.0",
+    "web-ifc": "0.0.81",
+    "zod": "^4.6.7"
+  }
+}
