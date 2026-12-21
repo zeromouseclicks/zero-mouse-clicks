@@ -61,7 +61,7 @@ pub fn open(bytes: Vec<u8>, large: bool, progress: Option<js_sys::Function>) -> 
         let mut rf = RevitFile::open_bytes_with_limits(bytes, limits as OpenLimits).map_err(err)?;
         let options = ExportOptions::default()
             .with_mode(ExportQualityMode::parse("scaffold").map_err(err)?)
-            .with_saved_meshes(SavedMeshChoice::Default);
+            .with_saved_meshes(SavedMeshChoice::All);   // saved meshes on every release (2015 to 2027), not only 2023 to 2027
         let run = run_export_with_limits_and_control(&mut rf, &options, walker, &control).map_err(err)?;
         let ExportRun { model, diagnostics, .. } = run;
         let phases = rf.project_phases();

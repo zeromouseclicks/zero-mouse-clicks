@@ -4,11 +4,11 @@
    only when the address has no version.
    Everything else (Hugging Face, whose model files transformers.js keeps on its own; AI providers; Supabase) goes
    straight to the network. */
-const C = 'nb5d-1';
+const C = 'nb5d-2';
 const SHELL = ['/apps/new-bim-5d/', '/apps/new-bim-5d/manifest.webmanifest', '/apps/icons/new-bim-5d.svg?v=2'];
 // what the model readers load inside their own workers, which this browser may fetch without asking this worker:
 // saved in the background on install so a model can still be opened offline (about 15 MB)
-const READERS = ['/apps/new-ifc/worker.js?v=2', '/apps/new-ifc/wasm/newbim.js?v=1', '/apps/new-ifc/wasm/newbim_bg.wasm?v=1',
+const READERS = ['/apps/new-ifc/worker.js?v=3', '/apps/new-ifc/wasm/newbim.js?v=2', '/apps/new-ifc/wasm/newbim_bg.wasm?v=2',
   '/apps/new-bim-5d/ifc-worker.js?v=2', '/apps/new-bim-5d/ifcread.js?v=1', '/apps/new-bim-5d/measure.js?v=1',
   'https://cdn.jsdelivr.net/npm/web-ifc@0.0.81/web-ifc-api.js', 'https://cdn.jsdelivr.net/npm/web-ifc@0.0.81/web-ifc.wasm'];
 const put = (r, res) => caches.open(C).then((c) => c.put(r, res)).catch(() => {});
