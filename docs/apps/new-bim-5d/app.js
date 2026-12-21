@@ -199,10 +199,10 @@ function copyAddr() {
   else prompt('', ADDR);
 }
 let toastT = 0;
-function toast(title, sub, hint) {
+function toast(title, sub, hint, ms) {
   const t = $('toast'); t.innerHTML = `<span class="ok">✓</span><div><b>${esc(title)}</b>${sub ? `<span class="mono">${esc(sub)}</span>` : ''}<em>${hint == null ? WHERE : hint}</em></div>`;
   t.hidden = false; t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
-  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 7000);
+  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), ms || 7000);
 }
 function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
 const baseName = () => (S.models.length ? S.models[0].name.replace(/\.(rvt|ifc)$/i, '') : 'project').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'project';
@@ -287,6 +287,11 @@ async function openBuffer(buf, name, add, sample) {
     document.title = name.replace(/\.(rvt|ifc)$/i, '') + ' — New BIM 5D';
     status('Opened ' + name + '. Click any element to see its cost and dates.');
     if (sample) toast('Sample model open', 'Snowdon Towers · structural', 'Prices are the sample base: see <b>Price base</b> to use yours.');
+    else {   // the .rvt reader drew some elements as stand-in boxes: point to the IFC from Revit, which carries every shape
+      const nb = S.els.filter((e) => e.approx).length, L = (en, es) => (lang() === 'es' ? es : en);
+      if (nb >= 10 && S.models.some((m) => m.kind === 'Revit')) toast(L('Some shapes are approximate', 'Algunas formas son aproximadas'), L(fint(nb) + ' elements shown see-through', fint(nb) + ' elementos se ven transparentes'),
+        L('For every shape exact, export the model to IFC from Revit (File › Export › IFC) and open that file here.', 'Para ver todas las formas exactas, exporta el modelo a IFC desde Revit (Archivo › Exportar › IFC) y abre ese archivo aquí.'), 15000);
+    }
   } catch (err) { RVT.onProgress = IFC.onProgress = null; fail(err); }
 }
 
