@@ -271,12 +271,19 @@
   .sh { position:absolute; left:50%; top:50%; width:29%; aspect-ratio:560/396; margin:-10.25% 0 0 -14.5%; border-radius:5px; opacity:0; will-change:transform, opacity;
         background:#fbfbf8 center/cover no-repeat; box-shadow:0 14px 40px -12px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.06); }
   .sh span { position:absolute; left:5px; bottom:5px; background:#000; color:var(--fg); padding:1px 6px; border-radius:999px; font:500 8px "JetBrains Mono",ui-monospace,monospace; letter-spacing:.04em; }
-  .steps { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-top:16px; }
+  .steps { display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; margin-top:16px; }
   .step { display:block; align-self:start; background:none; border:0; padding:0; text-align:left; cursor:pointer; color:#55554f; font:inherit; transition:color .3s; }
   .step i { display:block; height:2px; border-radius:2px; background:#1f1f1d; overflow:hidden; }
   .step i::after { content:""; display:block; height:100%; background:var(--ink); transform:scaleX(var(--f, 0)); transform-origin:0 50%; }
   .step b { display:block; margin-top:10px; font:500 11px "JetBrains Mono",ui-monospace,monospace; letter-spacing:.06em; color:inherit; }
   .step span { display:block; margin-top:2px; font-size:13px; line-height:1.35; }
+  /* the classic brochure mistake: the fridge in the door swing, the sofa through the window */
+  .chip.bad { background:rgba(60,8,8,.86); border-color:#7a2424; color:#ffd2cc; } .chip.bad i { background:#ff6b6b; }
+  .chip.ok { background:rgba(6,34,20,.86); border-color:#1f6b44; color:#c9ffe0; } .chip.ok i { background:var(--win); border-radius:50%; }
+  .chip.big { font-size:12.5px; padding:7px 13px; }
+  #oops, #fixg, #comic { pointer-events:none; }
+  .bonk { font:900 15px "Inter",system-ui,sans-serif; fill:#fff; stroke:#c81e1e; stroke-width:3.2px; paint-order:stroke; letter-spacing:.02em; text-anchor:middle; dominant-baseline:middle; }
+  .cm-t { font:800 17px "Inter",system-ui,sans-serif; fill:#fff; stroke:#c81e1e; stroke-width:4px; paint-order:stroke; text-anchor:middle; dominant-baseline:middle; }
   .step.on, .step:hover, .step:focus-visible { color:var(--fg); outline:none; } .step.on b { color:var(--ink); }
 
   /* what you get: the six sheets, zoom on hover */
@@ -591,7 +598,7 @@
       </div>
     </div>
 
-    <div class="demo fade" aria-label="How it works: drop the plan, three small models read it, rules draw it, you get one PDF with six sheets">
+    <div class="demo fade" aria-label="How it works: drop the plan; spot the classic brochure mistake (the fridge blocks the front door, the sofa goes in by the window); three small models read it; rules draw it right and check it; you get one PDF with six sheets">
       <div class="stage" id="stage">
         <div class="sv" id="sv">
           <svg viewBox="140 100 700 650" role="img" aria-hidden="true">
@@ -632,11 +639,9 @@
       <rect class="o" x="268.1" y="468.6" width="108.7" height="66.3" rx="3"/>
       <rect class="o" x="649.0" y="468.6" width="59.5" height="54.9" rx="3"/>
       <rect class="o" x="746.2" y="513.1" width="43.5" height="52.6" rx="3"/>
-      <rect class="o" x="184.6" y="523.4" width="43.5" height="24.0" rx="3"/>
       <rect class="o" x="766.8" y="576.0" width="34.3" height="50.3" rx="3"/>
       <rect class="o" x="424.8" y="149.7" width="45.8" height="42.3" rx="3"/>
       <rect class="o" x="417.9" y="233.1" width="22.9" height="42.3" rx="3"/>
-      <rect class="o" x="182.3" y="529.1" width="42.3" height="38.9" rx="3"/>
       <rect class="o" x="646.7" y="140.6" width="22.9" height="37.7" rx="3"/>
       <rect class="o" x="217.8" y="142.9" width="141.8" height="133.7" rx="3"/>
       <rect class="o" x="586.1" y="141.7" width="157.8" height="145.1" rx="3"/>
@@ -669,7 +674,7 @@
       <path class="d" d="M525.5,383.4L525.5,335.4"/><path class="da" d="M525.5,335.4A48.0,48.0 0 0 0 477.4,383.4"/>
       <path class="d" d="M398.5,383.4L398.5,328.5"/><path class="da" d="M398.5,328.5A54.9,54.9 0 0 0 343.6,383.4"/>
       <path class="d" d="M589.5,383.4L589.5,328.5"/><path class="da" d="M589.5,328.5A54.9,54.9 0 0 1 644.4,383.4"/>
-      <path class="g" d="M166.3,546.3V614.9M173.2,546.3V614.9M180.0,546.3V614.9"/>
+      <path class="d" d="M173.2,546.3L241.8,546.3"/><path class="da" d="M241.8,546.3A68.6,68.6 0 0 1 173.2,614.9"/>
       <path class="g" d="M459.1,121.1H525.5M459.1,128.6H525.5M459.1,136.0H525.5"/>
       <path class="g" d="M166.3,420.6V498.3M173.2,420.6V498.3M180.0,420.6V498.3"/>
       <path class="g" d="M798.8,201.1V308.6M805.7,201.1V308.6M812.5,201.1V308.6"/>
@@ -683,8 +688,8 @@
       <text class="t" x="685.4" y="256.4">10.5 m²</text>
       <text class="t" x="488.6" y="500.7">27.2 m²</text>
       <path class="c" d="M166.3,111.0H814.8M166.3,106.0v10M814.8,106.0v10M157.3,120.0V638.9M152.3,120.0h10M152.3,638.9h10"/>
-      <text class="ct" x="490.6" y="104.0">9.02 m</text>
-      <text class="ct" transform="translate(150.3,379.4) rotate(-90)">7.22 m</text>
+      <text class="ct" x="490.6" y="104.0">9.06 m</text>
+      <text class="ct" transform="translate(150.3,379.4) rotate(-90)">7.26 m</text>
             </g>
             <g id="gMask" clip-path="url(#cutB)">
               <rect x="140" y="100" width="700" height="650" fill="#05070a"/>
@@ -695,6 +700,44 @@
                 <rect x="140" y="100" width="700" height="650" fill="#fff"/>
                 <image href="/img/brochure.jpg" x="0" y="0" width="900" height="900"/>
               </g>
+            </g>
+            <g id="fixg" opacity="0">
+              <path d="M173.2,546.3 L241.8,546.3 A68.6,68.6 0 0 1 173.2,614.9 Z" fill="#a0ffc8" fill-opacity=".22" stroke="#a0ffc8" stroke-width="2"/>
+              <circle id="fixRing" cx="200" cy="580" r="52" fill="none" stroke="#a0ffc8" stroke-width="2"/>
+              <g id="fixFr"><rect x="182" y="520" width="48" height="48" rx="3" fill="#ff6b6b" fill-opacity=".18" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="5 3"/>
+                <text class="bonk" id="fixFrT" x="206" y="545" style="font-size:11px">REF</text></g>
+            </g>
+            <g id="oops" opacity="0">
+              <rect x="182" y="520" width="50" height="50" rx="4" fill="#ff6b6b" fill-opacity=".2" stroke="#ff3b3b" stroke-width="2.5" stroke-dasharray="6 4" id="oFr"/>
+              <line id="oLeaf" x1="180" y1="612" x2="180" y2="547" stroke="#ff3b3b" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="180" cy="612" r="4" fill="#ff3b3b"/>
+              <g id="oBonk" opacity="0"><path d="M0,-30 L7,-12 L26,-18 L15,-3 L32,8 L12,10 L14,30 L1,15 L-12,29 L-11,10 L-31,9 L-15,-3 L-26,-19 L-7,-12Z" fill="#ffe14d" stroke="#c81e1e" stroke-width="2.5"/>
+                <text class="bonk" x="0" y="1">BONK!</text></g>
+            </g>
+            <g id="comic" opacity="0">
+              <rect x="140" y="100" width="700" height="650" fill="#05070a" fill-opacity=".86"/>
+              <rect x="190" y="150" width="600" height="500" rx="18" fill="#0b1118" stroke="#9fd0ff" stroke-width="1.5"/>
+              <path d="M205 600H775" stroke="#4f6f8c" stroke-width="2"/>
+              <rect x="470" y="235" width="250" height="365" fill="#13202c" stroke="#9fd0ff" stroke-width="2"/>
+              <path d="M470 418H720" stroke="#2a3d4f" stroke-width="2"/>
+              <rect x="510" y="515" width="52" height="85" fill="#05070a" stroke="#ffc878" stroke-width="2.5"/>
+              <circle cx="553" cy="560" r="2.5" fill="#ffc878"/>
+              <rect x="610" y="300" width="88" height="86" fill="#05070a" stroke="#a0ffc8" stroke-width="2.5" id="cWin"/>
+              <rect x="610" y="455" width="88" height="60" fill="#0e1a24" stroke="#2a3d4f" stroke-width="2"/>
+              <path d="M720 235V200H640" fill="none" stroke="#9fd0ff" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="640" cy="200" r="6" fill="#9fd0ff"/>
+              <g id="cBox"><rect x="580" y="562" width="40" height="38" fill="#c79a5b" stroke="#6b4f2a" stroke-width="2"/><rect x="584" y="526" width="34" height="36" fill="#d6a868" stroke="#6b4f2a" stroke-width="2"/><rect x="588" y="496" width="28" height="30" fill="#c79a5b" stroke="#6b4f2a" stroke-width="2"/><path d="M580 581H620M584 544H618M588 511H616" stroke="#6b4f2a" stroke-width="1.5"/></g>
+              <line id="cRope" x1="640" y1="200" x2="640" y2="200" stroke="#e8e6df" stroke-width="2"/>
+              <g id="cSofa"><g transform="translate(-80 -64)">
+                <rect x="6" y="0" width="148" height="40" rx="9" fill="#7fa3a6" stroke="#2c4446" stroke-width="2.5"/>
+                <rect x="0" y="26" width="160" height="30" rx="8" fill="#8fb5b8" stroke="#2c4446" stroke-width="2.5"/>
+                <rect x="-6" y="18" width="24" height="40" rx="8" fill="#7fa3a6" stroke="#2c4446" stroke-width="2.5"/>
+                <rect x="142" y="18" width="24" height="40" rx="8" fill="#7fa3a6" stroke="#2c4446" stroke-width="2.5"/>
+                <rect x="40" y="12" width="26" height="18" rx="5" fill="#f3e6b8"/><rect x="96" y="12" width="26" height="18" rx="5" fill="#e28663"/>
+                <path d="M8 56v8M152 56v8" stroke="#2c4446" stroke-width="4" stroke-linecap="round"/>
+              </g></g>
+              <text class="cm-t" id="cOops" x="455" y="470" opacity="0">Doesn&rsquo;t fit!</text>
+              <text class="cm-t" id="cHey" x="560" y="262" opacity="0" style="font-size:15px">Plan B</text>
             </g>
             <g id="gScan"><line id="scan" x1="140" x2="140" y1="100" y2="750"/><circle id="knob" cx="140" cy="425" r="6"/></g>
           </svg>
@@ -714,18 +757,24 @@
         </div>
         <span class="now mono" id="now"><b>01</b><span>Drop the plan</span></span>
         <div class="hud" id="hud1"><span class="chip lite">brochure.jpg &middot; 0.1 MB</span></div>
+        <div class="hud" id="hudA"><span class="chip bad big"><i></i>Oops: the fridge blocks the front door</span></div>
+        <div class="hud" id="hudB"><span class="chip bad big"><i></i>Sofa vs. front door: the door wins</span></div>
+        <div class="hud" id="hudC"><span class="chip bad big"><i></i>Plan B: hoist it through the window</span></div>
+        <div class="hud" id="hudD"><span class="chip lite big">Brochures aren&rsquo;t drawn to scale. Moving day is.</span></div>
+        <div class="hud" id="hudE"><span class="chip ok"><i></i>Front door found &middot; 0.93 m</span><span class="chip ok"><i></i>Swing clear: fridge moved</span><span class="chip ok"><i></i>Doors measured: check the sofa</span></div>
         <div class="hud" id="hud2">
           <span class="chip" style="--k:var(--ink)"><i></i>walls</span><span class="chip" style="--k:var(--door)"><i></i>doors</span>
           <span class="chip" style="--k:var(--win)"><i></i>windows</span><span class="chip" style="--k:var(--fix)"><i></i>fixtures</span>
         </div>
-        <div class="hud" id="hud3"><span class="chip">9.02 &times; 7.22 m</span><span class="chip">55.4 m&sup2; net</span><span class="chip">scale from 8 printed dimensions</span><span class="chip">1:50</span></div>
+        <div class="hud" id="hud3"><span class="chip">9.06 &times; 7.26 m</span><span class="chip">55.0 m&sup2; net</span><span class="chip">scale from 4 printed dimensions</span><span class="chip">1:50</span></div>
         <div class="hud" id="hud4"><span class="chip lite"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v7M3 5.5 6 8.5l3-3M1.5 11h9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>plan-set.pdf &middot; 6 sheets &middot; A3 &middot; 180 KB</span></div>
       </div>
       <div class="steps" id="steps">
         <button class="step" type="button"><i></i><b>01</b><span>Drop the plan</span></button>
-        <button class="step" type="button"><i></i><b>02</b><span>Tiny models read it</span></button>
-        <button class="step" type="button"><i></i><b>03</b><span>Rules draw it</span></button>
-        <button class="step" type="button"><i></i><b>04</b><span>One PDF, six sheets</span></button>
+        <button class="step" type="button"><i></i><b>02</b><span>Spot the classic</span></button>
+        <button class="step" type="button"><i></i><b>03</b><span>Tiny models read it</span></button>
+        <button class="step" type="button"><i></i><b>04</b><span>Rules draw it right</span></button>
+        <button class="step" type="button"><i></i><b>05</b><span>One PDF, six sheets</span></button>
       </div>
       <section class="zs-vp" data-vp="sheets" hidden aria-label="Sheets">
         <div class="zs-vh"><b>Sheets</b><span class="zs-vm" id="vpSheetsMeta"></span><span class="zs-sp"></span><a class="zs-btn ghost" data-dl="pdf" href="#">Download PDF</a></div>
@@ -1082,12 +1131,19 @@
 
   /* ---------- how it works: one timeline, drawn as a pure function of time ---------- */
   (function () {
-    var X0 = 140, X1 = 840, T = 12.4, SEG = [0, 1.9, 4.9, 7.9, T];
-    var NAMES = ['Drop the plan', 'Three tiny models read it', 'Plain rules draw it', 'One PDF, six sheets'];
+    // the original four steps run on their own clock (u); two scenes are spliced in:
+    // OOPS after the drop (the classic brochure mistake) and FIX once the drawing is done (how New CAD avoids it)
+    var X0 = 140, X1 = 840, U = 12.4, A1 = 1.9, D = 8.6, A2 = 7.9, E = 3.4, T = U + D + E;
+    var SEG = [0, A1, A1 + D, 4.9 + D, A2 + D + E, T];
+    var NAMES = ['Drop the plan', 'The classic brochure mistake', 'Three tiny models read it', 'Plain rules draw it, and check it', 'One PDF, six sheets'];
+    function clock(t) { return t < A1 ? t : t < A1 + D ? A1 : t < A2 + D ? t - D : t < A2 + D + E ? A2 : t - D - E; }
     var stage = $('stage'), sv = $('sv'), gBro = $('gBro'), gMask = $('gMask'), gScan = $('gScan');
     var cutA = $('cutAr'), cutB = $('cutBr'), scan = $('scan'), knob = $('knob'), now = $('now');
     var walls = all('#plan .w'), marks = all('#plan .o, #plan .g, #plan .d, #plan .da'), notes = all('#plan .c, #plan .t, #plan .ct');
     var sheets = all('.sh', stage), steps = all('.step'), huds = [1, 2, 3, 4].map(function (i) { return all('.chip', $('hud' + i)); });
+    var hx = {}; ['A', 'B', 'C', 'D', 'E'].forEach(function (i) { hx[i] = all('.chip', $('hud' + i)); });
+    var oops = $('oops'), oLeaf = $('oLeaf'), oBonk = $('oBonk'), oFr = $('oFr'), comic = $('comic'), cSofa = $('cSofa'), cRope = $('cRope');
+    var cOops = $('cOops'), cHey = $('cHey'), cWin = $('cWin'), fixg = $('fixg'), fixFr = $('fixFr'), fixFrT = $('fixFrT'), fixRing = $('fixRing');
     function cx(el) { try { var b = el.getBBox(); return b.x + b.width / 2; } catch (e) { return (X0 + X1) / 2; } }
     var wx = walls.map(cx), mx = marks.map(cx);
     function k(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -1103,18 +1159,28 @@
     }
     var W = 1, H = 1, last = -1;
     function size() { var r = stage.getBoundingClientRect(); W = r.width || 1; H = r.height || 1; }
+    // zoom the drawing on one point (viewBox units), s times
+    function zoom(px, py, s) {
+      var k = Math.min(W / 700, H / 650), hw = W / (2 * k * s), hh = H / (2 * k * s);   // the drawing is letterboxed
+      if (hw < 350) px = Math.max(X0 + hw, Math.min(X1 - hw, px));                    // keep the zoom inside the drawing
+      if (hh < 325) py = Math.max(100 + hh, Math.min(750 - hh, py));
+      var dx = (px - 490) * k * s, dy = (py - 425) * k * s;
+      return 'translate(' + (-dx).toFixed(1) + 'px,' + (-dy).toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
+    }
+    function shake(t, a, b, amp) { var p = sg(t, a, b); return p > 0 && p < 1 ? Math.sin(p * 40) * amp * (1 - p) : 0; }
     function render(t) {
-      var i, s = t < SEG[1] ? 0 : t < SEG[2] ? 1 : t < SEG[3] ? 2 : 3;
+      var i, s = 0; while (s < SEG.length - 2 && t >= SEG[s + 1]) s++;
       if (s !== last) {
         last = s; now.firstChild.textContent = '0' + (s + 1); now.lastChild.textContent = NAMES[s];
         steps.forEach(function (b, j) { b.classList.toggle('on', j === s); });
       }
       steps.forEach(function (b, j) { b.style.setProperty('--f', sg(t, SEG[j], SEG[j + 1]).toFixed(3)); });
-      var fade = sm(sg(t, 0, 0.25)) * (1 - sm(sg(t, T - 0.4, T)));
+      var tt = t; t = clock(tt);
+      var fade = sm(sg(t, 0, 0.25)) * (1 - sm(sg(t, U - 0.4, U)));
       // 01 the brochure drops in like a sheet of paper
       var d = sg(t, 0.15, 1.15);
       gBro.setAttribute('transform', 'translate(0 ' + mix(-760, 0, back(d)).toFixed(1) + ') rotate(' + mix(-7, 0, sm(d)).toFixed(2) + ' 490 425)');
-      chips(huds[0], t, 1.0, 0, 2.2);
+      chips(huds[0], t, 1.0, 0, 1.55);
       // 02 scan to the right: what the models see
       var a = sm(sg(t, 2.1, 4.3)), xa = mix(X0, X1, a);
       cutA.setAttribute('x', xa); cutA.setAttribute('width', Math.max(0, X1 - xa));
@@ -1126,7 +1192,7 @@
       for (i = 0; i < walls.length; i++) { var p = sm(k((wx[i] + 130 - xb) / 260)); walls[i].style.strokeDashoffset = 1 - p; walls[i].style.fillOpacity = 0.12 * p; }
       for (i = 0; i < marks.length; i++) marks[i].style.opacity = k((mx[i] + 20 - xb) / 90);
       for (i = 0; i < notes.length; i++) notes[i].style.opacity = sg(t, 6.5 + i * 0.07, 7.0 + i * 0.07);
-      chips(huds[2], t, 6.9, 0.12, 8.0);
+      chips(huds[2], t, 6.9, 0.12, 7.5);
       var line = t < 4.6 ? xa : xb;
       scan.setAttribute('x1', line); scan.setAttribute('x2', line); knob.setAttribute('cx', line);
       gScan.style.opacity = Math.min(sg(t, 1.9, 2.1), 1 - sg(t, 4.3, 4.6)) + Math.min(sg(t, 4.9, 5.1), 1 - sg(t, 7.0, 7.3));
@@ -1146,7 +1212,54 @@
         sheets[i].style.opacity = op; sheets[i].style.zIndex = n - i;
         sheets[i].style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + ro.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
       }
-      chips(huds[3], t, 11.1, 0, T - 0.4);
+      chips(huds[3], t, 11.1, 0, U - 0.4);
+      scenes(tt);
+    }
+    function scenes(tt) {
+      // OOPS. 1: zoom on the front door; the door opens into the fridge. BONK.
+      var o = tt - A1, z;
+      var inO = o > 0 && o < D;
+      var zin = sm(sg(o, 0.1, 0.9)) * (1 - sm(sg(o, 3.3, 3.8)));
+      oops.setAttribute('opacity', (inO ? sm(sg(o, 0.5, 0.8)) * (1 - sg(o, 3.4, 3.7)) : 0).toFixed(3));
+      var tries = Math.max(0, Math.sin(Math.PI * sg(o, 1.0, 1.5)), 1.25 * Math.sin(Math.PI * sg(o, 1.9, 2.4)));
+      var ang = (90 - 14 * Math.min(1, tries)) * Math.PI / 180;           // the leaf hits the fridge at once
+      oLeaf.setAttribute('x2', (180 + 65 * Math.cos(ang)).toFixed(1)); oLeaf.setAttribute('y2', (612 - 65 * Math.sin(ang)).toFixed(1));
+      var bk = Math.max(sg(o, 1.2, 1.3) * (1 - sg(o, 1.7, 1.85)), sg(o, 2.1, 2.2) * (1 - sg(o, 3.1, 3.3)));
+      var big = o > 2 ? 1.3 : 1;
+      oBonk.setAttribute('opacity', bk.toFixed(3));
+      oBonk.setAttribute('transform', 'translate(238 518) rotate(' + (o > 2 ? 8 : -6) + ') scale(' + (big * (0.6 + 0.4 * back(sg(o, o > 2 ? 2.1 : 1.2, o > 2 ? 2.4 : 1.5)))).toFixed(3) + ')');
+      oFr.setAttribute('transform', 'translate(' + (shake(o, 1.2, 1.6, 3) + shake(o, 2.1, 2.6, 4)).toFixed(2) + ' 0)');
+      chips(hx.A, o, 1.1, 0, 3.3);
+      // 2: moving day. The sofa doesn't go in by the door, so up it goes, to the window.
+      var c = o - 3.6;
+      comic.setAttribute('opacity', (inO ? sm(sg(c, 0, 0.35)) * (1 - sm(sg(c, 4.6, 5.0))) : 0).toFixed(3));
+      var walk = sm(sg(c, 0.3, 1.1)), bump = shake(c, 1.1, 1.5, 6);
+      var lift = sm(sg(c, 1.9, 3.0)), into = sm(sg(c, 3.0, 3.4));
+      var sx = mix(mix(300, 430, walk) + bump, 654, sm(sg(c, 1.9, 2.8))), sy = mix(600, 382, lift);
+      var sr = lift > 0 && lift < 1 ? Math.sin(lift * 9) * 7 * (1 - lift) : bump * 0.6;
+      cSofa.setAttribute('transform', 'translate(' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ') rotate(' + sr.toFixed(2) + ' 0 -32) scale(' + (1 - 0.55 * into).toFixed(3) + ')');
+      cSofa.setAttribute('opacity', (1 - sg(c, 3.25, 3.45)).toFixed(3));
+      var hook = sm(sg(c, 1.5, 1.9));
+      cRope.setAttribute('x2', mix(640, sx, sm(sg(c, 1.9, 2.8))).toFixed(1));
+      cRope.setAttribute('y2', (c < 3.3 ? mix(200, Math.max(200, sy - 64), hook) : 200).toFixed(1));
+      cRope.setAttribute('x1', 640); cRope.setAttribute('opacity', hook * (1 - sg(c, 3.2, 3.4)));
+      cOops.setAttribute('opacity', (sg(c, 1.1, 1.2) * (1 - sg(c, 1.9, 2.1))).toFixed(3));
+      cHey.setAttribute('opacity', (sg(c, 1.6, 1.8) * (1 - sg(c, 3.2, 3.4))).toFixed(3));
+      cWin.setAttribute('stroke-width', (2.5 + 2 * sg(c, 2.6, 3.0) * (1 - sg(c, 3.4, 3.7))).toFixed(2));
+      chips(hx.B, c, 1.1, 0, 2.0);
+      chips(hx.C, c, 2.0, 0, 3.6);
+      chips(hx.D, c, 3.5, 0, D - 3.6 - 0.35);
+      // FIX: the drawing knows where the front door is, keeps its swing clear, and moves the fridge
+      var f = tt - (A2 + D), inF = f > 0 && f < E;
+      var zf = sm(sg(f, 0, 0.6)) * (1 - sm(sg(f, E - 0.6, E)));
+      fixg.setAttribute('opacity', (inF ? sm(sg(f, 0.3, 0.7)) * (1 - sm(sg(f, E - 0.5, E - 0.1))) : 0).toFixed(3));
+      var mv = sm(sg(f, 1.0, 1.8));
+      fixFr.setAttribute('transform', 'translate(' + mix(0, 106, mv).toFixed(1) + ' ' + mix(0, -130, mv).toFixed(1) + ')');
+      fixFr.firstChild.setAttribute('stroke', mv > 0.95 ? '#a0ffc8' : '#ff6b6b'); fixFr.firstChild.setAttribute('fill', mv > 0.95 ? '#a0ffc8' : '#ff6b6b');
+      fixRing.setAttribute('r', (40 + 22 * ((f * 0.9) % 1)).toFixed(1)); fixRing.setAttribute('opacity', (1 - ((f * 0.9) % 1)).toFixed(3));
+      hx.E.forEach(function (ch, i) { chips([ch], f, 0.35 + i * 0.95, 0, i === hx.E.length - 1 ? E - 0.35 : 1.1 + i * 0.95); });   // one at a time
+      if (inO && zin > 0) sv.style.transform = zoom(262, 556, 1 + 1.3 * zin);
+      else if (inF && zf > 0) sv.style.transform = zoom(300, 520, 1 + 0.7 * zf);
     }
     var t = 0, target = null, hover = false, prev = null, seen = true, started = false;
     function frame(ms) {
@@ -1163,14 +1276,14 @@
     stage.addEventListener('pointermove', function (e) { hover = true; point(e); }, { passive: true });
     ['pointerleave', 'pointerup', 'pointercancel'].forEach(function (n) { stage.addEventListener(n, function (e) { if (n === 'pointerleave' || e.pointerType !== 'mouse') hover = false; }); });
     steps.forEach(function (b, j) {
-      function go() { hover = false; t = SEG[j] + (j === 0 ? 0 : 0.05); if (calm) render(j === 3 ? 10.2 : SEG[j + 1] - 0.05); }
+      function go() { hover = false; t = SEG[j] + (j === 0 ? 0 : 0.05); if (calm) render([1.8, A1 + D - 1.5, 4.8 + D, A2 + D + E - 0.6, T - 2.2][j]); }
       b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') go(); });
       b.addEventListener('click', go); b.addEventListener('focus', go);
     });
     size(); window.addEventListener('resize', size);
     if (window.ResizeObserver) new ResizeObserver(size).observe(stage);
     if (window.IntersectionObserver) new IntersectionObserver(function (en) { seen = en[0].isIntersecting; }).observe(stage);
-    if (calm) { render(7.6); return; }
+    if (calm) { render(A2 + D + E - 0.6); return; }
     render(0); requestAnimationFrame(frame);
     setTimeout(function () { started = true; }, on ? 900 : 0);
   })();
@@ -1179,7 +1292,7 @@
   (function () {
     var SHEETS = [
       ['G-001', 'Cover & index', 'Key figures to quote, the source image, the sheet index and what was read, assumed or left out.'],
-      ['A-101', 'Floor plan', 'Axes, chained dimensions, doors and windows, and the function and approximate area of each space in large letters.'],
+      ['A-101', 'Floor plan', 'Axes, chained dimensions, doors and windows (the front door marked ENTRY, its swing kept clear), and the function and approximate area of each space in large letters.'],
       ['A-102', 'Quantity takeoff', 'Per space: floor, ceiling, walls net of openings and skirting. Every door and window with its size and area.'],
       ['A-103', 'Floor finishes', 'The finish of each room, read from the textures in the brochure, with areas per finish.'],
       ['A-104', 'Walls & ceilings', 'The ceiling and the net wall area of every space, drawn and written on the plan.'],
