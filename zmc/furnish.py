@@ -803,7 +803,7 @@ def _kitchen_retype(ctx, objs, rooms):
 
 # ---------------------------------------------------------------------------------------------- baños
 WET = ('toilet', 'lavatory', 'shower', 'bathtub', 'washer')
-STD = {'toilet': (0.40, 0.70), 'lavatory': (0.50, 0.45), 'shower': (0.90, 0.90), 'bathtub': (1.60, 0.75), 'washer': (0.60, 0.60)}
+STD = {'fridge': (0.70, 0.70), 'toilet': (0.40, 0.70), 'lavatory': (0.50, 0.45), 'shower': (0.90, 0.90), 'bathtub': (1.60, 0.75), 'washer': (0.60, 0.60)}
 
 
 def _door_zones(ctx, model, rl, rid):
@@ -1488,6 +1488,78 @@ def layout(image, mask, model, objs, rooms):
     out = keep + plants
     _fit_beds(ctx, out)
     _wet_fixtures(ctx, model, rooms, out)
+    _move_in(ctx, model, rooms, out)
     for it in out:
         it.pop('_box', None); it.pop('box_wh', None); it.pop('span', None)
     return out
+
+
+LANDING = 0.90            # m: fondo libre detrás de la puerta de entrada (giro de la hoja y paso con un mueble)
+
+
+def _move_in(ctx, model, rooms, items):
+    """Entrada libre (v0.8). El folleto suele pintar la nevera o un mueble en el giro de la puerta de entrada: el
+    clásico «la puerta no abre». Se marca una zona libre detrás de la entrada (ancho de la puerta × máx(ancho, 0,90 m));
+    lo que el folleto pone ahí se saca: una pieza leída se reacomoda contra un muro, fuera de los barridos, y si lo que
+    estorba no se leyó como pieza en una cocina abierta, se supone la nevera y se pone en su sitio. Queda en
+    model['move_in'] para la lámina de mudanza."""
+    ent = [op for op in model.get('openings', []) if op.get('entry') and op['kind'] == 'door']
+    if not ent:
+        return
+    op = ent[0]
+    ra, rb = op.get('rooms', [None, None])
+    rid = ra if ra is not None else rb
+    r = rooms.get(rid)
+    if r is None:
+        return
+    rl = r['label']
+    inside = -1 if ra is not None else 1                  # el espacio queda a la izquierda/arriba (-1) o al otro lado
+    x0, y0, x1, y1 = int(op['x0']), int(op['y0']), int(op['x1']), int(op['y1'])
+    L = (x1 - x0) if op['orient'] == 'h' else (y1 - y0)
+    dep = int(round(max(L, ctx.px(LANDING))))
+    if op['orient'] == 'h':
+        zone = (x0, y0 - dep, x1, y0) if inside < 0 else (x0, y1, x1, y1 + dep)
+    else:
+        zone = (x0 - dep, y0, x0, y1) if inside < 0 else (x1, y0, x1 + dep, y1)
+    zx0, zy0 = max(0, zone[0]), max(0, zone[1])
+    zx1, zy1 = min(ctx.W, zone[2]), min(ctx.H, zone[3])
+    sub = ctx.mask[zy0:zy1, zx0:zx1]; inr = ctx.lab[zy0:zy1, zx0:zx1] == rl
+    ev = np.isin(sub, (AP, MS, MU)) & inr
+    frac = float(ev.sum()) / max(1, int(inr.sum()))
+    info = dict(op=(x0, y0, x1, y1), width=L * ctx.s, zone=(zx0, zy0, zx1, zy1), blocked=round(frac, 3), moved=[], room=rid)
+    if ev.sum():
+        ys, xs = np.nonzero(ev)
+        info['ev_box'] = (zx0 + int(xs.min()), zy0 + int(ys.min()), zx0 + int(xs.max()) + 1, zy0 + int(ys.max()) + 1)
+    zones = _door_zones(ctx, model, rl, rid) + [info['zone']]
+    za = _area(info['zone'])
+    here = [it for it in items if it['room'] == rid]
+    for it in list(here):
+        rr = _rect(ctx, it)
+        if _inter(rr, info['zone']) <= 0.15 * min(_area(rr), za):
+            continue
+        typ = it['type']
+        old = rr
+        new = _assume(ctx, model, r, typ, [o for o in here if o is not it], zones, target=(it['cx'], it['cy']),
+                      w=it['w']) if typ in STD else None
+        if new is None and typ not in STD:
+            t = dict(it)
+            for sd in 'NSEW':
+                if _seat(ctx, t, sd, rl, [o for o in here if o is not it], zones, strict=True) and \
+                        _inter(_rect(ctx, t), info['zone']) <= 0.05 * _area(_rect(ctx, t)):
+                    t.pop('span', None); new = t; break
+        items.remove(it); here.remove(it)
+        if new is not None:
+            new['src'] = it.get('src', 'model'); new['moved'] = old
+            items.append(new); here.append(new)
+        info['moved'].append(dict(type=typ, old=old, placed=new is not None))
+    # lo que estorba y no se leyó como pieza: en una cocina abierta, casi siempre es la nevera
+    kitchen = r.get('open_kitchen') or r.get('type') == 'kitchen'
+    if frac >= 0.08 and not info['moved'] and kitchen and not any(it['type'] == 'fridge' and it['room'] == rid for it in items):
+        eb = info.get('ev_box', info['zone'])
+        tgt = ((eb[0] + eb[2]) / 2.0, (eb[1] + eb[3]) / 2.0)
+        new = _assume(ctx, model, r, 'fridge', here, zones, target=tgt)
+        if new is not None:
+            new['moved'] = eb
+            items.append(new)
+        info['moved'].append(dict(type='fridge', old=eb, placed=new is not None, assumed=True))
+    model['move_in'] = info

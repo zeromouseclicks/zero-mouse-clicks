@@ -18,7 +18,7 @@ Everything runs on your own computer: three tiny segmentation models (ONNX, 0.8�
 
 ## What you get
 
-One A3 PDF with six sheets. Every sheet has an ISO 5457 frame with grid references, a title column (brand, a panel for that sheet, key plan, general notes, revisions, title block with a large sheet number) and a view title with scale bar; the largest standard scale that fits is used and the free space carries schedules and quantities.
+One A3 PDF with seven sheets. Every sheet has an ISO 5457 frame with grid references, a title column (brand, a panel for that sheet, key plan, general notes, revisions, title block with a large sheet number) and a view title with scale bar; the largest standard scale that fits is used and the free space carries schedules and quantities.
 
 | Sheet | Content |
 |---|---|
@@ -28,10 +28,11 @@ One A3 PDF with six sheets. Every sheet has an ISO 5457 frame with grid referenc
 | A-103 Floor finishes | Finish per room read from the image texture (wood, tile, porcelain, exterior), with swatches and quantities (m², perimeter) per finish |
 | A-104 Walls & ceilings | Ceilings tinted and wall faces outlined, with the ceiling area and the net wall area written in every space, and a table per space |
 | A-105 Electrical (schematic) | Rule-based proposal of light points, outlets, GFCI outlets and switches, with quantities per room. **Not** from the source plan |
+| A-106 Furniture & move-in check | Furniture, the entry landing kept clear (anything the brochure put behind the front door, like a fridge, is moved and marked) and what fits through the narrowest door on the way in: upright, on its side or tipped back |
 
 Walls are measured as the perimeter of each space × an assumed clear height of 2.45 m, minus its doors (2.10 m high) and windows (1.20 m high); each face of a partition is counted in the space it faces, so paint and wall finishes can be quoted space by space. Ceilings are taken as flat, equal to the floor area. Skirting is the perimeter minus door widths.
 
-![All six sheets](docs/img/plan_set_6_sheets.jpg)
+![All seven sheets](docs/img/plan_set_7_sheets.jpg)
 
 ![Sheet A-102, quantity takeoff](docs/img/A-102_quantity_takeoff.png)
 
