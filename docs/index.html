@@ -21,7 +21,7 @@
 <meta property="og:description" content="One file in, one deliverable out. Free, open source, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zeromouseclicks.com/">
-<meta property="og:image" content="https://zeromouseclicks.com/img/plan_set_6_sheets.jpg">
+<meta property="og:image" content="https://zeromouseclicks.com/img/plan_set_7_sheets.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cpath d='M8 8h16v16H8zM8 17h9M17 8v9' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,7 +34,7 @@
  {"@type": "Organization", "@id": "https://zeromouseclicks.com/#org", "name": "Zero Mouse Clicks", "url": "https://zeromouseclicks.com/", "logo": {"@type": "ImageObject", "url": "https://zeromouseclicks.com/logo.png", "width": 512, "height": 512}, "sameAs": ["https://github.com/zeromouseclicks/zero-mouse-clicks"], "email": "zeromouseclicks@agentmail.to"},
  {"@type": "WebSite", "@id": "https://zeromouseclicks.com/#website", "url": "https://zeromouseclicks.com/", "name": "Zero Mouse Clicks", "inLanguage": ["en", "es", "fr-CA"], "publisher": {"@id": "https://zeromouseclicks.com/#org"}},
  {"@type": "ItemList", "@id": "https://zeromouseclicks.com/#apps", "name": "Zero Mouse Clicks apps", "itemListElement": [
-  {"@type": "ListItem", "position": 1, "item": {"@type": "WebApplication", "@id": "https://zeromouseclicks.com/apps/new-cad/#app", "name": "New CAD", "url": "https://zeromouseclicks.com/apps/new-cad/", "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Brochure floor plan in; six A3 drawing sheets with dimensions and quantities, a contractor quote check and a 3D walk-through out."}},
+  {"@type": "ListItem", "position": 1, "item": {"@type": "WebApplication", "@id": "https://zeromouseclicks.com/apps/new-cad/#app", "name": "New CAD", "url": "https://zeromouseclicks.com/apps/new-cad/", "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Brochure floor plan in; seven A3 drawing sheets with dimensions and quantities, a contractor quote check and a 3D walk-through out."}},
   {"@type": "ListItem", "position": 2, "item": {"@type": "WebApplication", "name": "New Project", "alternateName": "Gantt to Lean / Last Planner", "url": "https://zeromouseclicks.com/apps/lean-planner/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "MS Project or Excel schedule in; line of balance, takt plan and Last Planner levels out."}},
   {"@type": "ListItem", "position": 3, "item": {"@type": "WebApplication", "name": "New IFC", "alternateName": "Revit to IFC, 3D and quantities", "url": "https://zeromouseclicks.com/apps/new-ifc/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Revit .rvt model in; 3D view, element schedule, quantities, rooms and an IFC4 file out, without Revit."}}
  ]}
@@ -99,8 +99,8 @@
   .panel .btn { margin-top:28px; }
   .panel .fine { margin-top:12px; }
   .pic { position:relative; border-radius:18px; overflow:hidden; border:1px solid var(--line); aspect-ratio:16 / 10; background:#050505; }
-  .pic img { width:100%; height:100%; object-fit:cover; object-position:var(--pos, 50% 50%); display:block; transition:transform 1.4s cubic-bezier(.2,.7,.2,1); }
-  .panel:hover .pic img { transform:scale(1.03); }
+  .pic img, .pic video { width:100%; height:100%; object-fit:cover; object-position:var(--pos, 50% 50%); display:block; transition:transform 1.4s cubic-bezier(.2,.7,.2,1); }
+  .panel:hover .pic img, .panel:hover .pic video { transform:scale(1.03); }
   @media (max-width:900px) { .panel { grid-template-columns:1fr; padding:24px; gap:24px; } .panel .pic { order:-1; } }
 
   /* three promises */
@@ -188,12 +188,12 @@
         <ol class="flow">
           <li><b>01</b><span>Drop the floor plan from a developer's brochure, or paste the listing link.</span></li>
           <li><b>02</b><span>Type the area if you know it. That's all.</span></li>
-          <li><b>03</b><span>Get six A3 sheets in one PDF, the quantities to quote, and a 3D walk-through.</span></li>
+          <li><b>03</b><span>Get seven A3 sheets in one PDF, with a move-in check (the fridge clear of the door, the sofa through it), the quantities to quote, and a 3D walk-through.</span></li>
         </ol>
         <a class="btn" href="/apps/new-cad/">Open New CAD</a>
         <p class="mono fine"><a href="/how-it-works" style="color:inherit">How it works</a> &middot; <a href="/plan-set" style="color:inherit">The plan set</a> &middot; <a href="/faq" style="color:inherit">FAQ</a> &middot; <a href="/beta" style="color:inherit">From your AI chat</a></p>
       </div>
-      <div class="pic" style="--pos:0% 0%"><img src="/img/plan_set_6_sheets.jpg" alt="The six A3 sheets New CAD draws from one brochure floor plan" loading="lazy"></div>
+      <div class="pic" style="--pos:50% 50%"><video class="demo" muted loop playsinline preload="none" poster="/apps/img/new-cad-story.jpg" aria-label="Moving day: the brochure puts the fridge behind the front door and the sofa goes in through the window; New CAD finds the entry, moves the fridge and checks what fits"><source src="/apps/img/new-cad-story.mp4" type="video/mp4"></video></div>
     </article>
 
     <article class="panel" style="--tint:rgba(255,140,40,.14)">
@@ -207,7 +207,7 @@
         <a class="btn" href="/apps/lean-planner/">Open New Project</a>
         <p class="mono fine">No schedule at hand? It opens with a sample.</p>
       </div>
-      <div class="pic" style="--pos:60% 50%"><img src="/apps/img/new-project.jpg" alt="Line of balance New Project draws from an 8-storey schedule" loading="lazy"></div>
+      <div class="pic" style="--pos:60% 50%"><video class="demo" muted loop playsinline preload="none" poster="/apps/img/new-project-poster.jpg" aria-label="An 8-storey Gantt turned into line of balance, takt plan, pull plan and weekly plan in New Project"><source src="/apps/img/new-project.mp4" type="video/mp4"></video></div>
     </article>
 
     <article class="panel" style="--tint:rgba(46,230,168,.13)">
@@ -221,7 +221,7 @@
         <a class="btn" href="/apps/new-ifc/">Open New IFC</a>
         <p class="mono fine">Best with Revit 2024 and 2025. Try it with a sample model.</p>
       </div>
-      <div class="pic" style="--pos:50% 40%"><img src="/apps/img/new-ifc.jpg" alt="A Revit structural model opened in 3D in New IFC" loading="lazy"></div>
+      <div class="pic" style="--pos:50% 40%"><video class="demo" muted loop playsinline preload="none" poster="/apps/img/new-ifc-poster.jpg" aria-label="A Revit structural model opened in 3D in New IFC, with its quantities and the IFC it writes"><source src="/apps/img/new-ifc.mp4" type="video/mp4"></video></div>
     </article>
 
     <article class="panel" style="--tint:rgba(183,156,255,.13)">
@@ -235,7 +235,7 @@
         <a class="btn" href="/apps/new-bim-5d/">Open New BIM 5D</a>
         <p class="mono fine">Sample prices for the US (USD) and Colombia (COP). Not a quote: load yours.</p>
       </div>
-      <div class="pic" style="--pos:50% 40%"><img src="/apps/img/new-bim-5d.jpg" alt="A building rising in 4D under its Gantt schedule in New BIM 5D" loading="lazy"></div>
+      <div class="pic" style="--pos:50% 40%"><video class="demo" muted loop playsinline preload="none" poster="/apps/img/new-bim-5d-poster.jpg" aria-label="A building rising in 4D, day by day, under its Gantt schedule in New BIM 5D"><source src="/apps/img/new-bim-5d.mp4" type="video/mp4"></video></div>
     </article>
   </section>
 
@@ -286,6 +286,18 @@
     es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
   }, { threshold: 0.12 });
   document.querySelectorAll('.shelf, .panel, .promise li').forEach(function (el) { io.observe(el); });
+})();
+</script>
+<script>
+/* Each app's demo plays only while it is on screen; still poster for reduced motion */
+(function () {
+  var vs = document.querySelectorAll('.pic video.demo');
+  if (!vs.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!('IntersectionObserver' in window)) { vs.forEach(function (v) { v.preload = 'auto'; v.play().catch(function () {}); }); return; }
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { v.play().catch(function () {}); } else { v.pause(); } });
+  }, { threshold: 0.35 });
+  vs.forEach(function (v) { io.observe(v); });
 })();
 </script>
 <script>

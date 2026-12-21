@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var MCP = 'https://ebqxcaelgmxofwtofrdc.supabase.co/functions/v1/zmc-ai/mcp';
-  var SHEETS = ['G-001', 'A-102', 'A-101', 'A-103', 'A-104', 'A-105'];   // the floor plan sits on top, near the middle
+  var SHEETS = ['G-001', 'A-102', 'A-101', 'A-103', 'A-104', 'A-105', 'A-106'];   // the floor plan sits on top, near the middle
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var T = {
@@ -16,7 +16,7 @@
       ask: 'Make me the plans of the 2-bedroom apartment in Rivera del Valle, Bogotá',
       search: 'Searching the web', find: 'Zero Mouse Clicks · find_floor_plans', found: '3 floor plans · 56 m²',
       link: 'Zero Mouse Clicks · plan_set_link', answer: 'Here is your plan set. Open the link:',
-      pdf: 'plan-set.pdf · 6 A3 sheets', reading: 'Reading the plan…',
+      pdf: 'plan-set.pdf · 7 A3 sheets', reading: 'Reading the plan…',
       steps: ['Ask for the plans', 'The chat finds the floor plan', 'Open the link', 'Your PDF, in a minute'],
       caps: ['Write it like you would to a person: project, city, apartment.', 'With the connector, the chat finds the project page, the floor plan and its area.',
              'One link. It opens zeromouseclicks.com with the plan already loaded.', 'The plan set is drawn in your browser: free, nothing is uploaded.'],
@@ -41,7 +41,7 @@
       ask: 'Hazme los planos del apartamento de 2 alcobas en Rivera del Valle, Bogotá',
       search: 'Buscando en la web', find: 'Zero Mouse Clicks · find_floor_plans', found: '3 plantas · 56 m²',
       link: 'Zero Mouse Clicks · plan_set_link', answer: 'Aquí está tu juego de planos. Abre el enlace:',
-      pdf: 'plan-set.pdf · 6 láminas A3', reading: 'Leyendo la planta…',
+      pdf: 'plan-set.pdf · 7 láminas A3', reading: 'Leyendo la planta…',
       steps: ['Pide los planos', 'El chat encuentra la planta', 'Abre el enlace', 'Tu PDF, en un minuto'],
       caps: ['Escríbelo como se lo dirías a una persona: proyecto, ciudad, apartamento.', 'Con el conector, el chat encuentra la página del proyecto, la planta y su área.',
              'Un enlace. Abre zeromouseclicks.com con la planta ya cargada.', 'El juego de planos se dibuja en tu navegador: gratis y sin subir nada.'],
@@ -66,7 +66,7 @@
       ask: "Fais-moi les plans de l'appartement 2 chambres de Rivera del Valle, à Bogotá",
       search: 'Recherche sur le Web', find: 'Zero Mouse Clicks · find_floor_plans', found: '3 plans · 56 m²',
       link: 'Zero Mouse Clicks · plan_set_link', answer: 'Voici votre jeu de plans. Ouvrez le lien :',
-      pdf: 'plan-set.pdf · 6 feuilles A3', reading: 'Lecture du plan…',
+      pdf: 'plan-set.pdf · 7 feuilles A3', reading: 'Lecture du plan…',
       steps: ['Demandez les plans', "L'assistant trouve le plan", 'Ouvrez le lien', 'Votre PDF, en une minute'],
       caps: ['Écrivez comme à une personne : projet, ville, appartement.', "Avec le connecteur, l'assistant trouve la page du projet, le plan et sa superficie.",
              'Un seul lien. Il ouvre zeromouseclicks.com avec le plan déjà chargé.', 'Le jeu de plans est dessiné dans votre navigateur : gratuit, rien n’est téléversé.'],

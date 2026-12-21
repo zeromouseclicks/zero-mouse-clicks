@@ -1,6 +1,6 @@
 """Modelo vectorial -> juego de planos PDF (A3 horizontal), solo reglas.
 
-v0.5 (beta simplificada): seis láminas pensadas para cotizar.
+v0.5 (beta simplificada): siete láminas pensadas para cotizar.
 G-001 portada e índice · A-101 planta (función y área aproximada de cada espacio en letra grande) ·
 A-102 cantidades: piso, cielo, muros netos de vanos, guardaescobas, cuadro de puertas y ventanas ·
 A-103 acabados de piso · A-104 muros y cielos · A-105 eléctrico esquemático.
@@ -90,6 +90,16 @@ class Plan:
                 if cs:
                     cnt = cv2.approxPolyDP(max(cs, key=cv2.contourArea), 1.5, True)[:, 0, :]
                     self.contours[r['id']] = [(self.X(px), self.Y(py)) for px, py in cnt]
+        mi = model.get('move_in')
+        self.move_in = None
+        if fin and mi:
+            def bx(b):
+                return (self.X(b[0]), self.Y(b[3]), self.X(b[2]), self.Y(b[1]))
+            self.move_in = dict(mi, zone=bx(mi['zone']), op=bx(mi['op']), ev_box=bx(mi['ev_box']) if mi.get('ev_box') else None,
+                                moved=[dict(m, old=bx(m['old'])) for m in mi.get('moved', [])])
+            for it in self.items:
+                if it.get('moved') is not None:
+                    it['moved_m'] = bx(it['moved'])
         # ejes: líneas centrales de muros largos
         vx = [(a + c) / 2 for o, a, b, c, d in self.walls if (d - b) > 1.8 and (c - a) < 3 * self.t]
         hy = [(b + d) / 2 for o, a, b, c, d in self.walls if (c - a) > 1.8 and (d - b) < 3 * self.t]
@@ -244,7 +254,7 @@ def _dim(c, p0, p1, off, txt, horizontal, k):
 
 def _plan_body(c, P, T, k, mode='plan', cuts=None, tags=True, only=None):
     """Muros, vanos, capas de la versión acabada y rótulos de espacio (sin ejes ni cotas)."""
-    if mode == 'furniture' and P.fin:
+    if mode in ('furniture', 'movein') and P.fin:
         _floor_tints(c, P, T)
     if mode == 'walls' and P.fin:
         _ceiling_tints(c, P, T)
@@ -323,9 +333,11 @@ def _plan_body(c, P, T, k, mode='plan', cuts=None, tags=True, only=None):
             _floors(c, P, T, k)
         if mode == 'walls':
             _wall_faces(c, P, T)
-        if SHOW_OBJECTS:
-            _objects(c, P, T, k, light=(mode not in ('plan', 'furniture')), furniture=False,
-                     style='color' if mode == 'furniture' else 'line')
+        if SHOW_OBJECTS or mode == 'movein':
+            _objects(c, P, T, k, light=(mode not in ('plan', 'furniture', 'movein')), furniture=False,
+                     style='color' if mode in ('furniture', 'movein') else 'line')
+        if mode == 'movein':
+            _move_in_marks(c, P, T, k)
         if mode == 'electrical':
             _electrical(c, P, T, k)
     if cuts and mode == 'plan' and SHOW_OBJECTS:
@@ -470,6 +482,7 @@ def sheet_plan(c, P, meta, mode='plan', title='FLOOR PLAN', number='A-101', cuts
     # título de vista, escala gráfica y panel de datos
     sub = {'plan': 'Each space with its function and approximate net area. Furniture and fixtures are not drawn in this beta.',
            'furniture': 'Furniture read from the marketing image, redrawn at catalogue sizes. Indicative.',
+           'movein': 'Furniture at catalogue sizes, the entry kept clear and what fits through the doors. Indicative: measure on site.',
            'finishes': 'Finishes read from the image texture; confirm against the developer specification.',
            'walls': f'Ceilings flat at {CLEAR_H:.2f} m; walls net of doors and windows. Quantities on A-102.',
            'electrical': 'Schematic proposal by rules, not in the source plan. Verify with a licensed electrician.'}[mode]
@@ -589,6 +602,121 @@ def _objects(c, P, T, k, light=False, furniture=True, style='line'):
             continue                      # muebles sueltos solo en la lámina de mobiliario
         X, Y = T(it['X'], it['Y'])
         blocks.draw(c, it, X, Y, k, style=style, gray=g, shadow=0.05 if style == 'color' else None)
+
+
+# ------------------------------------------------------------------------------------------ A-106 mudanza
+LEAF = 0.07          # m que la hoja y los topes le quitan al vano: paso libre = vano − 0,07
+TALL = {'sofa': 0.85, 'armchair': 0.85, 'bed': 0.30, 'dining_table': 0.76, 'desk': 0.76, 'fridge': 1.80,
+        'washer': 0.85, 'tv_unit': 0.50, 'coffee_table': 0.45}
+MOVE_ORDER = ('sofa', 'bed', 'fridge', 'dining_table', 'armchair', 'desk', 'washer', 'tv_unit')
+
+
+def move_in_check(P):
+    """Lo que entra por las puertas: cada pieza grande contra el paso libre más angosto de su recorrido (la entrada y
+    la puerta de su espacio). Entra si su lado menor cabe en el paso y el siguiente en la altura de la puerta."""
+    mi = P.move_in
+    if not mi:
+        return []
+    clear_e = mi['width'] - LEAF
+    room_door = {}
+    for op in P.ops:
+        if op['kind'] != 'door' or op.get('entry') or op.get('style') in ('sliding', 'opening'):
+            continue
+        for rid in op.get('rooms', []):
+            if rid is not None and rid != mi['room']:
+                room_door[rid] = min(room_door.get(rid, 9), op['width'] - LEAF)
+    rows, seen = [], set()
+    for t in MOVE_ORDER:
+        its = [it for it in P.items if it['type'] == t]
+        if not its or t in seen:
+            continue
+        seen.add(t)
+        it = max(its, key=lambda i: i['w'] * i['d'])
+        clear = min(clear_e, room_door.get(it['room'], 9))
+        a, b, _ = sorted((it['w'], it['d'], TALL.get(t, 0.8)))
+        if a <= clear - 0.05 and b <= DOOR_H - 0.05:
+            st = 'fits'
+        elif a <= clear and b <= DOOR_H:
+            st = 'tight'
+        else:
+            st = 'no'
+        tall = TALL.get(t, 0.8)
+        how = 'upright' if a != tall else 'on its side' if t == 'bed' else 'tipped back'
+        rows.append(dict(type=t, size=f"{it['w']:.2f} × {it['d']:.2f} × {TALL.get(t, 0.8):.2f}", clear=clear, min=a, status=st, how=how))
+    return rows
+
+
+def _move_in_marks(c, P, T, k):
+    """Zona libre de la entrada (verde), lo que el folleto ponía ahí (rojo, tachado) y a dónde fue."""
+    mi = P.move_in
+    if not mi:
+        return
+    c.saveState()
+    z = mi['zone']; p, q = T(z[0], z[1]), T(z[2], z[3])
+    c.setFillColorRGB(0.55, 0.88, 0.66); c.setFillAlpha(0.35); c.setStrokeColorRGB(0.10, 0.55, 0.30); c.setLineWidth(0.5)
+    c.rect(p[0], p[1], q[0] - p[0], q[1] - p[1], stroke=1, fill=1)
+    c.setFillAlpha(1); c.setStrokeAlpha(0.5); c.setLineWidth(0.2)
+    step = 1.6 * mm
+    pth = c.beginPath(); pth.rect(p[0], p[1], q[0] - p[0], q[1] - p[1]); c.clipPath(pth, stroke=0, fill=0)
+    x = p[0] - (q[1] - p[1])
+    while x < q[0]:
+        c.line(x, p[1], x + (q[1] - p[1]), q[1]); x += step
+    c.restoreState(); c.saveState()
+    c.setFillColorRGB(0.05, 0.42, 0.22); c.setFont(FB, 5.2)
+    cx_, cy_ = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
+    c.drawCentredString(cx_, cy_ + 0.6 * mm, 'KEEP CLEAR'); c.setFont(F, 4.4)
+    c.drawCentredString(cx_, cy_ - 1.6 * mm, f"entry {mi['width']:.2f} m")
+    for m in mi['moved']:
+        o = m['old']; a, b = T(o[0], o[1]), T(o[2], o[3])
+        c.setStrokeColorRGB(0.80, 0.12, 0.12); c.setLineWidth(0.6); c.setDash(1.6, 1)
+        c.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], stroke=1, fill=0); c.setDash()
+        c.line(a[0], a[1], b[0], b[1]); c.line(a[0], b[1], b[0], a[1])
+    for it in P.items:
+        if it.get('moved_m') is None:
+            continue
+        o = it['moved_m']; a = T((o[0] + o[2]) / 2, (o[1] + o[3]) / 2); b = T(it['X'], it['Y'])
+        c.setStrokeColorRGB(0.10, 0.55, 0.30); c.setFillColorRGB(0.10, 0.55, 0.30); c.setLineWidth(0.6)
+        import math as _m
+        ang = _m.atan2(b[1] - a[1], b[0] - a[0]); L_ = _m.hypot(b[0] - a[0], b[1] - a[1])
+        sh = min(L_ * 0.25, 0.35 * k)
+        bx_, by_ = b[0] - sh * _m.cos(ang), b[1] - sh * _m.sin(ang)
+        c.line(a[0], a[1], bx_, by_)
+        hl = 1.6 * mm
+        pth = c.beginPath(); pth.moveTo(bx_, by_)
+        pth.lineTo(bx_ - hl * _m.cos(ang - 0.45), by_ - hl * _m.sin(ang - 0.45))
+        pth.lineTo(bx_ - hl * _m.cos(ang + 0.45), by_ - hl * _m.sin(ang + 0.45)); pth.close()
+        c.drawPath(pth, stroke=0, fill=1)
+    c.restoreState()
+
+
+def _panel_movein(c, x, y, w, h):
+    P = _CUR.get('P')
+    y = L.header(c, x, y, w, 'Move-in check')
+    mi = P.move_in if P else None
+    if not mi:
+        return L.wrap(c, 'No entry door was found on the plan.', x, y, w, size=6.2)
+    c.saveState(); c.setFillColorRGB(0.82, 0.95, 0.86); c.setStrokeColorRGB(0.10, 0.55, 0.30); c.setLineWidth(0.5)
+    c.rect(x, y - 5 * mm, 11 * mm, 5 * mm, stroke=1, fill=1); c.restoreState()
+    L.wrap(c, f"Entry kept clear: {mi['width']:.2f} m door, about {mi['width'] - LEAF:.2f} m clear once open, and "
+              f"{max(mi['width'], 0.90):.2f} m free behind it for the swing.", x + 14 * mm, y - 1.4 * mm, w - 14 * mm, size=6.0)
+    y -= 9 * mm
+    if mi['moved']:
+        c.saveState(); c.setStrokeColorRGB(0.80, 0.12, 0.12); c.setLineWidth(0.6); c.setDash(1.6, 1)
+        c.rect(x, y - 5 * mm, 11 * mm, 5 * mm); c.setDash(); c.line(x, y - 5 * mm, x + 11 * mm, y); c.line(x, y, x + 11 * mm, y - 5 * mm)
+        c.restoreState()
+        what = ', '.join(sorted({m['type'].replace('_', ' ') for m in mi['moved']}))
+        L.wrap(c, f"The brochure puts the {what} in the door swing: the door would not open. Moved against a wall (arrow).",
+               x + 14 * mm, y - 1.4 * mm, w - 14 * mm, size=6.0)
+        y -= 9 * mm
+    rows = move_in_check(P)
+    if rows:
+        lab = {'fits': 'Fits', 'tight': 'Tight: measure', 'no': 'Will not fit'}
+        y = L.table(c, x, y - 1 * mm, ['Piece', 'Size m', 'How', 'Door'],
+                    [(t['type'].replace('_', ' ').capitalize(), t['size'], t['how'], lab[t['status']]) for t in rows],
+                    _fit_widths([0.22, 0.34, 0.2, 0.24], w), align=['l', 'l', 'l', 'l'], max_h=h - 40 * mm)
+        y = L.wrap(c, 'Each piece against the narrowest clear door on its way in (the entry, then its room). Heights '
+                      'are typical. Measure the real piece and the real door before moving day.', x, y - 1 * mm, w, size=5.6, gray=0.4)
+    return y
 
 
 FLOOR_TINT = {'wood': (0.94, 0.89, 0.81), 'tile': (0.91, 0.92, 0.93), 'porcelain': (0.96, 0.95, 0.93),
@@ -945,6 +1073,7 @@ def _panel_walls(c, x, y, w, h):
 
 
 PANELS = {'plan': _panel_plan, 'finishes': _panel_finishes, 'electrical': _panel_electrical, 'furniture': _panel_furniture,
+          'movein': _panel_movein,
           'walls': _panel_walls}
 _CUR = {}
 
@@ -1069,6 +1198,7 @@ def _comp_walls(c, P, x, y, w, h):
 
 MUTE_G = 0.42
 COMP = {'plan': _comp_plan, 'finishes': _comp_finishes, 'electrical': _comp_electrical, 'furniture': _comp_furniture,
+        'movein': _comp_furniture,
         'walls': _comp_walls}
 
 
@@ -1399,6 +1529,8 @@ def make_pdf(model, out_pdf, project='Marketing floor plan', unit='Unit', area=N
              ('A-105', 'Electrical layout (schematic)', 'electrical', 'ELECTRICAL LAYOUT (SCHEMATIC)')]
     if SHOW_OBJECTS:
         extra.append(('A-106', 'Furniture layout', 'furniture', 'FURNITURE LAYOUT'))
+    if fin and getattr(P, 'move_in', None):
+        extra.append((f'A-10{len(extra) + 3}', 'Furniture & move-in check', 'movein', 'FURNITURE & MOVE-IN CHECK'))
     n = 3 + ((len(extra) + len(cuts)) if fin else 0)
     meta = dict(project=project, unit=unit, area=area or model.get('area_m2'), net=net, P=P, plan_layout=lay,
                 date=datetime.date.today().isoformat(), sheet_n=n)
