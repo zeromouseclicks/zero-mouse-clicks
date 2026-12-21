@@ -2,7 +2,7 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
-import { initAssistant } from './assist.js?v=13';
+import { initAssistant } from './assist.js?v=14';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -82,8 +82,11 @@ function makeRpc(url) {
   r.stop = () => { if (w) { w.terminate(); w = null; } };
   return r;
 }
-const RVT = makeRpc('/apps/new-ifc/worker.js?v=1');
-const IFC = makeRpc('/apps/new-bim-5d/ifc-worker.js?v=1');
+const RVT = makeRpc('/apps/new-ifc/worker.js?v=2');
+const IFC = makeRpc('/apps/new-bim-5d/ifc-worker.js?v=2');
+// the readers' WebAssembly, fetched by the page so the offline copy (sw.js) serves it; null: the worker fetches it itself
+const wasmOf = {};
+const wasmBytes = (u) => wasmOf[u] || (wasmOf[u] = fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
 
 /* ---------- ribbon, views, status ---------- */
 $$('.rtabs button').forEach((b) => b.addEventListener('click', () => ribbon(b.dataset.rt, true)));
@@ -258,7 +261,7 @@ function fail(err) {
   $('busy').hidden = true; if (!S.loaded) $('empty').hidden = false;
   const msg = String(err && err.message || err);
   status('Could not open the model: ' + msg, 'Error');
-  if (!S.loaded) { const box = $('empty'); box.querySelector('b').textContent = 'That model did not open'; box.querySelector('span').innerHTML = esc(msg) + ' <a href="#" data-goto="help">Which files work?</a>'; }
+  if (!S.loaded) { const sp = $('empty').querySelector('span'); if (sp) sp.innerHTML = '<b>' + T('That model did not open') + '.</b> ' + esc(msg) + ' <a href="#" data-goto="help">' + T('Which files work?') + '</a>'; }
   else toast('That model did not open', msg, '');
 }
 
@@ -289,7 +292,7 @@ async function openBuffer(buf, name, add, sample) {
 
 async function readRvt(buf, model, off) {
   step('start', 'Starting the Revit reader (4 MB, only the first time)', null);
-  await RVT.call({ cmd: 'boot' });
+  { const wasm = await wasmBytes('/apps/new-ifc/wasm/newbim_bg.wasm?v=1'); await RVT.call({ cmd: 'boot', arg: { wasm } }, wasm ? [wasm] : []); delete wasmOf['/apps/new-ifc/wasm/newbim_bg.wasm?v=1']; }
   RVT.onProgress = (p) => { const k = STAGE[p.stage] || 'decode'; step(k, STEPS.find((s) => s[0] === k)[1] + (p.pct >= 0 ? ' · ' + p.pct + '%' : ''), p.pct >= 0 ? p.pct : null); };
   const res = await RVT.call({ cmd: 'open', arg: { buf } }, [buf]);
   RVT.onProgress = null;
@@ -336,7 +339,8 @@ function worldPart(m) {
 async function readIfcFile(buf, model, off) {
   step('start', 'Starting the IFC reader (web-ifc, only the first time)', null);
   IFC.onProgress = (p) => { if (p.stage === 'read') step('read', 'Reading the elements and their shapes' + (p.n ? ' · ' + fint(p.n) : ''), null); else step('measure', 'Measuring quantities' + (p.of ? ' · ' + fint(p.n) + ' of ' + fint(p.of) : ''), p.of ? p.n / p.of * 100 : null); };
-  const r = await IFC.call({ buf }, [buf]);
+  const wasm = await wasmBytes('https://cdn.jsdelivr.net/npm/web-ifc@0.0.81/web-ifc.wasm'); delete wasmOf['https://cdn.jsdelivr.net/npm/web-ifc@0.0.81/web-ifc.wasm'];
+  const r = await IFC.call({ buf, wasm }, wasm ? [buf, wasm] : [buf]);
   IFC.onProgress = null;
   model.version = r.schema || '';
   step('3d', 'Building the 3D view', null); await tick();
