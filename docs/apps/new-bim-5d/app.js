@@ -325,6 +325,13 @@ async function readRvt(buf, model, off) {
     if (rm) { e.spaceKind = rm.space_kind || 'room'; e.area = +rm.area_m2 || 0; e.name = rm.name || e.name; e.type = (e.spaceKind === 'area' ? 'Area: ' : 'Room: ') + (rm.name || 'unnamed'); }
     e.q = measureTris(parts) || null;
     if (e.q && e.q.tris <= 12 && /bbox/i.test(c.body_source || '')) e.q.box = true;
+    // a stand-in box (the reader could not decode the shape) that is not thin, e.g. a tree, a diagonal wall or a railing drawn as its
+    // whole bounding box: show it as a see-through outline so it does not read as a solid block
+    if (e.q && e.q.tris <= 12 && (/bbox|turned_box/i.test(c.body_source || '') || c.profile_resolved === 'false') && e.cls !== 'IFCSPACE') {
+      const b = new THREE.Box3(); ms.forEach((m) => b.expandByObject(m)); const z = b.getSize(new THREE.Vector3());
+      const lo = Math.min(z.x, z.z), hi = Math.max(z.x, z.z);   // a thick straight wall (foundation) is a true box: only flag walls far thicker than any wall
+      if (/WALL/.test(e.cls) ? lo > 0.9 || (lo > 0.7 && lo / hi > 0.3) : Math.min(lo, z.y) > 0.6) { e.approx = true; e.q.box = true; ms.forEach((m) => { m.userData.approx = true; }); }
+    }
     ms.forEach((m) => { m.userData.id = e.id; });
     S.meshes.set(e.id, ms); els.push(e);
     if (++k % 400 === 0) { step('qty', 'Measuring quantities · ' + fint(k) + ' of ' + fint(rows.length), k / rows.length * 100); await tick(); }
@@ -485,7 +492,7 @@ function fitBox() {
   grid.material.transparent = true; grid.material.opacity = 0.3; scene.add(grid);
   camera.near = Math.max(0.05, size.length() / 2000); camera.far = size.length() * 20 + 100; camera.updateProjectionMatrix();
   cutPlane.constant = 1e6; $('cut').value = 1000; $('cutv').textContent = 'off';
-  allMeshes().forEach((m) => [].concat(m.material).forEach((mt) => { if (mt.userData.base) return; mt.side = THREE.DoubleSide; mt.clippingPlanes = [cutPlane]; mt.userData.base = { color: mt.color.clone(), opacity: mt.opacity, transparent: mt.transparent }; }));
+  allMeshes().forEach((m) => [].concat(m.material).forEach((mt) => { if (mt.userData.base) return; mt.side = THREE.DoubleSide; mt.clippingPlanes = [cutPlane]; mt.userData.base = m.userData.approx ? { color: mt.color.clone(), opacity: 0.16, transparent: true } : { color: mt.color.clone(), opacity: mt.opacity, transparent: mt.transparent }; }));
 }
 function cam(k, target) {
   const b = target || box; if (b.isEmpty()) return;
