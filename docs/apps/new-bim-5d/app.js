@@ -2,7 +2,7 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
-import { initAssistant } from './assist.js?v=14';
+import { initAssistant } from './assist.js?v=15';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -1473,6 +1473,8 @@ const asst = initAssistant({
   setItemQty, setItemPrice, itemQ: (it) => qD(it.qty, it.unit), itemP: (it) => pD(it.price, it.unit), unitL: (u) => uL(u),
   setDur: (k, v) => { if (v == null) delete S.durs[k]; else S.durs[k] = Math.max(0, Math.round(v)); saveDurs(); recompute(); },
 });
+// AI agents in the browser (WebMCP, where Chrome offers it) can call the assistant's functions
+if (document.modelContext) import('./webmcp.js?v=1').then((m) => m.start(asst)).catch((e) => console.warn('WebMCP:', e));
 document.addEventListener('langchange', () => { asst.hello(); fillExportRow(); if (S.loaded) { $$('.need').forEach((b) => (b.disabled = false)); recompute(); } });
 window.N5D = { S, view, select, recompute, THREE, set4dDay, asst };
 

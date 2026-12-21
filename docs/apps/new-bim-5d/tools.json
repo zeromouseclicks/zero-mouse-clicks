@@ -1,0 +1,363 @@
+[
+ {
+  "type": "function",
+  "function": {
+   "name": "export",
+   "description": "Download a report",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "report": {
+      "type": "string",
+      "enum": [
+       "full",
+       "budget",
+       "schedule",
+       "control",
+       "quantities",
+       "picture",
+       "list"
+      ]
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "excel",
+       "pdf",
+       "word",
+       "png",
+       "default"
+      ]
+     }
+    },
+    "required": [
+     "report"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "tell",
+   "description": "Tell a project figure",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "what": {
+      "type": "string",
+      "enum": [
+       "cost",
+       "duration",
+       "most_expensive",
+       "progress"
+      ]
+     }
+    },
+    "required": [
+     "what"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "view",
+   "description": "Open a view of the app",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "enum": [
+       "model",
+       "budget",
+       "unit_prices",
+       "not_priced",
+       "schedule",
+       "control",
+       "dashboard",
+       "price_base",
+       "quantities",
+       "rfi",
+       "help"
+      ]
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "find",
+   "description": "Show elements in 3D",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "what": {
+      "type": "string",
+      "description": "as said"
+     }
+    },
+    "required": [
+     "what"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "plan",
+   "description": "Plan view of a level",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "level": {
+      "type": "string",
+      "description": "as said"
+     }
+    },
+    "required": [
+     "level"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "go_to",
+   "description": "Show the 4D model at a moment",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "when": {
+      "type": "string",
+      "description": "as said"
+     }
+    },
+    "required": [
+     "when"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "set_date",
+   "description": "Set start or cut-off date",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "which": {
+      "type": "string",
+      "enum": [
+       "start",
+       "cutoff"
+      ]
+     },
+     "date": {
+      "type": "string",
+      "description": "as said"
+     }
+    },
+    "required": [
+     "which",
+     "date"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "display",
+   "description": "Change what the 3D shows",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "option": {
+      "type": "string",
+      "enum": [
+       "critical_path",
+       "all_activities",
+       "play",
+       "xray_on",
+       "xray_off",
+       "color_cost",
+       "color_chapter",
+       "color_priced",
+       "color_model",
+       "top",
+       "front",
+       "fit",
+       "iso",
+       "show_all"
+      ]
+     }
+    },
+    "required": [
+     "option"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "settings",
+   "description": "Change prices, units or language",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "set": {
+      "type": "string",
+      "enum": [
+       "prices_colombia",
+       "prices_usa",
+       "units_imperial",
+       "units_metric",
+       "spanish",
+       "english"
+      ]
+     }
+    },
+    "required": [
+     "set"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "query",
+   "description": "Question on model elements",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "measure": {
+      "type": "string",
+      "enum": [
+       "count",
+       "cost",
+       "quantity",
+       "dates"
+      ]
+     },
+     "what": {
+      "type": "string",
+      "description": "as said"
+     },
+     "level": {
+      "type": "string",
+      "description": "as said"
+     }
+    },
+    "required": [
+     "measure",
+     "what"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "what_if",
+   "description": "Activity takes days more (negative: fewer)",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "activity": {
+      "type": "string",
+      "description": "as said"
+     },
+     "days": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "activity",
+     "days"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "set_value",
+   "description": "Change a price, quantity or duration",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "field": {
+      "type": "string",
+      "enum": [
+       "price",
+       "quantity",
+       "duration"
+      ]
+     },
+     "item": {
+      "type": "string",
+      "description": "as said; all = every price"
+     },
+     "value": {
+      "type": "number"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "set",
+       "add",
+       "percent"
+      ]
+     }
+    },
+    "required": [
+     "field",
+     "item",
+     "value"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "app",
+   "description": "Files and help",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "do": {
+      "type": "string",
+      "enum": [
+       "open_sample",
+       "open_file",
+       "add_model",
+       "upload_prices",
+       "price_template",
+       "example_progress",
+       "tour",
+       "help",
+       "contact"
+      ]
+     }
+    },
+    "required": [
+     "do"
+    ]
+   }
+  }
+ }
+]

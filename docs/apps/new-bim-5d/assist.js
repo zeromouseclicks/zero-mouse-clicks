@@ -636,5 +636,16 @@ export function initAssistant(A) {
     fillSug();
   }
   hello();
-  return { ask, refresh: fillSug, hello, gcall };
+  /* an outside agent (WebMCP) calls one function: shown in the chat, done like the models' calls, answered with what the chat said */
+  function agentCall(c) {
+    asked = true;
+    say(`<span class="dim">${L('Agent', 'Agente')} ·</span> ${escH(c.name)} <span class="dim">${escH(JSON.stringify(c.args || {}))}</span>`, null, 'me');
+    const n0 = log.children.length;
+    let ok = false;
+    try { ok = gcall(c); } catch (e) { say(L('That did not work: ', 'Eso no funcionó: ') + escH(e.message || e)); }
+    const text = [...log.children].slice(n0).map((d) => { const x = d.cloneNode(true); x.querySelectorAll('.achips').forEach((c) => c.remove()); return x.textContent.trim(); }).filter(Boolean).join('\n');
+    fillSug(); modelUI();
+    return { ok: !!ok, text: text || (ok ? 'Done.' : 'Nothing done: check the arguments against the tool description.') };
+  }
+  return { ask, refresh: fillSug, hello, gcall, agentCall };
 }
