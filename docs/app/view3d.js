@@ -2,7 +2,7 @@
    Builds the apartment from the same plan as the PDF: walls at the assumed clear height, doors as openings
    with a lintel, windows with sill, lintel and glass, each floor with the finish read from the brochure.
    Dollhouse view (orbit) and "stand in" each room at eye height. Exports a GLB for other 3D tools
-   (for example as the structure of a generated world). window.ZMC3D = { open(scene, el), close(), glb() } */
+   (for example as the structure of a generated world). window.ZMC3D = { open(scene, el), close(), glb(), tour(), record() } */
 (function (root) {
   'use strict';
   var V = '0.170.0', CDN = 'https://cdn.jsdelivr.net/npm/three@' + V;
@@ -94,7 +94,7 @@
     // pisos (y cielos, ocultos en la vista de casa de muñecas)
     var floors = new T.Group(), ceils = new T.Group(), labels = new T.Group();
     floors.name = 'floors'; ceils.name = 'ceilings'; labels.name = 'labels';
-    var ceilM = new T.MeshStandardMaterial({ color: 0xfbfaf7, roughness: 1, side: T.DoubleSide });
+    var ceilM = new T.MeshStandardMaterial({ color: 0xfbfaf7, roughness: 1, side: T.DoubleSide, emissive: 0x77746c });   // seen from below a ceiling only gets bounce light: keep it white, not grey
     var mats = {};
     sc.rooms.forEach(function (r) {
       if (!r.poly || r.poly.length < 3) return;
@@ -192,10 +192,19 @@
       sun.target.position.set(sc.W / 2, 0, -sc.H / 2); scene.add(sun); scene.add(sun.target);
       var apt = build(sc); scene.add(apt);
       var ctl = new L.OrbitControls(cam, rd.domElement); ctl.enableDamping = true;
-      st = { rd: rd, scene: scene, cam: cam, ctl: ctl, apt: apt, sc: sc, el: el, L: L, raf: 0, mode: 'house' };
+      st = { rd: rd, scene: scene, cam: cam, ctl: ctl, apt: apt, sc: sc, el: el, L: L, raf: 0, mode: 'house', sun: sun };
       house();
-      function loop() { st.raf = requestAnimationFrame(loop); ctl.update(); rd.render(scene, cam); }
+      function loop(now) {
+        st.raf = requestAnimationFrame(loop);
+        if (st.tour) tourStep(now || performance.now()); else ctl.update();
+        rd.render(scene, cam);
+        if (st.rec) st.rec.frame();
+      }
       loop();
+      // touching the view during the walk-through hands it back to the person, where the camera is
+      ['pointerdown', 'wheel', 'touchstart'].forEach(function (ev) {
+        rd.domElement.addEventListener(ev, function () { if (st && st.tour && !st.rec) stopTour(true); }, { passive: true });
+      });
       st.onResize = function () { var W = el.clientWidth, Hh = el.clientHeight; if (!W || !Hh) return; rd.setSize(W, Hh); cam.aspect = W / Hh; cam.updateProjectionMatrix(); };
       root.addEventListener('resize', st.onResize);
       return { rooms: sc.rooms.filter(function (r) { return !r.ext; }).map(function (r) { return r.name; }) };
@@ -205,6 +214,7 @@
   function vis(name, v) { var o = st.apt.getObjectByName(name); if (o) o.visible = v; }
   function house() {
     if (!st) return;
+    if (st.tour && !st.rec) { st.tour = null; st.ctl.enabled = true; sky(false); }
     var sc = st.sc, s = Math.max(sc.W, sc.H);
     vis('ceilings', false); vis('labels', true);
     st.ctl.target.set(sc.W / 2, 0.6, -sc.H / 2);
@@ -215,6 +225,7 @@
   // de pie en un espacio, a 1,60 m, mirando hacia el centro del apartamento; arrastrar = girar la cabeza
   function stand(name) {
     if (!st) return;
+    if (st.tour && !st.rec) { st.tour = null; st.ctl.enabled = true; sky(false); }
     var sc = st.sc, r = sc.rooms.filter(function (x) { return x.name === name; })[0]; if (!r) return;
     vis('ceilings', true); vis('labels', false);
     var dx = sc.W / 2 - r.c[0], dy = sc.H / 2 - r.c[1], d = Math.hypot(dx, dy);
@@ -229,8 +240,192 @@
     st.cam.position.set(px, 1.6, -py);
     st.cam.fov = 72; st.cam.updateProjectionMatrix(); st.ctl.update(); st.ctl.enableDamping = true; st.mode = 'stand';
   }
+  // ---------- walk-through: in by the front door, then every space through its doors, at eye height ----------
+  function inPoly(x, y, P) {
+    var c = false;
+    for (var i = 0, j = P.length - 1; i < P.length; j = i++) {
+      var xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  function roomAt(sc, x, y) { var r = sc.rooms.filter(function (q) { return !q.ext && q.poly && inPoly(x, y, q.poly); }); return r[0] || null; }
+  // a free spot near the middle of a space: the centre, nudged off the furniture when it lands on a piece
+  function spot(sc, r) {
+    var cx = r.c[0], cy = r.c[1], best = [cx, cy], bd = 1e9;
+    var hit = function (x, y) { return (sc.furn || []).some(function (f) { var R = Math.max(f.w, f.d) / 2 + 0.35; return Math.abs(f.x - x) < R && Math.abs(f.y - y) < R && (f.h || 0.5) > 0.3; }); };
+    for (var rr = 0; rr <= 1.6; rr += 0.2) for (var a = 0; a < 6.28; a += 0.6) {
+      var x = cx + rr * Math.cos(a), y = cy + rr * Math.sin(a);
+      if (!inPoly(x, y, r.poly) || hit(x, y)) continue;
+      if (rr < bd) { bd = rr; best = [x, y]; }
+    }
+    return best;
+  }
+  // which way a person standing at (x, y) would look: towards the deepest view across the space
+  function view(r, x, y) {
+    var P = r.poly, best = 0, bd = -1, D = [];
+    for (var i = 0; i < 48; i++) {
+      var a = i / 48 * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a), m = 30;
+      for (var j = 0, k = P.length - 1; j < P.length; k = j++) {
+        var ex = P[j][0] - P[k][0], ey = P[j][1] - P[k][1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
+        var t = ((P[k][0] - x) * ey - (P[k][1] - y) * ex) / den, u = ((P[k][0] - x) * dy - (P[k][1] - y) * dx) / den;
+        if (t > 0 && u >= 0 && u <= 1) m = Math.min(m, t);
+      }
+      D.push(m);
+    }
+    for (i = 0; i < 48; i++) { var v = 0; for (var q = -4; q <= 4; q++) v += D[(i + q + 48) % 48]; if (v > bd) { bd = v; best = i; } }
+    return best / 48 * Math.PI * 2;
+  }
+  function route(sc) {
+    var doors = [], entry = null;
+    sc.ops.forEach(function (o) {
+      if (o.k !== 'door') return;
+      var cx = (o.b[0] + o.b[2]) / 2, cy = (o.b[1] + o.b[3]) / 2, h = o.o === 'h', e = 0.55;
+      var p1 = h ? [cx, cy + e] : [cx + e, cy], p2 = h ? [cx, cy - e] : [cx - e, cy];
+      var d = { c: [cx, cy], p: [p1, p2], r: [roomAt(sc, p1[0], p1[1]), roomAt(sc, p2[0], p2[1])] };
+      if (!d.r[0] && !d.r[1]) return;
+      if (!d.r[0] || !d.r[1]) { if (!entry) entry = d; return; }
+      if (d.r[0] !== d.r[1]) doors.push(d);
+    });
+    var rooms = sc.rooms.filter(function (r) { return !r.ext && r.poly; });
+    if (!rooms.length) return null;
+    var pts = [], seen = new Set();
+    var go = function (p, room, look) { pts.push({ x: p[0], y: p[1], room: room || null, look: !!look }); };
+    var first;
+    if (entry) {
+      var out = entry.r[0] ? 1 : 0, inn = 1 - out, o = entry.p[out], i = entry.p[inn];
+      first = entry.r[inn];
+      go([o[0] + (o[0] - entry.c[0]) * 1.6, o[1] + (o[1] - entry.c[1]) * 1.6], null); go(o, null); go(entry.c, null); go(i, first);
+      var arrive0 = [entry.c, i];
+    } else {
+      first = rooms.slice().sort(function (a, b) { return b.area - a.area; })[0];
+    }
+    // look from a step inside the door, as a visitor would: a small bedroom seen from its middle is all bed and wall
+    var inside = function (r, a) {
+      if (!a) return spot(sc, r);
+      var dx = a[1][0] - a[0][0], dy = a[1][1] - a[0][1], L = Math.hypot(dx, dy) || 1;
+      for (var k = 1.0; k >= 0.55; k -= 0.15) { var x = a[0][0] + dx / L * k, y = a[0][1] + dy / L * k; if (inPoly(x, y, r.poly)) return [x, y]; }
+      return a[1];
+    };
+    (function visit(r, arrive) {
+      seen.add(r); var sp = inside(r, arrive); go(sp, r, true); pts[pts.length - 1].yaw = view(r, sp[0], sp[1]);
+      doors.forEach(function (d) {
+        var k = d.r[0] === r ? 0 : d.r[1] === r ? 1 : -1; if (k < 0) return;
+        var n = d.r[1 - k]; if (seen.has(n)) return;
+        go(d.p[k], r); go(d.c, r); go(d.p[1 - k], n);
+        visit(n, [d.c, d.p[1 - k]]);
+        go(d.p[1 - k], n); go(d.c, r); go(d.p[k], r);
+      });
+    })(first, entry ? arrive0 : null);
+    rooms.forEach(function (r) { if (!seen.has(r)) { var sp = spot(sc, r); go(sp, r, true); pts[pts.length - 1].yaw = view(r, sp[0], sp[1]); seen.add(r); } });   // spaces with no door found: visit them anyway
+    while (pts.length > 1 && !pts[pts.length - 1].look) pts.pop();   // end in the last space, not walking back
+    // the plan: walk legs at a calm pace, and a slow look around in the middle of each space
+    var plan = [], t = 0, SPEED = 0.85, LOOK = 3.2;
+    for (var j = 1; j < pts.length; j++) {
+      var a0 = pts[j - 1], a1 = pts[j], L = Math.hypot(a1.x - a0.x, a1.y - a0.y);
+      if (L > 0.02) { plan.push({ k: 'walk', a: a0, b: a1, t0: t, t: L / SPEED }); t += L / SPEED; }
+      if (a1.look) { plan.push({ k: 'look', a: a1, t0: t, t: LOOK }); t += LOOK; }
+    }
+    return { plan: plan, T: t };
+  }
+  // daylight outside the windows while walking (the dollhouse keeps its dark backdrop)
+  function sky(on) {
+    // under the ceilings the sun's shadow leaks through the seams as bright streaks: inside, soft daylight from the windows instead
+    st.sun.castShadow = !on; st.sun.intensity = on ? 0.9 : 1.6;
+    if (!on) { st.scene.background = st.bg0 || st.scene.background; return; }
+    if (!st.bg0) st.bg0 = st.scene.background;
+    if (!st.sky) {
+      var c = document.createElement('canvas'); c.width = 4; c.height = 256; var g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, '#7fb0dc'); gr.addColorStop(0.42, '#cfe2f1'); gr.addColorStop(0.5, '#eef3f4'); gr.addColorStop(0.53, '#b9c2a8'); gr.addColorStop(1, '#8e9a7c');
+      g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+      st.sky = new T.CanvasTexture(c); st.sky.mapping = T.EquirectangularReflectionMapping; st.sky.colorSpace = T.SRGBColorSpace;
+    }
+    st.scene.background = st.sky;
+  }
+  function tourStart(opts) {
+    if (!st) return null;
+    var R = route(st.sc); if (!R || !R.plan.length) return null;
+    vis('ceilings', true); vis('labels', false);
+    st.ctl.enabled = false; st.cam.fov = 70; st.cam.updateProjectionMatrix(); sky(true);
+    var seg0 = R.plan[0];
+    st.tour = { R: R, t0: null, yaw: Math.atan2(seg0.b ? seg0.b.y - seg0.a.y : 0, seg0.b ? seg0.b.x - seg0.a.x : 1), room: undefined,
+                onRoom: opts && opts.onRoom, onEnd: opts && opts.onEnd, x: seg0.a.x, y: seg0.a.y };
+    st.mode = 'tour';
+    return R.T;
+  }
+  function tourStep(now) {
+    var tr = st.tour; if (tr.t0 == null) { tr.t0 = now; tr.last = now; }
+    var t = (now - tr.t0) / 1000, dt = Math.min(0.1, (now - tr.last) / 1000); tr.last = now;
+    var P = tr.R.plan, s = null;
+    for (var i = 0; i < P.length; i++) if (t < P[i].t0 + P[i].t) { s = P[i]; break; }
+    if (!s) { var end = tr.onEnd; stopTour(false); if (end) end(); return; }
+    var u = (t - s.t0) / s.t, want;
+    if (s.k === 'walk') {
+      var e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;   // ease in and out on every leg
+      tr.x = s.a.x + (s.b.x - s.a.x) * (0.15 * u + 0.85 * e); tr.y = s.a.y + (s.b.y - s.a.y) * (0.15 * u + 0.85 * e);
+      want = Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x);
+      var here = roomAt(st.sc, tr.x, tr.y);                            // name the space the camera is in, as soon as it is in it
+      if (here && here !== tr.room) { tr.room = here; if (tr.onRoom) tr.onRoom(here); }
+    } else {
+      want = s.a.yaw + Math.sin(u * Math.PI * 2) * 0.75;               // face the deepest view, then look left and right
+      if (s.a.room !== tr.room) { tr.room = s.a.room; if (tr.onRoom) tr.onRoom(tr.room); }
+    }
+    var d = Math.atan2(Math.sin(want - tr.yaw), Math.cos(want - tr.yaw));
+    tr.yaw += d * Math.min(1, dt * 2.6);
+    st.cam.position.set(tr.x, 1.6, -tr.y);
+    st.cam.lookAt(tr.x + Math.cos(tr.yaw), 1.48, -(tr.y + Math.sin(tr.yaw)));
+  }
+  // stop: hand the view back where the camera stands (look around from there), or back to the dollhouse
+  function stopTour(here) {
+    if (!st || !st.tour) return;
+    var tr = st.tour; st.tour = null; st.ctl.enabled = true; sky(false);
+    if (!here) { house(); return; }
+    var k = 0.35, ux = Math.cos(tr.yaw), uy = Math.sin(tr.yaw);
+    st.ctl.enableDamping = false; st.ctl.minDistance = k; st.ctl.maxDistance = k; st.ctl.enablePan = false; st.ctl.enableZoom = false;
+    st.ctl.minPolarAngle = Math.PI * 0.2; st.ctl.maxPolarAngle = Math.PI * 0.8;
+    st.ctl.target.set(tr.x + ux * k, 1.55, -(tr.y + uy * k)); st.cam.position.set(tr.x, 1.6, -tr.y);
+    st.ctl.update(); st.ctl.enableDamping = true; st.mode = 'stand';
+  }
+  // the walk-through as a video, recorded in the browser (MP4 where the browser can, WebM elsewhere)
+  function record(opts) {
+    if (!st || typeof MediaRecorder === 'undefined') return Promise.reject(new Error('This browser cannot record video.'));
+    opts = opts || {};
+    var src = st.rd.domElement, W = src.width - (src.width % 2), H = src.height - (src.height % 2);
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d');
+    var types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+    var type = types.filter(function (x) { return MediaRecorder.isTypeSupported(x); })[0] || '';
+    var stream = c.captureStream(30), mr = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined), chunks = [];
+    var label = '', sub = '', fade = 0, brand = opts.brand || '';
+    mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    return new Promise(function (res, rej) {
+      mr.onstop = function () { st && (st.rec = null); res(new Blob(chunks, { type: (type || 'video/webm').split(';')[0] })); };
+      mr.onerror = function (e) { st && (st.rec = null); rej(e.error || e); };
+      st.rec = { frame: function () {
+        g.drawImage(src, 0, 0, W, H);
+        var u = Math.max(14, Math.round(H / 34));
+        if (label) {                                                     // the space and its area, bottom left
+          g.globalAlpha = Math.min(1, fade += 0.06);
+          g.font = '600 ' + u + 'px Inter, system-ui, sans-serif'; var tw = Math.max(g.measureText(label).width, (g.font = '400 ' + Math.round(u * 0.72) + 'px Inter, system-ui, sans-serif', g.measureText(sub).width));
+          g.fillStyle = 'rgba(8,10,14,.72)'; g.beginPath(); g.roundRect ? g.roundRect(u, H - u * 4.2, tw + u * 1.6, u * 3.1, u * 0.5) : g.rect(u, H - u * 4.2, tw + u * 1.6, u * 3.1); g.fill();
+          g.fillStyle = '#fff'; g.font = '600 ' + u + 'px Inter, system-ui, sans-serif'; g.fillText(label, u * 1.8, H - u * 2.75);
+          g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '400 ' + Math.round(u * 0.72) + 'px Inter, system-ui, sans-serif'; g.fillText(sub, u * 1.8, H - u * 1.65);
+          g.globalAlpha = 1;
+        }
+        if (brand) { g.font = '500 ' + Math.round(u * 0.62) + 'px "JetBrains Mono", monospace'; g.fillStyle = 'rgba(255,255,255,.7)'; g.textAlign = 'right'; g.fillText(brand, W - u, H - u); g.textAlign = 'left'; }
+      } };
+      var T = tourStart({
+        onRoom: function (r) { label = r ? r.name.charAt(0) + r.name.slice(1).toLowerCase() : ''; sub = r ? '\u2248 ' + (r.area || 0).toFixed(1) + ' m\u00b2' : ''; fade = 0; if (opts.onRoom) opts.onRoom(r); },
+        onEnd: function () { setTimeout(function () { mr.state !== 'inactive' && mr.stop(); }, 400); if (opts.onEnd) opts.onEnd(); }
+      });
+      if (T == null) { st.rec = null; rej(new Error('No route through this plan.')); return; }
+      mr.start(500);
+    });
+  }
+  function tour(opts) { if (!st) return null; if (st.tour) stopTour(true); return tourStart(opts); }
+
   function close() {
     if (!st) return;
+    if (st.rec) st.rec = null; st.tour = null;
     cancelAnimationFrame(st.raf); root.removeEventListener('resize', st.onResize);
     st.ctl.dispose(); st.rd.dispose(); st.scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
     if (st.rd.domElement.parentNode) st.rd.domElement.parentNode.removeChild(st.rd.domElement);
@@ -246,5 +441,6 @@
   }
   function shot() { return st ? st.rd.domElement.toDataURL('image/png') : null; }
 
-  root.ZMC3D = { open: open, close: close, house: house, stand: stand, glb: glb, shot: shot, build: build, lib: lib };
+  root.ZMC3D = { open: open, close: close, house: house, stand: stand, glb: glb, shot: shot, build: build, lib: lib,
+                 tour: tour, stopTour: function () { if (st && !st.rec) stopTour(true); }, record: record, touring: function () { return !!(st && st.tour); } };
 })(window);
