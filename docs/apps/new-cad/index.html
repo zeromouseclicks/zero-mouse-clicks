@@ -203,7 +203,15 @@
   .v3t { position:absolute; left:12px; right:12px; top:12px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:11px; text-transform:none; letter-spacing:.02em; }
   .v3t button { background:rgba(0,0,0,.55); color:var(--fg); border:1px solid #3a3a36; border-radius:999px; padding:7px 11px; cursor:pointer; font:inherit; backdrop-filter:blur(6px); }
   .v3t button:hover, .v3t button.on { border-color:var(--ink); color:var(--ink); }
-  .v3t #v3rooms { display:contents; } .v3s { flex:1; } .v3t #v3vid.rec { border-color:#e5484d; color:#fff; background:rgba(229,72,77,.35); } .v3t #v3x { font-size:16px; line-height:1; padding:6px 11px; }
+  .v3t #v3rooms { display:contents; } .v3s { flex:1; } .v3f { position:absolute; left:12px; top:58px; bottom:44px; width:min(340px, calc(100% - 24px)); overflow:auto; background:rgba(14,14,16,.9); backdrop-filter:blur(8px); border:1px solid #3a3a36; border-radius:12px; padding:12px; font-size:12.5px; color:var(--fg); z-index:2; }
+  .v3fh { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; } .v3fh b { font-size:14px; } .v3fh button { background:none; border:0; color:var(--mute); font-size:18px; cursor:pointer; }
+  .v3fl { display:block; color:var(--mute); margin-bottom:6px; } .v3f textarea { width:100%; box-sizing:border-box; background:#0b0b0c; color:var(--fg); border:1px solid #3a3a36; border-radius:8px; padding:8px; font:12px/1.5 ui-monospace, monospace; resize:vertical; }
+  .v3fgo { margin:8px 0; width:100%; padding:8px; border-radius:999px; border:0; background:var(--ink); color:#0b0b0c; font-weight:600; cursor:pointer; }
+  .v3fr { list-style:none; margin:0; padding:0; } .v3fr li { padding:7px 0; border-top:1px solid #2a2a27; line-height:1.4; } .v3fr li b { display:block; }
+  .v3fr .ok b::before { content:'\2713  '; color:#3fb950; } .v3fr .tight b::before { content:'!  '; color:#d29922; } .v3fr .no b::before { content:'\2717  '; color:#e5484d; } .v3fr .error b::before { content:'?  '; color:var(--mute); }
+  .v3fr span { color:var(--mute); } .v3fp svg { width:100%; height:auto; margin-top:8px; border-radius:8px; background:#141416; } .v3fn { color:var(--mute); font-size:11px; margin:8px 0 0; }
+  @media (max-width: 700px) { .v3f { top:auto; bottom:44px; max-height:55%; } }
+  .v3t #v3vid.rec { border-color:#e5484d; color:#fff; background:rgba(229,72,77,.35); } .v3t #v3x { font-size:16px; line-height:1; padding:6px 11px; }
   .v3h { position:absolute; left:50%; transform:translateX(-50%); bottom:10px; max-width:calc(100% - 24px); width:max-content; margin:0; padding:5px 11px; border-radius:999px; background:rgba(0,0,0,.6); backdrop-filter:blur(6px); color:#d7d5cf; font-size:10.5px; text-transform:none; letter-spacing:.02em; text-align:center; }
   .pg { margin-top:14px; font-size:12px; color:var(--mute); text-transform:none; letter-spacing:.01em; }
   .pgr { display:flex; gap:8px; margin-top:6px; }
@@ -520,9 +528,19 @@
     <button type="button" class="on" id="v3house">Dollhouse</button>
     <span id="v3rooms"></span>
     <span class="v3s"></span>
+    <button type="button" id="v3fit" title="Type your own furniture: it is checked against every door on its way in and placed in the plan">Will my furniture fit?</button>
     <button type="button" id="v3vid" title="Records the walk-through as a video to send on WhatsApp or post with a listing">Save video</button>
     <button type="button" id="v3glb" title="For Blender, SketchUp, Revit or a world generator">Download 3D (GLB)</button>
     <button type="button" id="v3x" aria-label="Close the 3D view">&times;</button>
+  </div>
+  <div class="v3f" id="v3f" hidden>
+    <div class="v3fh"><b>Will my furniture fit?</b><button type="button" id="v3fx" aria-label="Close">&times;</button></div>
+    <label for="v3fT" class="v3fl">One piece per line, its sizes in cm (width x depth x height). Add the space if you like.</label>
+    <textarea id="v3fT" rows="4" spellcheck="false" placeholder="sofa 220 x 90 x 85&#10;bed 160 x 200 bedroom 2&#10;fridge 70 x 70 x 180&#10;wardrobe 200 x 60 x 210 bedroom 1"></textarea>
+    <button type="button" class="v3fgo" id="v3fGo">Check every door</button>
+    <ul class="v3fr" id="v3fR"></ul>
+    <div class="v3fp" id="v3fP"></div>
+    <p class="v3fn">Doors read from the brochure, 7 cm less for the leaf. Straight carries only: measure on site before you buy.</p>
   </div>
   <p class="v3h mono" id="v3h">Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.</p>
 </div>
@@ -1114,7 +1132,7 @@
   function v3load() {
     if (window.ZMC3D) return Promise.resolve(window.ZMC3D);
     if (v3js) return v3js;
-    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v4'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
+    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v5'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
     v3js.catch(function () { v3js = null; });
     return v3js;
   }
@@ -1126,7 +1144,7 @@
       if (!lastScene) return;
       box.hidden = false; document.documentElement.style.overflow = 'hidden';
       $('v3h').textContent = 'Building the 3D view…';
-      v3load().then(function (Z) { return Z.open(lastScene, $('v3c')); }).then(function (r) {
+      v3load().then(function (Z) { return Z.open(mine(Z, lastScene), $('v3c')); }).then(function (r) {
         rooms.innerHTML = '';
         r.rooms.forEach(function (n) {
           var x = document.createElement('button'); x.type = 'button'; x.textContent = n.charAt(0) + n.slice(1).toLowerCase();
@@ -1134,7 +1152,50 @@
           rooms.appendChild(x);
         });
         walk();   // zero clicks: the walk-through starts on its own
+        if (fitRes) { var nb = fitRes.rows.filter(function (x) { return x.status === 'no'; }).length; $('v3fit').textContent = nb ? 'My furniture · ' + nb + ' do not fit' : 'My furniture · all fit'; }
       }, function () { $('v3h').textContent = 'The 3D view could not load (it needs WebGL and a connection to cdn.jsdelivr.net).'; });
+    });
+    // «will my furniture fit?»: the list is kept in this browser, so the next plan is checked with no clicks
+    var FKEY = 'zmc:myFurniture', fitRes = null;
+    function mine(Z, sc) {
+      var txt = ''; try { txt = localStorage.getItem(FKEY) || ''; } catch (e) {}
+      if (!txt.trim() || !sc) { fitRes = null; return sc; }
+      fitRes = Z.fit(sc, Z.parseItems(txt));
+      return Object.assign({}, sc, { furn: fitRes.furn });
+    }
+    function m2(v) { return v.toFixed(2); }
+    function doorName(d) { return d.entry ? 'the front door' : 'the door to ' + (d.to ? d.to.name.charAt(0) + d.to.name.slice(1).toLowerCase() : 'its space'); }
+    function showFit() {
+      var R = $('v3fR'), P = $('v3fP'); R.innerHTML = ''; P.innerHTML = '';
+      if (!fitRes) return;
+      var bad = [];
+      fitRes.rows.forEach(function (x) {
+        var li = document.createElement('li'), it = x.it, nm = it.name.charAt(0).toUpperCase() + it.name.slice(1);
+        if (x.status === 'error') { li.className = 'error'; li.innerHTML = '<b></b><span></span>'; li.firstChild.textContent = nm; li.lastChild.textContent = x.why; R.appendChild(li); return; }
+        var sz = m2(it.w) + ' × ' + m2(it.d) + ' × ' + m2(it.h) + ' m', where = x.room ? x.room.name.charAt(0) + x.room.name.slice(1).toLowerCase() : '?', d = x.limit;
+        var why = !d ? 'No door found on the way in.'
+          : x.status === 'fits' ? 'Gets in ' + x.how + ': ' + m2(x.min) + ' m through ' + m2(d.clear) + ' m clear at ' + doorName(d) + ', the narrowest on its way.'
+          : x.status === 'tight' ? 'Only just: ' + m2(x.min) + ' m through ' + m2(d.clear) + ' m clear at ' + doorName(d) + '. Take the door leaf off for 7 cm more.'
+          : 'Does not get in: ' + m2(x.min) + ' m against ' + m2(d.clear) + ' m clear at ' + doorName(d) + '. Look for one that comes apart, or measure that door.';
+        if (x.status === 'no' && d) bad.push(d);
+        li.className = x.status === 'fits' ? 'ok' : x.status; li.innerHTML = '<b></b><span></span>';
+        li.firstChild.textContent = nm + ' · ' + sz + ' → ' + where;
+        li.lastChild.textContent = why + (x.placed ? (x.replaced ? ' Drawn where the plan had its ' + x.replaced.replace('_', ' ') + '.' : ' Drawn against a wall.') : ' No free place for it in that space.');
+        R.appendChild(li);
+      });
+      var ways = []; fitRes.rows.forEach(function (x) { (x.way || []).forEach(function (d) { if (!ways.some(function (w) { return w.c[0] === d.c[0] && w.c[1] === d.c[1]; })) ways.push({ c: d.c, bad: bad.some(function (b) { return b.c[0] === d.c[0] && b.c[1] === d.c[1]; }) }); }); });
+      P.innerHTML = window.ZMC3D.planSvg(lastScene, fitRes.furn, ways);
+    }
+    $('v3fit').addEventListener('click', function () {
+      var f = $('v3f'); f.hidden = !f.hidden; $('v3fit').classList.toggle('on', !f.hidden);
+      if (!f.hidden) { try { $('v3fT').value = localStorage.getItem(FKEY) || ''; } catch (e) {} showFit(); if (!$('v3fT').value) $('v3fT').focus(); }
+    });
+    $('v3fx').addEventListener('click', function () { $('v3f').hidden = true; $('v3fit').classList.remove('on'); });
+    $('v3fGo').addEventListener('click', function () {
+      var Z = window.ZMC3D; if (!Z || !lastScene || recording) return;
+      try { localStorage.setItem(FKEY, $('v3fT').value); } catch (e) {}
+      var sc = mine(Z, lastScene); showFit();
+      Z.open(sc, $('v3c')).then(function () { onBtn($('v3fit')); $('v3h').textContent = 'Your pieces in blue (red: they do not get in) · drag to turn'; });
     });
     function houseHint() {
       $('v3h').innerHTML = 'Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m).' + (lastScene && lastScene.furn && lastScene.furn.length ? ' Furniture as on A-106, indicative.' : ' No furniture yet.');

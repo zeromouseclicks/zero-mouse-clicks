@@ -188,10 +188,17 @@ def scene_json(P):
     for op in m['openings']:
         X0, Y0, X1, Y1 = P.X(op['x0']), P.Y(op['y1']), P.X(op['x1']), P.Y(op['y0'])
         w = (X1 - X0) if op['orient'] == 'h' else (Y1 - Y0)
-        kind = op['kind'] if any(o.get('x0') == op['x0'] and o.get('y0') == op['y0'] and o['kind'] == op['kind'] for o in P.ops) else 'gap'
+        mine = next((o for o in P.ops if o.get('x0') == op['x0'] and o.get('y0') == op['y0'] and o['kind'] == op['kind']), None)
+        kind = op['kind'] if mine else 'gap'
         if kind == 'door' and w > 2.8:
             kind = 'window'
-        ops.append(dict(k=kind, o=op['orient'], b=[r3(X0), r3(Y0), r3(X1), r3(Y1)]))
+        d = dict(k=kind, o=op['orient'], b=[r3(X0), r3(Y0), r3(X1), r3(Y1)])
+        if kind == 'door' and mine:           # for «will my furniture fit?»: the front door and doors that are not swing leaves
+            if mine.get('entry'):
+                d['e'] = 1
+            if mine.get('style'):
+                d['s'] = str(mine['style'])
+        ops.append(d)
     rooms = []
     for r in P.rooms:
         poly = P.contours.get(r['id'])
