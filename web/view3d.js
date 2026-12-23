@@ -170,9 +170,165 @@
       } else {
         blk(p, w, f.h || 0.5, d, 0, 0, 0, mat(0xd9d5cd));
       }
+      if (f.mine) { var ring = blk(p, w + 0.08, 0.012, d + 0.08, 0, -0.004, 0, mat(f.ok === false ? 0xe5484d : 0x2f81f7, 0.5)); ring.castShadow = false; }   // your own pieces: blue footprint, red if it does not get in
       p.position.set(f.x, 0.005, -f.y); p.rotation.y = (f.a || 0) * Math.PI / 180; p.name = k; G.add(p);
     });
     return G;
+  }
+
+  // ---------- «will my furniture fit?»: the person's own pieces, through the doors on their way in, then placed ----------
+  var LEAF = 0.07, TALL = { sofa: 0.85, armchair: 0.85, bed: 0.55, dining_table: 0.76, desk: 0.76, fridge: 1.8, washer: 0.85, tv_unit: 0.5, wardrobe: 2.0, bookcase: 1.9, piano: 1.3, table: 0.76, chair: 0.9, nightstand: 0.55, dresser: 0.9 };
+  var KINDS = [
+    [/sof[aá]|couch|settee|sectional/i, 'sofa', 'living'], [/armchair|butaca|sill[oó]n|poltrona/i, 'armchair', 'living'],
+    [/\bbed\b|cama|mattress|colch[oó]n|crib|cuna/i, 'bed', 'bed'], [/fridge|refrigerat|nevera|refrigerador|heladera/i, 'fridge', 'kitchen'],
+    [/washer|washing|lavadora|dryer|secadora/i, 'washer', 'kitchen'], [/dining|comedor/i, 'dining_table', 'living'],
+    [/desk|escritorio/i, 'desk', 'bed'], [/\btv\b|tele|television|mueble tv|media/i, 'tv_unit', 'living'],
+    [/wardrobe|closet|cl[oó]set|armario|ropero/i, 'wardrobe', 'bed'], [/book|librer|estante|shel/i, 'bookcase', 'living'],
+    [/piano/i, 'piano', 'living'], [/nightstand|mesa de noche|mesita/i, 'nightstand', 'bed'], [/dresser|c[oó]moda|chest/i, 'dresser', 'bed'],
+    [/table|mesa/i, 'dining_table', 'living'], [/chair|silla/i, 'chair', 'living']
+  ];
+  // one line per piece, as people write it: "sofa 220 x 90 x 85", "cama 160x200", "fridge 0.7 x 0.7 x 1.8 kitchen"
+  function parseItems(text) {
+    return String(text || '').split(/\n|;/).map(function (line) {
+      var t = line.trim(); if (!t) return null;
+      // the space it goes to, if the line names one ("bed 160 x 200 bedroom 2", "nevera en la cocina")
+      var RM = /\b(?:(?:in|en|to|al?|para|into)\s+(?:the\s+|la\s+|el\s+)?)?((?:master\s+)?(?:bedroom|alcoba|habitaci[oó]n|dormitorio|cuarto|sala|living|cocina|kitchen|ba[ñn]o|bath\w*|comedor|dining|estudio|study)(?:\s*\d+)?)\s*$/i;
+      var rm = t.match(RM), room = rm ? rm[1] : ''; if (rm) t = t.slice(0, rm.index).trim();
+      var nums = (t.match(/\d+(?:[.,]\d+)?/g) || []).map(function (x) { return parseFloat(x.replace(',', '.')); }).slice(0, 3);
+      if (nums.length < 2) return { name: t, err: 'needs at least two sizes, e.g. 220 x 90' };
+      var cm = nums.some(function (v) { return v > 10; }) || /\bcm\b/i.test(t), mm = /\bmm\b/i.test(t);
+      nums = nums.map(function (v) { return mm ? v / 1000 : cm ? v / 100 : v; });
+      var name = t.replace(/\d+(?:[.,]\d+)?\s*(cm|mm|m)?/gi, '').replace(/[x×*]/gi, ' ').replace(/\s+/g, ' ').trim();
+      var hit = KINDS.filter(function (k) { return k[0].test(name); })[0], kind = hit ? hit[1] : 'other';
+      var w = Math.max(nums[0], nums[1]), d = Math.min(nums[0], nums[1]), h = nums[2] || TALL[kind] || 0.9;
+      if (kind === 'bed' && !nums[2]) h = 0.55;
+      return { name: name || kind, kind: kind, w: w, d: d, h: h, room: room, want: hit ? hit[2] : 'living' };
+    }).filter(Boolean);
+  }
+  function doorsOf(sc) {
+    var out = [], H = sc.door_h || 2.1;
+    sc.ops.forEach(function (o) {
+      if (o.k !== 'door') return;
+      var cx = (o.b[0] + o.b[2]) / 2, cy = (o.b[1] + o.b[3]) / 2, h = o.o === 'h', e = 0.55, wid = h ? o.b[2] - o.b[0] : o.b[3] - o.b[1];
+      var p1 = h ? [cx, cy + e] : [cx + e, cy], p2 = h ? [cx, cy - e] : [cx - e, cy];
+      var r = [roomAt(sc, p1[0], p1[1]), roomAt(sc, p2[0], p2[1])];
+      var swing = !o.s || !/sliding|opening/.test(o.s);
+      out.push({ c: [cx, cy], r: r, w: wid, clear: swing ? wid - LEAF : wid, H: H, entry: !!o.e || (!!r[0] !== !!r[1]), o: o });
+    });
+    return out;
+  }
+  function pickRoom(sc, it) {
+    var rooms = sc.rooms.filter(function (r) { return !r.ext && r.poly; });
+    var q = (it.room || '').toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g, ' ').trim();
+    if (q) {
+      var byName = rooms.filter(function (r) { return r.name.toLowerCase().indexOf(q) >= 0; })[0]; if (byName) return byName;
+      var ES = { 'alcoba': 'bed', 'habitaci': 'bed', 'dormitorio': 'bed', 'cuarto': 'bed', 'sala': 'living', 'cocina': 'kitchen', 'baño': 'bath', 'bano': 'bath', 'bedroom': 'bed', 'living': 'living', 'kitchen': 'kitchen' };
+      var ty = Object.keys(ES).filter(function (k) { return q.indexOf(k) >= 0; }).map(function (k) { return ES[k]; })[0];
+      var n = (q.match(/\d+/) || [])[0];
+      var c = rooms.filter(function (r) { return (!ty || r.type === ty || (ty === 'kitchen' && /kitchen|living/.test(r.type + r.name.toLowerCase()))) && (!n || r.name.indexOf(n) >= 0); });
+      if (c.length) return c[0];
+    }
+    var want = it.want || 'living';
+    var cands = rooms.filter(function (r) { return r.type === want || (want === 'kitchen' && /kitch|cocina/i.test(r.name)); });
+    if (!cands.length && want === 'kitchen') cands = rooms.filter(function (r) { return r.type === 'living'; });
+    if (!cands.length) cands = rooms.filter(function (r) { return r.type === 'living'; });
+    if (!cands.length) cands = rooms;
+    return cands.sort(function (a, b) { return b.area - a.area; })[0];
+  }
+  // doors from the front door to a space: fewest doors first
+  function wayIn(sc, doors, room) {
+    var entry = doors.filter(function (d) { return d.entry; })[0]; if (!entry) return null;
+    var start = entry.r[0] || entry.r[1], prev = new Map([[start, null]]), q = [start];
+    while (q.length) {
+      var r = q.shift(); if (r === room) break;
+      doors.forEach(function (d) { if (d.entry || !d.r[0] || !d.r[1]) return; var k = d.r[0] === r ? 1 : d.r[1] === r ? 0 : -1; if (k < 0 || prev.has(d.r[k])) return; prev.set(d.r[k], { from: r, door: d }); q.push(d.r[k]); });
+    }
+    var first = Object.assign({}, entry, { to: start });
+    if (!prev.has(room)) return [first];
+    var path = [], cur = room; while (prev.get(cur)) { path.unshift(Object.assign({}, prev.get(cur).door, { to: cur })); cur = prev.get(cur).from; }
+    return [first].concat(path);
+  }
+  function footprint(x, y, w, d, a) {
+    var r = a * Math.PI / 180, ux = Math.cos(r), uy = Math.sin(r), vx = -Math.sin(r), vy = Math.cos(r);
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (s) { return [x + ux * s[0] * w / 2 + vx * s[1] * d / 2, y + uy * s[0] * w / 2 + vy * s[1] * d / 2]; });
+  }
+  function overlaps(A, B) {   // separating axis on two rectangles
+    var ax = function (P) { return [[P[1][0] - P[0][0], P[1][1] - P[0][1]], [P[3][0] - P[0][0], P[3][1] - P[0][1]]]; };
+    return ax(A).concat(ax(B)).every(function (n) {
+      var pa = A.map(function (p) { return p[0] * n[0] + p[1] * n[1]; }), pb = B.map(function (p) { return p[0] * n[0] + p[1] * n[1]; });
+      return Math.max.apply(null, pa) > Math.min.apply(null, pb) + 1e-3 && Math.max.apply(null, pb) > Math.min.apply(null, pa) + 1e-3;
+    });
+  }
+  function edgeDist(P, x, y) {
+    var m = 1e9; for (var i = 0, j = P.length - 1; i < P.length; j = i++) {
+      var ax = P[j][0], ay = P[j][1], bx = P[i][0], by = P[i][1], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+      var t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)); m = Math.min(m, Math.hypot(ax + t * dx - x, ay + t * dy - y));
+    }
+    return m;
+  }
+  // a place for the piece: where the brochure had one like it, else against a wall, clear of the rest and of the doors
+  function place(sc, room, it, others, doors) {
+    var P = room.poly, box = function (f) { return footprint(f.x, f.y, f.w, f.d, f.a || 0); };
+    var ok = function (x, y, a) {
+      var F = footprint(x, y, it.w, it.d, a);
+      if (!F.every(function (p) { return inPoly(p[0], p[1], P) && edgeDist(P, p[0], p[1]) > -1e-6; })) return false;
+      if (others.some(function (o) { return overlaps(F, box(o)); })) return false;
+      return !doors.some(function (dd) { return Math.hypot(dd.c[0] - x, dd.c[1] - y) < Math.hypot(it.w, it.d) / 2 + 0.75; });
+    };
+    var same = others.filter(function (o) { return o.k === it.kind && inPoly(o.x, o.y, P); })[0];
+    if (same) {
+      var rest = others.filter(function (o) { return o !== same && o.w * o.d > 0.5; });   // in its place: small pieces around it (nightstands, a coffee table) can move
+      var F0 = footprint(same.x, same.y, it.w, it.d, same.a || 0);
+      if (F0.every(function (p) { return inPoly(p[0], p[1], P); }) && !rest.some(function (o) { return overlaps(F0, box(o)); }))
+        return { x: same.x, y: same.y, a: same.a || 0, replaces: same, moves: others.filter(function (o) { return o !== same && o.w * o.d <= 0.5 && overlaps(F0, box(o)); }) };
+    }
+    if (same) others = others.filter(function (o) { return o !== same; });   // your bed takes the place of the drawn one, even if it goes elsewhere
+    var xs = P.map(function (p) { return p[0]; }), ys = P.map(function (p) { return p[1]; }), best = null;
+    for (var x = Math.min.apply(null, xs); x <= Math.max.apply(null, xs); x += 0.1) for (var y = Math.min.apply(null, ys); y <= Math.max.apply(null, ys); y += 0.1)
+      [0, 90, 180, 270].forEach(function (a) {
+        if (!ok(x, y, a)) return;
+        var r = a * Math.PI / 180, bx = x - Math.sin(r) * it.d / 2, by = y + Math.cos(r) * it.d / 2;   // the middle of its back
+        var sc2 = edgeDist(P, bx, by) * 10 + Math.hypot(x - room.c[0], y - room.c[1]) * 0.05;      // back against a wall, then near the middle
+        if (!best || sc2 < best.s) best = { x: x, y: y, a: a, s: sc2, replaces: same || null };
+      });
+    return best;
+  }
+  function fit(sc, items) {
+    var doors = doorsOf(sc), furn = (sc.furn || []).filter(function (f) { return !f.mine; }), out = [];
+    items.forEach(function (it) {
+      if (it.err) { out.push({ it: it, status: 'error', why: it.err }); return; }
+      var room = pickRoom(sc, it), way = room ? wayIn(sc, doors, room) : null;
+      var dims = [it.w, it.d, it.h].sort(function (a, b) { return a - b; }), a = dims[0], b = dims[1];
+      var status = 'fits', limit = null;
+      (way || []).forEach(function (d) {
+        var st = a <= d.clear - 0.05 && b <= d.H - 0.05 ? 'fits' : a <= d.clear && b <= d.H ? 'tight' : 'no';
+        if (st === 'no' || (st === 'tight' && status === 'fits')) { status = st; limit = d; }
+        if (!limit || d.clear < limit.clear) { if (status === 'fits') limit = d; }
+      });
+      var how = a !== it.h ? 'upright' : it.kind === 'bed' ? 'on its side' : 'tipped back';   // as A-106 says it
+      var spot = room ? place(sc, room, it, furn, doors) : null;
+      if (spot) {
+        if (spot.replaces) furn = furn.filter(function (f) { return f !== spot.replaces && (spot.moves || []).indexOf(f) < 0; });
+        furn.push({ k: it.kind === 'other' ? 'box' : it.kind, x: spot.x, y: spot.y, w: it.w, d: it.d, a: spot.a, h: it.h, mine: true, ok: status !== 'no', label: it.name });
+      }
+      out.push({ it: it, room: room, way: way, status: status, limit: limit, how: how, min: a, placed: spot, replaced: spot && spot.replaces ? spot.replaces.k : null });
+    });
+    return { rows: out, furn: furn };
+  }
+  // the plan seen from above, with the person's pieces in blue (red: do not get in), for the panel
+  function planSvg(sc, furn, ways) {
+    var W = sc.W, H = sc.H, k = 100, pad = 0.3, s = function (v) { return (v * k).toFixed(1); };
+    var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + s(-pad) + ' ' + s(-pad) + ' ' + s(W + 2 * pad) + ' ' + s(H + 2 * pad) + '"><g transform="matrix(1 0 0 -1 0 ' + s(H) + ')">';
+    sc.rooms.forEach(function (r) { if (!r.poly) return; o += '<polygon points="' + r.poly.map(function (p) { return s(p[0]) + ',' + s(p[1]); }).join(' ') + '" fill="' + (r.ext ? '#1d2a1f' : '#26262a') + '"/>'; });
+    sc.walls.forEach(function (w) { o += '<rect x="' + s(w[0]) + '" y="' + s(w[1]) + '" width="' + s(w[2] - w[0]) + '" height="' + s(w[3] - w[1]) + '" fill="#e8e6e0"/>'; });
+    (ways || []).forEach(function (d) { o += '<circle cx="' + s(d.c[0]) + '" cy="' + s(d.c[1]) + '" r="9" fill="' + (d.bad ? '#e5484d' : '#3fb950') + '"/>'; });
+    furn.forEach(function (f) {
+      var F = footprint(f.x, f.y, f.w, f.d, f.a || 0);
+      o += '<polygon points="' + F.map(function (p) { return s(p[0]) + ',' + s(p[1]); }).join(' ') + '" fill="' + (f.mine ? (f.ok === false ? '#e5484d' : '#2f81f7') : '#55555c') + '" fill-opacity="' + (f.mine ? 0.85 : 0.6) + '"/>';
+    });
+    o += '</g>';
+    furn.forEach(function (f) { if (f.mine) o += '<text x="' + s(f.x) + '" y="' + s(H - f.y) + '" font-size="22" fill="#fff" text-anchor="middle" dominant-baseline="middle" font-family="Inter,system-ui,sans-serif">' + String(f.label || f.k).slice(0, 14).replace(/[<&>]/g, '') + '</text>'; });
+    return o + '</svg>';
   }
 
   // ---------- viewer ----------
@@ -442,5 +598,5 @@
   function shot() { return st ? st.rd.domElement.toDataURL('image/png') : null; }
 
   root.ZMC3D = { open: open, close: close, house: house, stand: stand, glb: glb, shot: shot, build: build, lib: lib,
-                 tour: tour, stopTour: function () { if (st && !st.rec) stopTour(true); }, record: record, touring: function () { return !!(st && st.tour); } };
+                 tour: tour, fit: fit, parseItems: parseItems, planSvg: planSvg, stopTour: function () { if (st && !st.rec) stopTour(true); }, record: record, touring: function () { return !!(st && st.tour); } };
 })(window);
