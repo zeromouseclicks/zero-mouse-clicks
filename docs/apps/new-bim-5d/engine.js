@@ -1,6 +1,6 @@
 /* New BIM 5D engine: from measured model elements to a priced budget, a schedule with its critical path,
    and earned value at a cut-off date. Pure functions, no DOM: the page calls them and draws the results. */
-import { REGIONS, CHAPTERS, CATALOG, BY_CODE, RULES, DN, steelKgPerM, STEEL_DENSITY } from './pricebook.js';
+import { REGIONS, CHAPTERS, CATALOG, BY_CODE, RULES, DN, steelKgPerM, STEEL_DENSITY } from './pricebook.js?v=2';
 export { REGIONS, CHAPTERS, CATALOG, BY_CODE };
 
 export const CH = Object.fromEntries(CHAPTERS.map((c) => [c.id, c]));
@@ -299,15 +299,17 @@ export function calendar(settings) {
 export function planPct(a, t) { if (a.dur <= 0) return t >= a.es ? 1 : 0; return Math.max(0, Math.min(1, (t - a.es) / a.dur)); }
 export function evm(schedule, progress, statusDate, filter) {
   const t = schedule.cal.dayOf(statusDate);
+  // until someone types a progress figure, nothing is "late": the project simply has no status yet
+  const none = !Object.keys(progress || {}).some((k) => { const p = progress[k]; return p && ((p.pct != null && p.pct !== '') || (p.ac != null && p.ac !== '')); });
   const rows = schedule.acts.filter((a) => a.cost > 0 && (!filter || filter(a))).map((a) => {
     const p = progress[a.key] || {}; const pp = planPct(a, t), pr = p.pct != null ? Math.max(0, Math.min(100, +p.pct)) / 100 : 0;
     const pv = a.cost * pp, ev = a.cost * pr, ac = p.ac != null && p.ac !== '' ? +p.ac : (pr ? null : 0);
-    return { a, bac: a.cost, pp, pr, pv, ev, ac, spi: pv ? ev / pv : null, cpi: ac ? ev / ac : null, late: pr + 0.0001 < pp, lateBy: a.cost * (pp - pr) };
+    return { a, bac: a.cost, pp, pr, pv, ev, ac, spi: pv && !none ? ev / pv : null, cpi: ac ? ev / ac : null, late: !none && pr + 0.0001 < pp, lateBy: a.cost * (pp - pr) };
   });
   const S = (k) => rows.reduce((s, r) => s + (r[k] || 0), 0);
   const bac = S('bac'), pv = S('pv'), ev = S('ev'), ac = S('ac');
-  const spi = pv ? ev / pv : null, cpi = ac ? ev / ac : null;
-  return { t, rows, bac, pv, ev, ac, spi, cpi, eac: cpi ? bac / cpi : null, vac: cpi ? bac - bac / cpi : null,
+  const spi = pv && !none ? ev / pv : null, cpi = ac ? ev / ac : null;
+  return { t, rows, none, bac, pv, ev, ac, spi, cpi, eac: cpi ? bac / cpi : null, vac: cpi ? bac - bac / cpi : null,
     pctPlan: bac ? pv / bac : 0, pctReal: bac ? ev / bac : 0, forecastDays: spi ? Math.round(schedule.T / spi) : null, missingAc: rows.filter((r) => r.pr > 0 && r.ac == null).length };
 }
 /* planned value curve over the whole project, by week */

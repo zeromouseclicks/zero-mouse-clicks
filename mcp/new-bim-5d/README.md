@@ -13,13 +13,13 @@ Give it a Revit `.rvt` or an `.ifc` file on your computer and ask in your own wo
 **Claude Code**
 
 ```
-claude mcp add new-bim-5d -- npx -y --package=https://zeromouseclicks.com/mcp/new-bim-5d-mcp-1.0.0.tgz new-bim-5d-mcp
+claude mcp add new-bim-5d -- npx -y --package=https://zeromouseclicks.com/mcp/new-bim-5d-mcp-1.0.1.tgz new-bim-5d-mcp
 ```
 
 **Claude Desktop / Cowork**: Settings › Developer › Edit config, add to `claude_desktop_config.json`:
 
 ```json
-{ "mcpServers": { "new-bim-5d": { "command": "npx", "args": ["-y", "--package=https://zeromouseclicks.com/mcp/new-bim-5d-mcp-1.0.0.tgz", "new-bim-5d-mcp"] } } }
+{ "mcpServers": { "new-bim-5d": { "command": "npx", "args": ["-y", "--package=https://zeromouseclicks.com/mcp/new-bim-5d-mcp-1.0.1.tgz", "new-bim-5d-mcp"] } } }
 ```
 
 **Codex**: in `~/.codex/config.toml`:
@@ -27,7 +27,7 @@ claude mcp add new-bim-5d -- npx -y --package=https://zeromouseclicks.com/mcp/ne
 ```toml
 [mcp_servers.new-bim-5d]
 command = "npx"
-args = ["-y", "--package=https://zeromouseclicks.com/mcp/new-bim-5d-mcp-1.0.0.tgz", "new-bim-5d-mcp"]
+args = ["-y", "--package=https://zeromouseclicks.com/mcp/new-bim-5d-mcp-1.0.1.tgz", "new-bim-5d-mcp"]
 ```
 
 ## Tools

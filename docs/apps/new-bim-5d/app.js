@@ -6,7 +6,7 @@ import { initAssistant } from './assist.js?v=15';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import * as E from './engine.js?v=3';
+import * as E from './engine.js?v=4';
 import { measureTris } from './measure.js?v=1';
 import { readWorkbook, writeWorkbook } from './xlsx.js?v=1';
 
@@ -315,6 +315,7 @@ async function readRvt(buf, model, off) {
     let n = o; while (n && !(n.userData && n.userData.entityIndex != null)) n = n.parent;
     const ix = n && n.userData.entityIndex; if (ix == null) return;
     o.material = [].concat(o.material).map((m) => m.clone()); if (o.material.length === 1) o.material = o.material[0];
+    o.userData.twoFaced = true;   // Revit saves every face twice, once per side: draw front faces only, or the copies fight (speckled slabs)
     if (!byIdx.has(ix)) byIdx.set(ix, []); byIdx.get(ix).push(o);
   });
   step('qty', 'Measuring quantities from the geometry', null); await tick();
@@ -448,7 +449,7 @@ function recompute() {
   S.sched = E.buildSchedule(S.budget, Object.assign({}, S.settings, { durOv: S.durs || {} }));
   S.itemBy = new Map(S.budget.items.map((i) => [i.key, i]));
   S.els.forEach((e) => { const it = S.itemBy.get(e.key); e.cost = it && !it.skip ? e.qty * it.price : 0; });
-  if (!S.cutoff || !E.parseDate(S.cutoff)) S.cutoff = E.iso(S.sched.cal.date(Math.round(S.sched.T * 0.4)));
+  if (!S.cutoff || !E.parseDate(S.cutoff)) S.cutoff = defaultCutoff();
   $('cutoff').value = $('cutoff2').value = S.cutoff;
   $('day4d').max = S.sched.T; if (S.day > S.sched.T || !S.on4d) S.day = S.sched.T; $('day4d').value = S.day;
   fillKpis(); fillQty(); fillBudget(); fillControl(); fillBase(); fillRfis(); fillFilters();
@@ -518,7 +519,7 @@ function fitBox() {
   grid.material.transparent = true; grid.material.opacity = 0.3; scene.add(grid);
   camera.near = Math.max(0.05, size.length() / 2000); camera.far = size.length() * 20 + 100; camera.updateProjectionMatrix();
   cutPlane.constant = 1e6; $('cut').value = 1000; $('cutv').textContent = 'off';
-  allMeshes().forEach((m) => [].concat(m.material).forEach((mt) => { if (mt.userData.base) return; mt.side = THREE.DoubleSide; mt.clippingPlanes = [cutPlane]; mt.userData.base = m.userData.approx ? { color: mt.color.clone(), opacity: 0.16, transparent: true } : { color: mt.color.clone(), opacity: mt.opacity, transparent: mt.transparent }; }));
+  allMeshes().forEach((m) => [].concat(m.material).forEach((mt) => { if (mt.userData.base) return; mt.side = m.userData.twoFaced && !m.userData.approx ? THREE.FrontSide : THREE.DoubleSide; mt.clippingPlanes = [cutPlane]; mt.userData.base = m.userData.approx ? { color: mt.color.clone(), opacity: 0.16, transparent: true } : { color: mt.color.clone(), opacity: mt.opacity, transparent: mt.transparent }; }));
 }
 function cam(k, target) {
   const b = target || box; if (b.isEmpty()) return;
@@ -548,8 +549,26 @@ function buildEdges() {
   if (tris > 1200000) { $('edges').checked = false; status('Edges are off for this model: it has ' + fint(tris) + ' triangles.'); return; }
   edges = new THREE.Group();
   const mat = new THREE.LineBasicMaterial({ color: 0x0b0d0c, transparent: true, opacity: 0.5, clippingPlanes: [cutPlane] });
-  allMeshes().forEach((m) => { m.updateMatrixWorld(true); const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 35), mat); l.matrixAutoUpdate = false; l.matrix.copy(m.matrixWorld); l.userData.src = m; edges.add(l); });
+  allMeshes().forEach((m) => {
+    m.updateMatrixWorld(true); const eg = new THREE.EdgesGeometry(m.userData.twoFaced ? oneFaced(m.geometry) : m.geometry, 35);
+    // a lattice (bar joists, trusses, rebar) gives hundreds of short edges that poke through the slab above as specks: outline solids only
+    if (eg.attributes.position.count > 800) { eg.dispose(); return; }
+    const l = new THREE.LineSegments(eg, mat); l.matrixAutoUpdate = false; l.matrix.copy(m.matrixWorld); l.userData.src = m; edges.add(l);
+  });
   scene.add(edges); paint();
+}
+
+/* a Revit mesh holds each face twice (one per side): the pairs share every edge at 180°, so the edge finder would
+   outline every little triangle (a speckled look). Keep one face of each pair before looking for edges. */
+function oneFaced(geo) {
+  const pos = geo.attributes.position, ix = geo.index ? geo.index.array : null, n = ix ? ix.length : pos.count, seen = new Set(), out = [];
+  const k = (i) => Math.round(pos.getX(i) * 1000) + ',' + Math.round(pos.getY(i) * 1000) + ',' + Math.round(pos.getZ(i) * 1000);
+  for (let t = 0; t + 2 < n; t += 3) {
+    const a = ix ? ix[t] : t, b = ix ? ix[t + 1] : t + 1, c = ix ? ix[t + 2] : t + 2, key = [k(a), k(b), k(c)].sort().join('|');
+    if (seen.has(key)) continue; seen.add(key);
+    for (const v of [a, b, c]) out.push(pos.getX(v), pos.getY(v), pos.getZ(v));
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); return g;
 }
 
 /* visibility and colour: categories, level, isolation, colour mode, 4D, selection */
@@ -770,7 +789,7 @@ function fillBudget() {
       h += `<tr class="ch">${rn()}<td>${c.wbs}</td><td colspan="4">${esc(c.name)}</td><td class="n">${money(c.total)}</td><td></td></tr>`;
       c.items.forEach((i) => {
         h += `<tr>${rn()}<td>${i.wbs}</td><td class="w">${esc(i.name)}${srcTag(i)}<small>${esc(i.derived ? i.type : i.key)}</small></td><td>${uL(i.unit)}</td><td class="n">${qtyCell(i)}</td>` +
-          `<td class="n"><input class="cell${i.src === 'model' ? ' own' : ''}" data-pi="${esc(i.key)}" value="${pD(i.price, i.unit).toFixed(2)}" title="Type your unit price. Empty the box to go back to the sample price."></td><td class="n">${money(i.total)}</td>` +
+          `<td class="n"><input class="cell${i.src === 'model' ? ' own' : ''}" data-pi="${esc(i.key)}" value="${nf(pD(i.price, i.unit), 2)}" title="Type your unit price. Empty the box to go back to the sample price."></td><td class="n">${money(i.total)}</td>` +
           `<td>${i.n ? `<a href="#" class="lnk" data-see="${esc(i.key)}">${fint(i.n)} · see in the model</a>` : '<span class="dim">derived</span>'}</td></tr>`;
       });
     });
@@ -819,7 +838,7 @@ const numIn = (v) => +String(v).replace(/\s/g, '').replace(/,(?=\d{3}(\D|$))/g, 
 function dropOwn(key, k) { editOV((ov) => { const o = ov.items[key]; if (o) { delete o[k]; if (!Object.keys(o).length) delete ov.items[key]; } }); }
 function qtyCell(i) {
   const tip = i.qtyOwn ? 'Your quantity. Measured on the model: ' + nf(qD(i.qtyM, i.unit), 2) + ' ' + uL(i.unit) + '. Empty the box to go back to it.' : 'Measured on the model. Type your own quantity to replace it.';
-  return `<input class="cell${i.qtyOwn ? ' own' : ''}" data-qi="${esc(i.key)}" value="${+qD(i.qty, i.unit).toFixed(2)}" title="${esc(tip)}">`;
+  return `<input class="cell${i.qtyOwn ? ' own' : ''}" data-qi="${esc(i.key)}" value="${nf(qD(i.qty, i.unit), Math.abs(qD(i.qty, i.unit)) >= 1000 ? 0 : 2)}" title="${esc(tip)}">`;
 }
 function setItemQty(key, raw) {
   const it = S.itemBy.get(key); if (!it) return;
@@ -933,7 +952,13 @@ function setCutoff(v) { if (!E.parseDate(v)) return; S.cutoff = v; $('cutoff').v
 
 /* ---------- site control (earned value) ---------- */
 const evmNow = (filter) => E.evm(S.sched, S.prog, S.cutoff, filter);
-$('sampleProg').addEventListener('click', () => { S.prog = E.sampleProgress(S.sched, S.cutoff); S.progSample = true; saveProg(); afterProg(); toast('Example progress filled in', 'Marked as an example everywhere', 'Type your own % complete and actual cost over it, or click Clear.'); });
+/* the cut-off starts at today, inside the project's dates (a new project has nothing late before it starts) */
+function defaultCutoff() {
+  const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const a = E.iso(S.sched.cal.date(0)), z = E.iso(S.sched.cal.date(S.sched.T));
+  return today < a ? a : today > z ? z : today;
+}
+$('sampleProg').addEventListener('click', () => { if (S.sched.cal.dayOf(S.cutoff) < S.sched.T * 0.1) setCutoff(E.iso(S.sched.cal.date(Math.round(S.sched.T * 0.4)))); S.prog = E.sampleProgress(S.sched, S.cutoff); S.progSample = true; saveProg(); afterProg(); toast('Example progress filled in', 'Marked as an example everywhere', 'Type your own % complete and actual cost over it, or click Clear.'); });
 $('clearProg').addEventListener('click', () => { S.prog = {}; S.progSample = false; saveProg(); afterProg(); });
 $('saveCut').addEventListener('click', () => {
   const v = evmNow(); S.cuts = S.cuts.filter((c) => c.date !== S.cutoff); S.cuts.push({ date: S.cutoff, pv: v.pv, ev: v.ev, ac: v.ac, sample: S.progSample }); S.cuts.sort((a, b) => a.date.localeCompare(b.date));
