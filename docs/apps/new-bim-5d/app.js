@@ -6,6 +6,7 @@ import { initAssistant } from './assist.js?v=16';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as E from './engine.js?v=4';
 import { measureTris } from './measure.js?v=1';
 import { readWorkbook, writeWorkbook } from './xlsx.js?v=1';
@@ -472,6 +473,10 @@ function makeRenderer() {
   catch (e) { renderer = old; if (!old) no3d(e); return false; }
   const gone = $('no3d'); if (gone) gone.remove();
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // the render look: neutral tone mapping (keeps the status colours true), soft sun shadows drawn only when something changes
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.95;
+  renderer.shadowMap.enabled = SHADOWS; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  if (typeof envFor === 'function') envFor(renderer);
   if (old) { old.domElement.remove(); try { old.dispose(); } catch (e) { /* the old context is gone anyway */ } }
   const el = renderer.domElement;
   vp.prepend(el);
@@ -501,10 +506,17 @@ function recover3d() {
 }
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+// shadows cost the graphics card: not on phones, and switched off on its own for very big models (see fitBox)
+let SHADOWS = !/iP(hone|ad)|Android/i.test(navigator.userAgent) && store.get('5d:shadows', '1') !== '0';
+// soft studio light from every side, for reflections and the shaded faces (an environment map, built once)
+function envFor(rd) { try { const pm = new THREE.PMREMGenerator(rd); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.4; pm.dispose(); } catch (e) { scene.environment = null; } }
 makeRenderer();
-scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2f2c, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(1, 2, 1.4); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xd8ccff, 0.5); fill.position.set(-1.5, 0.6, -1); scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xfffaf2, 0x3a3631, 0.75));
+const sun = new THREE.DirectionalLight(0xfff4e6, 2.0); sun.position.set(1, 2, 1.4); sun.castShadow = true; scene.add(sun); scene.add(sun.target);
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+const fill = new THREE.DirectionalLight(0xd8ccff, 0.35); fill.position.set(-1.5, 0.6, -1); scene.add(fill);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.28 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.visible = false; scene.add(ground);
+function shade() { if (renderer && renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true; }
 const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6);
 let box = new THREE.Box3(), grid = null, edges = null;
 function resize() { const w = vp.clientWidth, h = vp.clientHeight; if (!w || !h) return; if (renderer) renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -519,7 +531,42 @@ function fitBox() {
   grid.material.transparent = true; grid.material.opacity = 0.3; scene.add(grid);
   camera.near = Math.max(0.05, size.length() / 2000); camera.far = size.length() * 20 + 100; camera.updateProjectionMatrix();
   cutPlane.constant = 1e6; $('cut').value = 1000; $('cutv').textContent = 'off';
+  // sun and shadow sized to the model; a floor under it that only shows the shadow
+  const R = Math.max(size.x, size.y, size.z, 1);
+  sun.target.position.copy(c); sun.position.copy(c).add(new THREE.Vector3(0.55, 1, 0.75).normalize().multiplyScalar(R * 1.6));
+  Object.assign(sun.shadow.camera, { left: -R * 0.9, right: R * 0.9, top: R * 0.9, bottom: -R * 0.9, near: R * 0.1, far: R * 3.5 }); sun.shadow.camera.updateProjectionMatrix();
+  ground.scale.set(R * 3, R * 3, 1); ground.position.set(c.x, box.min.y - 0.01, c.z);
+  const n = S.els.length; if (renderer && n > 15000) renderer.shadowMap.enabled = false;
+  ground.visible = !!(renderer && renderer.shadowMap.enabled);
+  allMeshes().forEach((m) => { m.castShadow = !m.userData.approx; m.receiveShadow = true; });
+  allMeshes().forEach((m) => { const el = S.byId.get(m.userData.id); const m0 = [].concat(m.material)[0], look = el && !m.userData.approx ? looks(el, m0 && m0.color) : null;
+    [].concat(m.material).forEach((mt) => { if (mt.userData.real || !look) return; mt.userData.real = { color: new THREE.Color(look.c), rough: look.r, metal: look.m, op: look.o || 1 }; mt.userData.model = { rough: mt.roughness, metal: mt.metalness }; }); });
+  shade();
   allMeshes().forEach((m) => [].concat(m.material).forEach((mt) => { if (mt.userData.base) return; mt.side = m.userData.twoFaced && !m.userData.approx ? THREE.FrontSide : THREE.DoubleSide; mt.clippingPlanes = [cutPlane]; mt.userData.base = m.userData.approx ? { color: mt.color.clone(), opacity: 0.16, transparent: true } : { color: mt.color.clone(), opacity: mt.opacity, transparent: mt.transparent }; }));
+}
+/* the "Materials" look: what each element is most likely made of, from its class, name and material */
+const LOOK = {
+  concrete: { c: 0xb3afa7, r: 0.92, m: 0 }, steel: { c: 0x6d7782, r: 0.42, m: 0.6 }, glass: { c: 0xa9cfe0, r: 0.06, m: 0.1, o: 0.38 },
+  wood: { c: 0xb58a5c, r: 0.7, m: 0 }, masonry: { c: 0xb8765a, r: 0.9, m: 0 }, plaster: { c: 0xeeebe5, r: 0.95, m: 0 },
+  roof: { c: 0x7b746c, r: 0.85, m: 0 }, metal: { c: 0xa9b0b6, r: 0.35, m: 0.7 }, earth: { c: 0x9c8a6e, r: 1, m: 0 }, door: { c: 0x8f6b4a, r: 0.6, m: 0 }
+};
+function looks(e, col) {
+  const t = (e.cls + ' ' + e.name + ' ' + e.material).toLowerCase();
+  if (/window|glaz|glass|vidrio|curtain ?wall|curtainwall/.test(t) && !/frame|marco/.test(t)) return LOOK.glass;
+  if (/ifcdoor|\bdoor|puerta/.test(t)) return LOOK.door;
+  if (/concrete|concreto|hormig|cast-in-place|in situ|pile cap|footing|zapata/.test(t)) return LOOK.concrete;   // "concrete on metal deck" is concrete
+  if (/roof deck|metal roof|cubierta met/.test(t)) return LOOK.metal;
+  if (/steel|acero|joist|\bhss\b|\bw\d+x|\bipe\b|\bhea\b|truss|cercha|ifcmember|ifcplate/.test(t)) return LOOK.steel;
+  if (/ifcrailing|railing|baranda/.test(t)) return LOOK.metal;
+  if (/wood|madera|timber|lumber/.test(t)) return LOOK.wood;
+  if (/brick|ladrillo|masonry|mamposter|\bcmu\b|block|bloque/.test(t)) return LOOK.masonry;
+  if (/gyp|drywall|plaster|paint|pintura|stucco|estuco|ifccovering|ceiling|cielo/.test(t)) return LOOK.plaster;
+  if (/ifcroof|\broof|cubierta|techo/.test(t)) return LOOK.roof;
+  if (/ifcsite|terrain|topo|terreno/.test(t)) return LOOK.earth;
+  if (/ifcbeam/.test(t)) return LOOK.steel;
+  // nothing in the name: a near-black colour in the model usually means steel
+  if (col && col.r + col.g + col.b < 0.35 && /ifccolumn|ifcbeam|proxy/.test(t)) return LOOK.steel;
+  return LOOK.concrete;   // slabs, walls, columns, footings, piles, stairs: cast in place unless the model says otherwise
 }
 function cam(k, target) {
   const b = target || box; if (b.isEmpty()) return;
@@ -539,8 +586,8 @@ $('edges').addEventListener('change', buildEdges);
 $('colorSel').addEventListener('change', paint);
 $('cut').addEventListener('input', (e) => {
   const v = +e.target.value; if (box.isEmpty()) return;
-  if (v >= 1000) { cutPlane.constant = 1e6; $('cutv').textContent = 'off'; return; }
-  const y = box.min.y + (box.max.y - box.min.y) * v / 1000; cutPlane.constant = y; $('cutv').textContent = ((y - box.min.y) * (sys() === 'imperial' ? 3.28084 : 1)).toFixed(1) + ' ' + lenL();
+  if (v >= 1000) { cutPlane.constant = 1e6; $('cutv').textContent = 'off'; shade(); return; }
+  const y = box.min.y + (box.max.y - box.min.y) * v / 1000; cutPlane.constant = y; shade(); $('cutv').textContent = ((y - box.min.y) * (sys() === 'imperial' ? 3.28084 : 1)).toFixed(1) + ' ' + lenL();
 });
 function buildEdges() {
   if (edges) { scene.remove(edges); edges.traverse((o) => o.geometry && o.geometry.dispose()); edges = null; }
@@ -620,14 +667,17 @@ function paint() {
       m.visible = vis;
       [].concat(m.material).forEach((mt) => {
         const b = mt.userData.base; if (!b) return;
-        mt.color.copy(ghosted && e.id !== S.sel ? C.ghost : col || b.color);
-        const op = ghosted && e.id !== S.sel ? 0.07 : xr && e.id !== S.sel ? Math.min(b.opacity, 0.14) : b.opacity;
+        const rl = mode === 'real' && !col ? mt.userData.real : null, md = mt.userData.model;
+        mt.color.copy(ghosted && e.id !== S.sel ? C.ghost : col || (rl ? rl.color : b.color));
+        if (md) { mt.roughness = rl ? rl.rough : md.rough; mt.metalness = rl ? rl.metal : md.metal; }
+        const bop = rl ? Math.min(b.opacity, rl.op) : b.opacity;
+        const op = ghosted && e.id !== S.sel ? 0.07 : xr && e.id !== S.sel ? Math.min(bop, 0.14) : bop;
         mt.transparent = op < 1 || b.transparent; mt.opacity = op; mt.depthWrite = op >= 1;
       });
     });
   });
   if (edges) edges.children.forEach((l) => { const e = S.byId.get(l.userData.src.userData.id); l.visible = l.userData.src.visible && !xr && !(e && ['ghost', 'none'].includes(state4d(e))); });
-  S.counts4d = counts;
+  S.counts4d = counts; shade();
   if (S.on4d) $('d4info').textContent = S.cutMode ? `At the cut-off: ${fint(counts.built)} built · ${fint(counts.late)} behind plan` : `${fint(counts.built)} built · ${fint(counts.prog)} in progress · ${fint(counts.ghost)} to build`;
 }
 

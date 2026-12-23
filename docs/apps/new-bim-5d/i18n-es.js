@@ -34,7 +34,7 @@ window.I18N_ES = {
   'Open a model to see its budget and schedule here.': 'Abre un modelo para ver aquí su presupuesto y su programación.',
   'Sample · United States (USD)': 'Muestra · Estados Unidos (USD)', 'Sample · Colombia (COP)': 'Muestra · Colombia (COP)',
   '3D': '3D', 'Top': 'Superior', 'Front': 'Frente', 'Fit': 'Encuadrar', 'Camera': 'Cámara', 'Level': 'Nivel', 'All levels': 'Todos los niveles', 'Plan': 'Planta',
-  'Section at height': 'Corte a una altura', 'off': 'no', 'Plans and sections': 'Plantas y cortes', 'Measure': 'Medir', 'Colour by': 'Colorear por', 'Model colours': 'Colores del modelo',
+  'Section at height': 'Corte a una altura', 'off': 'no', 'Plans and sections': 'Plantas y cortes', 'Measure': 'Medir', 'Colour by': 'Colorear por', 'Model colours': 'Colores del modelo', 'Materials': 'Materiales',
   'Budget chapter': 'Capítulo del presupuesto', 'Cost per element': 'Costo por elemento', 'Priced or not': 'Con o sin precio', 'X-ray': 'Rayos X', 'Edges': 'Aristas', 'Tools': 'Herramientas',
   'Show categories in 3D': 'Categorías visibles en 3D', 'Open a model to switch categories on and off.': 'Abre un modelo para mostrar u ocultar categorías.',
   'Gantt': 'Gantt', 'Critical path': 'Ruta crítica', '4D schedule': 'Programación 4D', 'Play': 'Reproducir', 'Pause': 'Pausa', '4D video': 'Video 4D', 'Stop': 'Detener', 'Video stopped': 'Video detenido', '4D video ready': 'Video 4D listo',
