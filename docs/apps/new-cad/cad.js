@@ -122,8 +122,10 @@
             return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
               pg.classList.remove('wait'); pg.innerHTML = ''; pg.appendChild(c);
               return page.getTextContent().then(function (tc) {      // the sheet number and title printed in the title block
-                var txt = tc.items.map(function (x) { return x.str; }), num = txt.filter(function (t) { return /^[A-Z]{1,2}-\d{3}$/.test(t.trim()); }).pop();
-                if (num) cell.querySelector('b').textContent = num.trim();
+                // the title block prints the sheet number in the largest type on the page (the cover's index lists them all, small)
+                var best = null;
+                tc.items.forEach(function (x) { if (/^[A-Z]{1,2}-\d{3}$/.test(String(x.str).trim()) && (!best || (x.height || 0) > (best.height || 0))) best = x; });
+                if (best) cell.querySelector('b').textContent = String(best.str).trim();
               });
             });
           });
@@ -143,10 +145,13 @@
   }
   document.addEventListener('zmc:result', function (e) {
     R = e.detail; if (!R) return;
+    var fe = $('zsFile'); if (fe && /Untitled/.test(fe.textContent)) fe.innerHTML = '<b>' + esc(R.name.replace(/_plan-set\.pdf$/, '')) + '</b> &middot; plan set ready';
     $('vpPdfMeta').textContent = R.name + ' · ' + Math.max(1, Math.round(R.pdf.size / 1024)) + ' KB';
     $('vpPdfNew').href = R.url; $('vpPdf').removeAttribute('src');
     sheets(R); quantities(R.summary && R.summary.q);
-    setTimeout(function () { outputs(); setTab('sheets'); }, 60);
+    // the panel reveals the result after a short animation: open the sheets as soon as the outputs light up
+    var tries = 0;
+    (function show() { outputs(); if (!setTab('sheets') && ++tries < 40) setTimeout(show, 100); })();
   });
   document.addEventListener('zmc:reset', function () {
     R = null; job++; setTab('model');
@@ -203,7 +208,7 @@
   }).observe(msg, { childList: true, characterData: true, subtree: true });
   var wl = $('wl'), lastStep = '';
   if (wl && window.MutationObserver) new MutationObserver(function () {
-    var li = wl.querySelector('li:last-child'); var t = li ? li.textContent.trim() : '';
+    var li = wl.querySelector('li.on') || wl.querySelector('li:last-child'), b = li && li.querySelector('b'); var t = b ? b.textContent.trim() : '';
     if (t && t !== lastStep) { lastStep = t; say('&gt; ' + esc(t)); state('Drawing…'); }
   }).observe(wl, { childList: true, subtree: true, characterData: true });
   var wasReady = false;

@@ -242,6 +242,12 @@
   .mine::after { content:""; position:absolute; top:0; bottom:0; left:0; width:2px; background:#fff; pointer-events:none;
                  box-shadow:0 0 10px 2px var(--ink), -70px 0 70px 24px rgba(159,208,255,.22); animation:sweep 2.8s cubic-bezier(.45,0,.55,1) infinite alternate; }
   .working .mine { display:block; } .working .steps { visibility:hidden; }
+  /* after a run, the stage keeps the visitor's own plan (what was read); "How it works" brings the story back */
+  .ran .mine { display:block; cursor:default; } .ran .mine::after { display:none; } .ran .mine .lv[src] { opacity:1; }
+  .ran .steps { visibility:hidden; } .ran .now, .ran .cap2, .ran .replay { display:none; }
+  .mine .again { display:none; position:absolute; right:14px; top:14px; z-index:2; border:1px solid #2a2a27; background:rgba(5,7,10,.82); color:#e9eef5;
+                 font:500 12px/1 'JetBrains Mono', monospace; padding:8px 12px; border-radius:99px; cursor:pointer; }
+  .ran .mine .again { display:block; } .mine .again:hover { background:#11151b; }
   .working .now { display:none; }
   .stage { position:relative; aspect-ratio:16/9; border-radius:22px; overflow:hidden; border:1px solid #2a2a27; background:#05070a;
            cursor:ew-resize; touch-action:pan-y; will-change:transform; user-select:none; -webkit-user-select:none;
@@ -613,6 +619,7 @@
         </video>
         <div class="mine" id="mine" aria-hidden="true">
           <img id="mineSrc" alt=""><img class="lv" alt="">
+          <button class="again" id="storyAgain" type="button">How it works &#9654;</button>
           <span class="see"><span class="chip"><b class="lvT"></b></span></span>
           <span class="see low lvL"><span class="chip" style="--k:var(--ink)"><i></i>walls</span><span class="chip" style="--k:var(--door)"><i></i>doors</span><span class="chip" style="--k:var(--win)"><i></i>windows</span><span class="chip" style="--k:var(--fix)"><i></i>fixtures</span></span>
         </div>
@@ -1009,11 +1016,12 @@
     v.addEventListener('ended', function () { rep.hidden = false; });
     rep.addEventListener('click', function () { v.currentTime = 0; v.play(); });
     steps.forEach(function (b, i) { b.addEventListener('click', function () { v.currentTime = SEG[i] + 0.05; tick(); if (!calm) v.play(); }); });
+    if ($('storyAgain')) $('storyAgain').addEventListener('click', function (e) { e.stopPropagation(); root.classList.remove('ran'); v.currentTime = 0; v.play().catch(function () {}); });
     $('stage').addEventListener('click', function (e) { if (e.target.closest('.mine, .replay')) return; if (v.paused) v.play(); else v.pause(); });
     tick();
     if (calm) { v.controls = true; return; }
     var played = false;
-    function go() { if (played || root.classList.contains('working')) return; played = true; var p = v.play(); if (p && p.catch) p.catch(function () { v.controls = true; }); }
+    function go() { if (played || root.classList.contains('working') || root.classList.contains('ran')) return; played = true; var p = v.play(); if (p && p.catch) p.catch(function () { v.controls = true; }); }
     if (window.IntersectionObserver) new IntersectionObserver(function (en) {
       if (en[0].isIntersecting) go(); else if (!v.paused) { v.pause(); played = false; }
     }, { threshold: 0.4 }).observe(v); else go();
@@ -1104,7 +1112,7 @@
   function v3load() {
     if (window.ZMC3D) return Promise.resolve(window.ZMC3D);
     if (v3js) return v3js;
-    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v2'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
+    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v3'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
     v3js.catch(function () { v3js = null; });
     return v3js;
   }
@@ -1124,7 +1132,7 @@
           rooms.appendChild(x);
         });
         onBtn($('v3house'));
-        $('v3h').innerHTML = 'Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.';
+        $('v3h').innerHTML = 'Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m).' + (lastScene.furn && lastScene.furn.length ? ' Furniture as on A-106, indicative.' : ' No furniture yet.');
       }, function () { $('v3h').textContent = 'The 3D view could not load (it needs WebGL and a connection to cdn.jsdelivr.net).'; });
     });
     $('v3house').addEventListener('click', function () { if (window.ZMC3D) { window.ZMC3D.house(); onBtn($('v3house')); } });
@@ -1323,7 +1331,7 @@
 
   // while it works: a live view of the plan, the steps with what each one does, and a clock
   function begin(noArea) {
-    busy = true; send.disabled = true; say(''); $('detail').hidden = true; t0 = performance.now(); at = -1;
+    busy = true; send.disabled = true; say(''); $('detail').hidden = true; t0 = performance.now(); at = -1; root.classList.remove('ran');
     order = ['boot'].concat(noArea ? ['area'] : [], ['locate', 'read', 'texts', 'draw']);
     wl.innerHTML = ''; rows = {};
     order.forEach(function (key) {
@@ -1427,7 +1435,9 @@
       detail: 'Plan set made: ' + s.area + ' m², ' + s.rooms.length + ' spaces, ' + s.sheets + ' sheets, ' + mmss(secs) };
     var tick = $('tick');
     function reveal() {
-      form.hidden = true; doneBox.hidden = false; idle();
+      form.hidden = true; doneBox.hidden = false; idle(); root.classList.add('ran');
+      all('.lvT').forEach(function (x) { x.textContent = 'Your plan · ' + SEE.drawn; });
+      try { $('story').pause(); } catch (e) {}
       if (!on) return;
       tick.style.strokeDashoffset = 1;
       M.animate(doneBox, { opacity: [0, 1], y: [24, 0] }, { duration: 0.7, ease: ease });
@@ -1706,7 +1716,7 @@
 </script>
 <script src="/howto.js?v=2" defer></script>
 <script src="/apps/tour.js?v=2" defer></script>
-<script src="/apps/new-cad/cad.js?v=2" defer></script>
+<script src="/apps/new-cad/cad.js?v=3" defer></script>
 <script src="/app/quote.js?v4" defer></script>
 </body>
 </html>
