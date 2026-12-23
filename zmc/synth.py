@@ -368,9 +368,7 @@ def extras(img, rect, kind, px, style):
     # aparatos fijos de cocina, ropas y baño
     if kind == 'kitchen' and RNG.random() < 0.7:  # nevera
         a, b, c, d = rect_in(0.7, 0.7, touch=True)
-        g = rnd(170, 245)
-        cv2.rectangle(img, (a, b), (c, d), (g, g, g), -1); cv2.rectangle(img, (a, b), (c, d), (90, 90, 90), SS)
-        orect(a, b, c, d, APARATO)
+        fixture_art(img, a, b, c, d, 'fridge', style)
     if kind in ('laundry', 'kitchen') and RNG.random() < 0.6:  # lavadora / secadora
         a, b, c, d = rect_in(0.6, 0.6, touch=True)
         cv2.rectangle(img, (a, b), (c, d), (235, 235, 235), -1); cv2.rectangle(img, (a, b), (c, d), (90, 90, 90), SS)
@@ -406,6 +404,115 @@ def extras(img, rect, kind, px, style):
                 t0, t1 = k / n, min(1, (k + 1) / n)
                 cv2.line(img, (int(p[0] + (q[0] - p[0]) * t0), int(p[1] + (q[1] - p[1]) * t0)),
                          (int(p[0] + (q[0] - p[0]) * t1), int(p[1] + (q[1] - p[1]) * t1)), (40, 40, 210), SS)
+
+
+# ---------------------------------------------------------------- v5: cocina abierta
+def fixture_art(img, a, b, c, d, what, style):
+    """Dibuja un aparato como en los folletos reales (varias convenciones) y lo marca como APARATO."""
+    a, b, c, d = int(a), int(b), int(c), int(d)
+    if c - a < 3 or d - b < 3:
+        return
+    line = style == 'line'
+    ink = (40, 40, 40) if line or RNG.random() < 0.5 else (rnd(70, 120),) * 3
+    if what == 'fridge':
+        r = RNG.random()
+        if line:
+            col = (255, 255, 255)
+        elif r < 0.5:
+            col = (rnd(205, 248),) * 3                                   # blanca
+        elif r < 0.8:
+            g = rnd(150, 195); col = (g + rnd(5, 15), g + rnd(0, 8), g)   # acero
+        else:
+            col = (rnd(35, 75),) * 3                                     # negra
+        cv2.rectangle(img, (a, b), (c, d), col, -1)
+        cv2.rectangle(img, (a, b), (c, d), ink, SS)
+        k = RNG.random()
+        if k < 0.35:      # puertas (dúplex o congelador arriba)
+            if c - a > d - b:
+                xx = int(a + (c - a) * RNG.choice([0.5, 0.35])); cv2.line(img, (xx, b), (xx, d), ink, max(1, SS // 2))
+            else:
+                yy = int(b + (d - b) * RNG.choice([0.5, 0.35])); cv2.line(img, (a, yy), (c, yy), ink, max(1, SS // 2))
+        elif k < 0.55:    # cruz (convención de dibujo)
+            cv2.line(img, (a, b), (c, d), ink, max(1, SS // 2)); cv2.line(img, (c, b), (a, d), ink, max(1, SS // 2))
+        elif k < 0.8:     # letrero
+            txt = str(RNG.choice(['REF', 'NEV', 'N', 'R', 'FR', 'RF']))
+            fs = max(0.3, min(c - a, d - b) / (28.0 * len(txt) ** 0.5))
+            (tw, th), _ = cv2.getTextSize(txt, cv2.FONT_HERSHEY_SIMPLEX, fs, max(1, SS // 2))
+            crop = np.clip(img[b:d, a:c], 0, 255).astype(np.uint8)          # el lienzo es float: el texto va en uint8
+            cv2.putText(crop, txt, ((c - a - tw) // 2, (d - b + th) // 2), cv2.FONT_HERSHEY_SIMPLEX, fs,
+                        (230, 230, 230) if sum(col) < 300 else ink, max(1, SS // 2), cv2.LINE_AA)
+            img[b:d, a:c] = crop
+    elif what == 'cooktop':
+        dark = not line and RNG.random() < 0.6
+        cv2.rectangle(img, (a, b), (c, d), (rnd(15, 55),) * 3 if dark else (250, 250, 250), -1)
+        cv2.rectangle(img, (a, b), (c, d), ink, max(1, SS // 2))
+        rr = max(2, int(min(c - a, d - b) * rnd(0.16, 0.22)))
+        for fx, fy in ((0.28, 0.3), (0.72, 0.3), (0.28, 0.7), (0.72, 0.7)):
+            cv2.circle(img, (int(a + (c - a) * fx), int(b + (d - b) * fy)), rr, (150, 150, 150) if dark else ink, max(1, SS // 2))
+    else:  # sink
+        cv2.rectangle(img, (a, b), (c, d), (255, 255, 255) if line else (rnd(200, 240),) * 3, -1)
+        cv2.rectangle(img, (a, b), (c, d), ink, max(1, SS // 2))
+        two = RNG.random() < 0.5
+        w, h = c - a, d - b
+        cells = [(a, b, a + w // 2, d), (a + w // 2, b, c, d)] if two and w > h else ([(a, b, c, b + h // 2), (a, b + h // 2, c, d)] if two else [(a, b, c, d)])
+        for (p, q, r_, t) in cells:
+            m = max(2, int(min(r_ - p, t - q) * 0.15))
+            cv2.rectangle(img, (p + m, q + m), (r_ - m, t - m), (150, 150, 150), max(1, SS // 2))
+            cv2.circle(img, ((p + r_) // 2, (q + t) // 2), max(1, m // 2), (90, 90, 90), -1)
+    orect(a, b, c, d, APARATO)
+
+
+def open_kitchen(img, rect, px, style):
+    """v5: cocina abierta en la sala (como en los folletos de apartamentos): mesón contra un muro con estufa y
+    lavaplatos, y la nevera al final del mesón. Es lo que el modelo v4 no leía (la nevera se suponía)."""
+    x0, y0, x1, y1 = [float(v) for v in rect]
+    side = int(RNG.integers(4))
+    horiz = side < 2                                   # mesón a lo largo de un muro horizontal (arriba/abajo)
+    wall = (x1 - x0) if horiz else (y1 - y0)
+    if wall < 2.2 * px or min(x1 - x0, y1 - y0) < 2.0 * px:
+        return
+    L = min(rnd(1.8, 3.6) * px, wall - 1.0 * px)
+    D = rnd(0.55, 0.65) * px
+    fw = rnd(0.65, 0.9) * px                           # nevera (frente)
+    fd = rnd(0.62, 0.75) * px
+    start = rnd(0, max(1, wall - L - fw - 4))
+    fr_first = RNG.random() < 0.5
+    s0 = start + (fw if fr_first else 0)
+    if horiz:
+        yb = y0 + 2 if side == 0 else y1 - D - 2
+        cnt = (x0 + 2 + s0, yb, x0 + 2 + s0 + L, yb + D)
+        fx = cnt[0] - fw if fr_first else cnt[2]
+        fy = y0 + 2 if side == 0 else y1 - fd - 2
+        fr = (fx, fy, fx + fw, fy + fd)
+    else:
+        xb = x0 + 2 if side == 2 else x1 - D - 2
+        cnt = (xb, y0 + 2 + s0, xb + D, y0 + 2 + s0 + L)
+        fy = cnt[1] - fw if fr_first else cnt[3]
+        fx = x0 + 2 if side == 2 else x1 - fd - 2
+        fr = (fx, fy, fx + fd, fy + fw)
+    a, b, c, d = [int(v) for v in cnt]
+    r = RNG.random()
+    col = (255, 255, 255) if style == 'line' else ((rnd(205, 245),) * 3 if r < 0.5 else ((rnd(25, 70),) * 3 if r < 0.8 else (rnd(90, 140), rnd(130, 170), rnd(170, 210))))
+    cv2.rectangle(img, (a, b), (c, d), col, -1)
+    cv2.rectangle(img, (a, b), (c, d), (40, 40, 40) if style == 'line' else tuple(v * 0.6 for v in col), SS)
+    orect(a, b, c, d, MESON)
+    # estufa y lavaplatos sobre el mesón, separados
+    n = (c - a) if horiz else (d - b)
+    cw, sw = 0.6 * px, rnd(0.6, 0.9) * px
+    if n > cw + sw + 0.4 * px:
+        t1 = rnd(0.05 * n, n - cw - sw - 0.3 * px)
+        t2 = rnd(t1 + cw + 0.3 * px, n - sw - 2)
+        order = [('cooktop', t1, cw), ('sink', t2, sw)] if RNG.random() < 0.5 else [('sink', t1, sw), ('cooktop', t2, cw)]
+        m = 0.06 * px
+        for what, t, ln in order:
+            if what == 'cooktop' and RNG.random() < 0.1:
+                continue
+            if horiz:
+                fixture_art(img, a + t, b + m, a + t + ln, d - m, what, style)
+            else:
+                fixture_art(img, a + m, b + t, c - m, b + t + ln, what, style)
+    if RNG.random() < 0.85:
+        fixture_art(img, *fr, 'fridge', style)
 
 
 # ---------------------------------------------------------------- render
@@ -456,6 +563,8 @@ def render(size=320, style=None):
     for r, t in zip(L['rooms'], L['types']):
         a, b = P(r[0], r[1])
         c, d = P(r[2], r[3])
+        if t in ('living', 'living2') and RNG.random() < (0.5 if t == 'living' else 0.2):   # v5
+            open_kitchen(img, (a + t_int, b + t_int, c - t_int, d - t_int), px, style)
         if RNG.random() < 0.9:
             extras(img, (a + t_int, b + t_int, c - t_int, d - t_int), t, px, style)
             furniture(img, (a + t_int, b + t_int, c - t_int, d - t_int), t, px, style)
