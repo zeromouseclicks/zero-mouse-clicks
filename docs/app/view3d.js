@@ -577,6 +577,76 @@
       mr.start(500);
     });
   }
+  // ---------- 360° photo of each space: a cube camera in the middle of the space at eye height, unwrapped to an
+  // equirectangular JPEG with the XMP lines that Facebook, Google Photos and 360° viewers read ----------
+  function gpano(jpg, W, H) {
+    var x = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:GPano="http://ns.google.com/photos/1.0/panorama/" ' +
+      'GPano:ProjectionType="equirectangular" GPano:UsePanoramaViewer="True" GPano:FullPanoWidthPixels="' + W + '" GPano:FullPanoHeightPixels="' + H + '" ' +
+      'GPano:CroppedAreaImageWidthPixels="' + W + '" GPano:CroppedAreaImageHeightPixels="' + H + '" GPano:CroppedAreaLeftPixels="0" GPano:CroppedAreaTopPixels="0"/></rdf:RDF></x:xmpmeta>';
+    var head = 'http://ns.adobe.com/xap/1.0/\0', body = new TextEncoder().encode(head + x), n = body.length + 2;
+    var seg = new Uint8Array(4 + body.length); seg[0] = 0xFF; seg[1] = 0xE1; seg[2] = n >> 8; seg[3] = n & 255; seg.set(body, 4);
+    var at = 2; if (jpg[2] === 0xFF && jpg[3] === 0xE0) at = 4 + ((jpg[4] << 8) | jpg[5]);   // after the JFIF block
+    var out = new Uint8Array(jpg.length + seg.length); out.set(jpg.subarray(0, at), 0); out.set(seg, at); out.set(jpg.subarray(at), at + seg.length);
+    return out;
+  }
+  function pano(name, size) {
+    if (!st) return Promise.reject(new Error('no view'));
+    var sc = st.sc, r = sc.rooms.filter(function (q) { return q.name === name; })[0]; if (!r || !r.poly) return Promise.reject(new Error('no such space'));
+    var W = size || 2048, H = W / 2, rd = st.rd, p = spot(sc, r), was = { w: rd.domElement.width, h: rd.domElement.height, pr: rd.getPixelRatio(), bg: st.scene.background };
+    if (st.tour && !st.rec) { st.tour = null; st.ctl.enabled = true; }
+    vis('ceilings', true); vis('labels', false); sky(true);
+    // six square views (a cube) drawn on the screen canvas, then unwrapped into one 2:1 equirectangular photo
+    var S = Math.min(1024, W / 4), cam = new T.PerspectiveCamera(90, 1, 0.05, 200), P = new T.Vector3(p[0], 1.5, -p[1]);
+    var F = [[1, 0, 0, 0, 1, 0], [-1, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, 1], [0, -1, 0, 0, 0, -1], [0, 0, 1, 0, 1, 0], [0, 0, -1, 0, 1, 0]].map(function (v) {
+      var f = new T.Vector3(v[0], v[1], v[2]), u = new T.Vector3(v[3], v[4], v[5]); return { f: f, u: u, r: f.clone().cross(u) };
+    });
+    cancelAnimationFrame(st.raf);                                    // the view stands still while the photo is taken
+    rd.setPixelRatio(1); rd.setSize(S, S, false); cam.position.copy(P);
+    var fc = document.createElement('canvas'); fc.width = fc.height = S; var fx = fc.getContext('2d', { willReadFrequently: true });
+    F.forEach(function (o) { cam.up.copy(o.u); cam.lookAt(P.clone().add(o.f)); cam.updateMatrixWorld(); rd.render(st.scene, cam); fx.clearRect(0, 0, S, S); fx.drawImage(rd.domElement, 0, 0); o.px = fx.getImageData(0, 0, S, S).data; });
+    rd.setPixelRatio(was.pr); rd.setSize(was.w / was.pr, was.h / was.pr, false);
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var cx = c.getContext('2d'), img = cx.createImageData(W, H), out = img.data, yaw = Math.PI / 2 - view(r, p[0], p[1]);
+    for (var y = 0; y < H; y++) {
+      var lat = (0.5 - (y + 0.5) / H) * Math.PI, cl = Math.cos(lat), sl = Math.sin(lat);
+      for (var x = 0; x < W; x++) {
+        var lon = ((x + 0.5) / W - 0.5) * 2 * Math.PI + yaw, dx = cl * Math.sin(lon), dy = sl, dz = -cl * Math.cos(lon), o = null, bd = -2;
+        for (var k = 0; k < 6; k++) { var d = dx * F[k].f.x + dy * F[k].f.y + dz * F[k].f.z; if (d > bd) { bd = d; o = F[k]; } }
+        var sx = (dx * o.r.x + dy * o.r.y + dz * o.r.z) / bd, sy = (dx * o.u.x + dy * o.u.y + dz * o.u.z) / bd;
+        var ci = Math.min(S - 1, Math.max(0, ((sx + 1) / 2 * S) | 0)), ri = Math.min(S - 1, Math.max(0, ((1 - sy) / 2 * S) | 0)), a = (ri * S + ci) * 4, b = (y * W + x) * 4;
+        out[b] = o.px[a]; out[b + 1] = o.px[a + 1]; out[b + 2] = o.px[a + 2]; out[b + 3] = 255;
+      }
+    }
+    cx.putImageData(img, 0, 0);
+    sky(false); house(); st.onResize();
+    (function loop() { st.raf = requestAnimationFrame(loop); if (st.tour) tourStep(performance.now()); else st.ctl.update(); st.rd.render(st.scene, st.cam); if (st.rec) st.rec.frame(); })();
+    return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.9); }).then(function (b) { return b.arrayBuffer(); })
+      .then(function (buf) { return new Blob([gpano(new Uint8Array(buf), W, H)], { type: 'image/jpeg' }); });
+  }
+  // a plain ZIP (stored, no compression: JPEGs are compressed already), so one download holds every space
+  function zip(files) {
+    var T32 = new Uint32Array(256); for (var i = 0; i < 256; i++) { var c = i; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T32[i] = c >>> 0; }
+    var crc = function (u) { var c = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) c = T32[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    var parts = [], cen = [], off = 0, enc = new TextEncoder();
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), d = f.data, cr = crc(d), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(8, 0, true); h.setUint32(14, cr, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
+      var ce = new DataView(new ArrayBuffer(46)); ce.setUint32(0, 0x02014b50, true); ce.setUint16(4, 20, true); ce.setUint16(6, 20, true); ce.setUint32(16, cr, true); ce.setUint32(20, d.length, true); ce.setUint32(24, d.length, true); ce.setUint16(28, nm.length, true); ce.setUint32(42, off, true);
+      parts.push(h.buffer, nm, d); cen.push(ce.buffer, nm); off += 30 + nm.length + d.length;
+    });
+    var cl = cen.reduce(function (s, x) { return s + (x.byteLength || x.length); }, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cl, true); e.setUint32(16, off, true);
+    return new Blob(parts.concat(cen, [e.buffer]), { type: 'application/zip' });
+  }
+  function panos(opts) {
+    if (!st) return Promise.reject(new Error('no view'));
+    opts = opts || {};
+    var names = st.sc.rooms.filter(function (r) { return !r.ext && r.poly; }).map(function (r) { return r.name; }), out = [];
+    return names.reduce(function (pr, n, i) {
+      return pr.then(function () { if (opts.onStep) opts.onStep(i + 1, names.length, n); return new Promise(function (r) { setTimeout(r, 30); }); })
+        .then(function () { return pano(n, opts.size); }).then(function (b) { return b.arrayBuffer(); })
+        .then(function (buf) { out.push({ name: (i + 1) + '-' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-360.jpg', data: new Uint8Array(buf) }); });
+    }, Promise.resolve()).then(function () { return { zip: zip(out), files: out }; });
+  }
   function tour(opts) { if (!st) return null; if (st.tour) stopTour(true); return tourStart(opts); }
 
   function close() {
@@ -598,5 +668,5 @@
   function shot() { return st ? st.rd.domElement.toDataURL('image/png') : null; }
 
   root.ZMC3D = { open: open, close: close, house: house, stand: stand, glb: glb, shot: shot, build: build, lib: lib,
-                 tour: tour, fit: fit, parseItems: parseItems, planSvg: planSvg, stopTour: function () { if (st && !st.rec) stopTour(true); }, record: record, touring: function () { return !!(st && st.tour); } };
+                 tour: tour, pano: pano, panos: panos, fit: fit, parseItems: parseItems, planSvg: planSvg, stopTour: function () { if (st && !st.rec) stopTour(true); }, record: record, touring: function () { return !!(st && st.tour); } };
 })(window);

@@ -530,6 +530,7 @@
     <span id="v3rooms"></span>
     <span class="v3s"></span>
     <button type="button" id="v3fit" title="Type your own furniture: it is checked against every door on its way in and placed in the plan">Will my furniture fit?</button>
+    <button type="button" id="v3pano" title="A 360° photo of every space, for Facebook, Google Photos or any 360° viewer">360° photos</button>
     <button type="button" id="v3vid" title="Records the walk-through as a video to send on WhatsApp or post with a listing">Save video</button>
     <button type="button" id="v3glb" title="For Blender, SketchUp, Revit or a world generator">Download 3D (GLB)</button>
     <button type="button" id="v3x" aria-label="Close the 3D view">&times;</button>
@@ -1133,7 +1134,7 @@
   function v3load() {
     if (window.ZMC3D) return Promise.resolve(window.ZMC3D);
     if (v3js) return v3js;
-    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v5'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
+    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v6'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
     v3js.catch(function () { v3js = null; });
     return v3js;
   }
@@ -1213,6 +1214,19 @@
     $('v3walk').addEventListener('click', walk);
     $('v3c').addEventListener('pointerdown', function () {
       if (!recording && $('v3walk').classList.contains('on')) { onBtn(null); $('v3h').textContent = 'Drag to look around · ▶ Walk-through to carry on, or pick a room'; }
+    });
+    $('v3pano').addEventListener('click', function () {
+      var Z = window.ZMC3D, b = $('v3pano'); if (!Z || recording) return;
+      recording = true; b.classList.add('on'); b.textContent = '360° …';
+      Z.panos({ onStep: function (i, n, name) { $('v3h').textContent = '360° photo ' + i + ' of ' + n + ' · ' + name.charAt(0) + name.slice(1).toLowerCase(); } }).then(function (r) {
+        var name = 'apartment-360-photos.zip', files = null;
+        try { files = r.files.map(function (f) { return new File([f.data], f.name, { type: 'image/jpeg' }); }); } catch (e) {}
+        if (files && navigator.canShare && navigator.canShare({ files: files }) && /iP(hone|ad)|Android/i.test(navigator.userAgent)) navigator.share({ files: files, title: 'Apartment · 360° photos' }).catch(function () {});
+        else { var u = URL.createObjectURL(r.zip), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 8000); }
+        $('v3h').textContent = r.files.length + ' 360° photos ready (' + (r.zip.size / 1048576).toFixed(1) + ' MB) · they open as 360° in Facebook, Google Photos or any 360° viewer · nothing uploaded';
+      }, function (e) { $('v3h').textContent = 'The 360° photos could not be made here (' + ((e && e.message) || 'graphics') + ').'; }).then(function () {
+        recording = false; b.classList.remove('on'); b.textContent = '360° photos'; onBtn($('v3house'));
+      });
     });
     $('v3vid').addEventListener('click', function () {
       var Z = window.ZMC3D, v = $('v3vid'); if (!Z || recording) return;
