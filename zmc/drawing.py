@@ -200,8 +200,10 @@ def scene_json(P):
         rooms.append(dict(name=str(r.get('name', '')), type=str(r.get('type', '')), floor=str(r.get('floor', '') or ''),
                           ext=bool(r.get('exterior')), area=r3(r['area']), c=[r3(r['X']), r3(r['Y'])],
                           poly=[[r3(x), r3(y)] for x, y in poly]))
+    furn = [dict(k=str(it['type']), x=r3(it['X']), y=r3(it['Y']), w=r3(it.get('w') or 0.5), d=r3(it.get('d') or 0.5),
+                 a=r3(it.get('ang') or 0), h=TALL.get(it['type'])) for it in (P.items or []) if it.get('type')]
     return dict(v=1, W=r3(P.W), H=r3(P.H), t=r3(P.t), h=CLEAR_H, door_h=DOOR_H, win_h=WIN_H, sill=0.9,
-                walls=[[r3(a), r3(b), r3(c), r3(e)] for o, a, b, c, e in P.walls], ops=ops, rooms=rooms)
+                walls=[[r3(a), r3(b), r3(c), r3(e)] for o, a, b, c, e in P.walls], ops=ops, rooms=rooms, furn=furn)
 
 
 def plan_layout(P, comp=True):
@@ -480,7 +482,7 @@ def sheet_plan(c, P, meta, mode='plan', title='FLOOR PLAN', number='A-101', cuts
             _dim(c, T(0, a), T(0, b), l1, f'{b - a:.2f}', False, k)
     _dim(c, T(0, 0), T(0, P.H), l2, f'{P.H:.2f}', False, k)
     # título de vista, escala gráfica y panel de datos
-    sub = {'plan': 'Each space with its function and approximate net area. Furniture and fixtures are not drawn in this beta.',
+    sub = {'plan': 'Each space with its function and approximate net area. ' + ('Furniture on A-106.' if _CUR.get('movein') else 'Furniture and fixtures are not drawn in this beta.'),
            'furniture': 'Furniture read from the marketing image, redrawn at catalogue sizes. Indicative.',
            'movein': 'Furniture at catalogue sizes, the entry kept clear and what fits through the doors. Indicative: measure on site.',
            'finishes': 'Finishes read from the image texture; confirm against the developer specification.',
@@ -974,8 +976,10 @@ def _panel_plan(c, x, y, w, h):
     y = L.wrap(c, 'Openings tagged D-xx (doors) and W-xx (windows) as in the schedule on A-102.', x, y, w, size=6.0)
     if not SHOW_OBJECTS:
         y -= 1.5 * mm
-        y = L.wrap(c, 'Beta: furniture, appliances, fixtures and casework are left out on purpose until the models '
-                      'read them reliably. The drawing keeps what a quote needs: spaces, walls and openings.', x, y, w, size=6.0)
+        y = L.wrap(c, ('Furniture is drawn on A-106 with the move-in check. This drawing keeps what a quote needs: '
+                       'spaces, walls and openings.') if _CUR.get('movein') else
+                   ('Beta: furniture, appliances, fixtures and casework are left out on purpose until the models '
+                    'read them reliably. The drawing keeps what a quote needs: spaces, walls and openings.'), x, y, w, size=6.0)
     return y
 
 def _panel_finishes(c, x, y, w, h):
@@ -1048,7 +1052,8 @@ def _panel_cover(c, x, y, w, h):
               'segmentation models read walls, openings and what is inside each space (used only to name it); explicit '
               'drafting rules square the geometry, set the scale, draw every sheet and compute the quantities for '
               'quoting floors, walls, ceilings and openings. Nothing was measured on site.\n'
-              'Beta: furniture and fixtures are not drawn yet.\n'
+              + ('Furniture is redrawn at catalogue sizes on A-106, with a move-in check of the entry and the doors.\n'
+                 if _CUR.get('movein') else 'Beta: furniture and fixtures are not drawn yet.\n') +
               'Open source (Apache-2.0). Every rule can be read and changed.', x, y, w, size=6.3, leading=8.2)
     meta = _CUR.get('meta') or {}
     y -= 3 * mm
@@ -1346,7 +1351,8 @@ def sheet_schedules(c, P, meta, scale):
         f'3. Clear height {CLEAR_H:.2f} m with flat ceilings, door height {DOOR_H:.2f} m, window height {WIN_H:.2f} m: assumed. '
         'Recompute walls and ceilings if the developer states other heights.',
         '4. Space functions read from the labels printed on the plan when present; otherwise inferred by rules.',
-        '5. Beta: furniture, appliances, fixtures and casework are not drawn; the electrical sheet (A-105) is a proposal by rules.',
+        ('5. Furniture on A-106 is indicative, at catalogue sizes; fixtures and casework are not drawn; the electrical sheet (A-105) is a proposal by rules.'
+         if _CUR.get('movein') else '5. Beta: furniture, appliances, fixtures and casework are not drawn; the electrical sheet (A-105) is a proposal by rules.'),
         '6. ' + NOTE + '.']
     def _nlines(txt):
         n_, line = 0, ''
@@ -1467,7 +1473,8 @@ def sheet_cover(c, P, meta, index, image=None):
                'MEASURED: the scale (' + meta.get('scaled_from', 'declared area.').rstrip('.') + '), every length and area.',
                f'ASSUMED: clear height {CLEAR_H:.2f} m with flat ceilings, doors {DOOR_H:.2f} m, windows {WIN_H:.2f} m high, '
                'and the electrical proposal.',
-               'LEFT OUT IN THIS BETA: furniture, appliances, fixtures and casework, until they can be read reliably.',
+               ('FURNITURE: redrawn at catalogue sizes on A-106 with the move-in check. LEFT OUT: fixtures and casework.'
+                if _CUR.get('movein') else 'LEFT OUT IN THIS BETA: furniture, appliances, fixtures and casework, until they can be read reliably.'),
                NOTE.upper() + '.'):
         yy = L.wrap(c, s_, rx, yy, rw, size=6.3, leading=7.9) - 2
     c.showPage()
@@ -1535,7 +1542,7 @@ def make_pdf(model, out_pdf, project='Marketing floor plan', unit='Unit', area=N
     meta = dict(project=project, unit=unit, area=area or model.get('area_m2'), net=net, P=P, plan_layout=lay,
                 date=datetime.date.today().isoformat(), sheet_n=n)
     meta.update(scale_texts(model, P))
-    _CUR['meta'] = meta; _CUR['P'] = P
+    _CUR['meta'] = meta; _CUR['P'] = P; _CUR['movein'] = bool(fin and getattr(P, 'move_in', None))
     c = canvas.Canvas(out_pdf, pagesize=(PAGE_W, PAGE_H))
     c.setTitle(f'{project} — {unit} — architectural plan set')
     c.setAuthor('Zero Mouse Clicks')
