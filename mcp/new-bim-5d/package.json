@@ -1,6 +1,6 @@
 {
   "name": "new-bim-5d-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "New BIM 5D as an MCP server: a Revit (.rvt) or IFC model on your computer to quantities, budget, 4D schedule and Excel, for Claude Code, Claude Cowork, Codex or any MCP client.",
   "type": "module",
   "bin": {

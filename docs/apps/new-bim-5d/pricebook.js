@@ -174,6 +174,7 @@ export const RULES = [
   R('IFCRAMPFLIGHT', null, 'STR.RMP'),
   R('IFCFOOTING', null, 'SUB.FTG'),
   R('IFCPILE', null, 'SUB.PIL'),
+  R('IFCSLAB IFCCOLUMN IFCBUILDINGELEMENTPROXY', /pile.?cap|dado/, 'SUB.FTG'),   // pile caps first: their family names also start with SFD_
   R('IFCSLAB IFCCOLUMN IFCBUILDINGELEMENTPROXY', /sfd|drilled|pier|caisson|pile(?!.*cap)|pilote|shaft/, 'SUB.PIL'),
   R('IFCSLAB IFCBUILDINGELEMENTPROXY', /pile.?cap|footing|zapata|fndn|foundation|cimenta|dado/, 'SUB.FTG'),
   // walls
