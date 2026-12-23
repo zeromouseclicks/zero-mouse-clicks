@@ -12,7 +12,7 @@ const ABOUT = {
   plan: 'Show the plan view of one level, named as the user wrote it (e.g. "level 2", "roof").',
   go_to: 'Show the 4D model at a moment of the schedule: a date, a month, "day 40" or a percent like "50%".',
   set_date: 'Set the project start date or the progress cut-off date. Changes the schedule; undo by setting the old date again.',
-  display: 'Change what the 3D view shows: critical path, all activities, play the 4D, x-ray on/off, colour by cost, chapter, priced or model, top/front/iso view, fit, show all.',
+  display: 'Change what the 3D view shows: critical path, all activities, play the 4D, record the 4D as a video the user downloads (video_4d, about 20 s), x-ray on/off, colour by cost, chapter, priced or model, top/front/iso view, fit, show all.',
   settings: 'Switch the sample price base (Colombia COP or United States USD), the units (metric or imperial) or the app language (Spanish or English).',
   query: 'Answer a question on the open model\'s elements, from its own data: how many (count), what they cost (cost), their quantities (quantity) or when they are built (dates). Optional level.',
   what_if: 'Make a schedule activity take more days (negative: fewer) and report the new finish date. The user can undo it in the chat.',
@@ -25,7 +25,7 @@ const CHANGES = new Set(['set_date', 'what_if', 'set_value', 'settings']);
 export async function start(asst) {
   const mc = globalThis.document && document.modelContext;
   if (!mc || typeof mc.registerTool !== 'function') return false;
-  const tools = await fetch('/apps/new-bim-5d/tools.json?v=1').then((r) => r.json());
+  const tools = await fetch('/apps/new-bim-5d/tools.json?v=2').then((r) => r.json());
   for (const t of tools) {
     const f = t.function;
     await mc.registerTool({

@@ -2,7 +2,7 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
-import { initAssistant } from './assist.js?v=15';
+import { initAssistant } from './assist.js?v=16';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -607,6 +607,7 @@ function paint() {
     const st = state4d(e); if (st in counts) counts[st]++;
     if (st === 'none' && S.on4d) vis = vis && !S.cutMode && ghost;
     if (st === 'ghost' && !ghost) vis = false;
+    if (vid4d && vid4d.rise && (st === 'ghost' || st === 'none')) vis = false;   // in the 4D video the building rises from the ground: nothing unbuilt in the way
     const it = S.itemBy.get(e.key);
     let col = null;
     if (e.id === S.sel) col = C.sel;
@@ -935,6 +936,7 @@ $('cutoff').addEventListener('change', (e) => setCutoff(e.target.value));
 $('cutoff2').addEventListener('change', (e) => setCutoff(e.target.value));
 $('toCutBtn').addEventListener('click', () => { if (!S.sched) return; set4dDay(S.sched.cal.dayOf(S.cutoff), true); S.cutMode = true; paint(); label4d(); if (current !== 'gantt') view('model'); });
 let playT = 0;
+$('vid4dBtn').addEventListener('click', () => { video4d(); });
 $('playBtn').addEventListener('click', () => {
   if (playT) { cancelAnimationFrame(playT); playT = 0; $('playBtn').querySelector('span').textContent = 'Play'; return; }
   if (S.day >= S.sched.T) S.day = 0; $('playBtn').querySelector('span').textContent = 'Pause';
@@ -942,6 +944,75 @@ $('playBtn').addEventListener('click', () => {
   const stepF = (now) => { const d = Math.min(S.sched.T, d0 + (now - t0) / span * S.sched.T); set4dDay(Math.round(d)); if (d < S.sched.T) playT = requestAnimationFrame(stepF); else { playT = 0; $('playBtn').querySelector('span').textContent = 'Play'; } };
   playT = requestAnimationFrame(stepF);
 });
+/* ---------- the 4D as a video, in one step: the building rises with the schedule while the camera turns around it ----------
+   recorded in this browser (MP4 where it can, WebM elsewhere) with the date, the work under way and the planned spend */
+let vid4d = null;
+function video4d() {
+  if (!S.sched || !renderer) { toast(T('Open a model first')); return Promise.resolve(null); }
+  if (vid4d) { vid4d.cancel = true; return Promise.resolve(null); }
+  if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { toast(T('This browser cannot record video'), T('Try Chrome, Edge or Firefox on a computer')); return Promise.resolve(null); }
+  if (playT) $('playBtn').click();
+  const prevView = current; if (current !== 'model') view('model'); resize();   // the full-size 3D view, not the strip above the Gantt
+  const sc = S.sched, src = renderer.domElement, W = src.width - (src.width % 2), H = src.height - (src.height % 2);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  // the 3D canvas is see-through: paint the page's own background under it, or every frame would show through the next
+  const bg = [vp, app, document.body].map((x) => x && getComputedStyle(x).backgroundColor).find((c) => c && !/rgba\(.*,\s*0\)|transparent/.test(c)) || '#141318';
+  const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const type = types.find((x) => MediaRecorder.isTypeSupported(x)) || '';
+  const rec = new MediaRecorder(cv.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 8e6 } : undefined), chunks = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  // the camera: a slow half-turn around the whole model, a little higher at the end
+  const prev = { pos: camera.position.clone(), tgt: controls.target.clone(), day: S.day, on: S.on4d, cut: S.cutMode, iso: S.isolate, sel: S.sel };
+  S.isolate = null; S.sel = null; cam('iso');
+  const c0 = controls.target.clone(), off = camera.position.clone().sub(c0), R0 = Math.hypot(off.x, off.z), y0 = off.y, a0 = Math.atan2(off.z, off.x);
+  const pv = E.pvCurve(sc, null, 1), bac = pv.length ? pv[pv.length - 1][1] : 0, name = S.models.length ? S.models[0].name.replace(/\.(rvt|ifc)$/i, '') : 'Project';
+  const HOLD0 = 1.5, RISE = Math.max(12, Math.min(24, sc.T / 12)), HOLD1 = 3, TT = HOLD0 + RISE + HOLD1;
+  const btn = $('vid4dBtn'), lbl = btn && btn.querySelector('span');
+  if (btn) btn.classList.add('rec'); if (lbl) lbl.textContent = T('Stop');
+  controls.enabled = false;
+  const job = vid4d = { cancel: false }; const gridWas = grid && grid.visible; if (grid) grid.visible = false;   // the floor grid shimmers on video
+  return new Promise((res) => {
+    rec.onstop = () => {
+      vid4d = null; controls.enabled = true; if (grid) grid.visible = gridWas; paint(); if (btn) btn.classList.remove('rec'); if (lbl) lbl.textContent = T('4D video');
+      camera.position.copy(prev.pos); controls.target.copy(prev.tgt); controls.update(); S.isolate = prev.iso; S.sel = prev.sel; if (prevView !== current) view(prevView);
+      if (job.cancel) { set4dDay(prev.day); toast(T('Video stopped')); return res(null); }
+      const blob = new Blob(chunks, { type: (type || 'video/webm').split(';')[0] }), ext = /mp4/.test(blob.type) ? 'mp4' : 'webm', fname = baseName() + '-4d.' + ext;
+      let file = null; try { file = new File([blob], fname, { type: blob.type }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] }) && /iP(hone|ad)|Android/i.test(navigator.userAgent)) navigator.share({ files: [file], title: name + ' · 4D' }).catch(() => save(blob, fname));
+      else save(blob, fname);
+      toast(T('4D video ready'), ext.toUpperCase() + ' · ' + (blob.size / 1048576).toFixed(1) + ' MB · ' + T('made in this browser, nothing uploaded'));
+      res(blob);
+    };
+    let t0 = null;
+    const step = (now) => {
+      if (t0 == null) t0 = now;
+      const t = (now - t0) / 1000;
+      if (job.cancel || t > TT) { rec.state !== 'inactive' && rec.stop(); return; }
+      const u = Math.max(0, Math.min(1, (t - HOLD0) / RISE)), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      if (!job.rise && t >= HOLD0) { job.rise = true; paint(); }       // first the whole building, faint; then it rises from the ground
+      const day = Math.round(e * sc.T); if (day !== S.day || !S.on4d) set4dDay(day);
+      const a = a0 + (t / TT) * Math.PI * 0.55, R = R0 * (1.02 - 0.08 * (t / TT));
+      camera.position.set(c0.x + Math.cos(a) * R, c0.y + y0 * (0.9 + 0.25 * (t / TT)), c0.z + Math.sin(a) * R); controls.target.copy(c0); camera.lookAt(c0);
+      // frame: the 3D view, then the captions
+      g.fillStyle = bg; g.fillRect(0, 0, W, H); g.drawImage(src, 0, 0, W, H);
+      const k = Math.max(12, Math.round(H / 40)), pad = k * 1.2, bw = Math.min(W - pad * 2, k * 30);
+      const spent = (pv[Math.min(pv.length - 1, day)] || [0, 0])[1], now4 = sc.acts.filter((x) => x.dur > 0 && x.es <= day && day < x.ef).sort((x, y) => (y.cost || 0) - (x.cost || 0)).slice(0, 2).map((x) => x.name);
+      g.fillStyle = 'rgba(10,10,14,.74)'; g.beginPath(); (g.roundRect ? g.roundRect(pad, H - pad - k * 5.6, bw, k * 5.6, k * 0.6) : g.rect(pad, H - pad - k * 5.6, bw, k * 5.6)); g.fill();
+      g.fillStyle = '#fff'; g.font = `600 ${k * 1.1}px Inter, system-ui, sans-serif`; g.fillText(fd(dayDate(day)), pad + k, H - pad - k * 3.9);
+      g.fillStyle = 'rgba(255,255,255,.72)'; g.font = `400 ${Math.round(k * 0.8)}px Inter, system-ui, sans-serif`;
+      g.textAlign = 'right'; g.fillText(T('day') + ' ' + day + ' / ' + sc.T, pad + bw - k, H - pad - k * 3.9); g.textAlign = 'left';
+      g.fillText((now4.length ? now4.join(' · ') : (day >= sc.T ? T('Finished') : '')).slice(0, 70), pad + k, H - pad - k * 2.6);
+      const by = H - pad - k * 1.5, bx = pad + k, bl = bw - k * 2;
+      g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(bx, by, bl, k * 0.4); g.fillStyle = '#9b84ff'; g.fillRect(bx, by, bl * (bac ? spent / bac : day / sc.T), k * 0.4);
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `500 ${Math.round(k * 0.72)}px Inter, system-ui, sans-serif`;
+      g.fillText(T('Planned spend') + ' ' + money(spent) + ' ' + T('of') + ' ' + money(bac), bx, by - k * 0.35);
+      g.font = `600 ${Math.round(k * 0.95)}px Inter, system-ui, sans-serif`; g.fillStyle = '#fff'; g.fillText(name.slice(0, 48), pad, pad + k);
+      g.font = `500 ${Math.round(k * 0.62)}px "JetBrains Mono", monospace`; g.fillStyle = 'rgba(255,255,255,.6)'; g.textAlign = 'right'; g.fillText('zeromouseclicks.com · New BIM 5D', W - pad, H - pad); g.textAlign = 'left';
+      requestAnimationFrame(step);
+    };
+    set4dDay(0); rec.start(500); requestAnimationFrame(step);
+  });
+}
 function set4d(on) { S.on4d = on; $('on4d').checked = on; $('date4d').hidden = !on; if (!on) S.cutMode = false; label4d(); paint(); }
 function set4dDay(d, keepCut) { if (!S.sched) return; S.day = d; if (!keepCut) S.cutMode = false; $('day4d').value = d; if (!S.on4d) set4d(true); else { label4d(); paint(); } moveDateLine(); }
 function label4d() {
@@ -1512,7 +1583,7 @@ const asst = initAssistant({
   pickBase: () => $('xfile').click(), addModel: () => { addMode = true; $('file').click(); }, openFile: () => { addMode = false; $('file').click(); }, openSample,
   ribbon: (t) => ribbon(t, true), view, current: () => current, budgetTab, money, moneyC, moneyP, fint, areaF, areaL, R, fd, iso: E.iso, pct, ratio,
   evm: () => evmNow(), sampleProgress: () => $('sampleProg').click(), setCutoff, setStart: (d) => { S.settings.start = d; saveSettings(); recompute(); },
-  setCrit, play: () => { if (current !== 'gantt') view('model'); $('playBtn').click(); }, set4dDay, dayDate,
+  setCrit, play: () => { if (current !== 'gantt') view('model'); $('playBtn').click(); }, set4dDay, dayDate, video4d,
   catName: (e) => catOf(e.cls)[0], isolate: (ids) => { S.isolate = new Set(ids); S.sel = null; app.classList.remove('sel'); if (current !== 'gantt') view('model'); paint(); fitIds(S.isolate); showProps(); $('propsClose').hidden = false; },
   showAll: showAllModel, contact: () => contact(true),
   findLevel, plan: (name) => { level = name; $('levelSel').value = name; $('planBtn').click(); },
@@ -1532,7 +1603,7 @@ const asst = initAssistant({
   setDur: (k, v) => { if (v == null) delete S.durs[k]; else S.durs[k] = Math.max(0, Math.round(v)); saveDurs(); recompute(); },
 });
 // AI agents in the browser (WebMCP, where Chrome offers it) can call the assistant's functions
-if (document.modelContext) import('./webmcp.js?v=1').then((m) => m.start(asst)).catch((e) => console.warn('WebMCP:', e));
+if (document.modelContext) import('./webmcp.js?v=2').then((m) => m.start(asst)).catch((e) => console.warn('WebMCP:', e));
 document.addEventListener('langchange', () => { asst.hello(); fillExportRow(); if (S.loaded) { $$('.need').forEach((b) => (b.disabled = false)); recompute(); } });
 window.N5D = { S, view, select, recompute, THREE, set4dDay, asst };
 
