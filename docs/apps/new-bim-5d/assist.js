@@ -167,7 +167,7 @@ export function initAssistant(A) {
     if (!A.S.loaded) return needModel();
     const sc = A.S.sched; A.view('gantt');
     say(L(`<b>${sc.T} working days</b>, from ${A.fd(sc.start)} to <b>${A.fd(sc.finish)}</b> (${sc.acts.length} activities, ${sc.acts.filter((a) => a.crit).length} on the critical path).`, `<b>${sc.T} días hábiles</b>, del ${A.fd(sc.start)} al <b>${A.fd(sc.finish)}</b> (${sc.acts.length} actividades, ${sc.acts.filter((a) => a.crit).length} en la ruta crítica).`),
-      [[L('Critical path', 'Ruta crítica'), 'critical path'], [L('Play the 4D', 'Reproducir el 4D'), 'play 4d'], [L('Schedule to Excel', 'Programación a Excel'), 'export schedule excel']]);
+      [[L('Critical path', 'Ruta crítica'), 'critical path'], [L('Play the 4D', 'Reproducir el 4D'), 'play 4d'], [L('4D video', 'Video 4D'), 'video 4d'], [L('Schedule to Excel', 'Programación a Excel'), 'export schedule excel']]);
     return true;
   });
   add((t) => /expensive|costos[oa]s|car[oa]s|mayor(es)? costo|biggest|largest|top items|mas cuesta|cuestan mas|principales items/.test(t), () => {
@@ -193,6 +193,13 @@ export function initAssistant(A) {
   add((t) => /\b(start|starts|empiez\w*|empez\w*|inici\w*|arranc\w*|comienz\w*)\b/.test(t) && dateOf(t), (t) => { if (!A.S.loaded) return needModel(); const d = dateOf(t); A.setStart(d); A.view('gantt'); say(L(`The work now starts on <b>${A.fd(d)}</b> and finishes on <b>${A.fd(A.S.sched.finish)}</b>.`, `La obra ahora empieza el <b>${A.fd(d)}</b> y termina el <b>${A.fd(A.S.sched.finish)}</b>.`)); return true; });
 
   /* 4D */
+  add((t) => /\b(videos?|clip|mp4|grab\w*|record\w*|film\w*)\b/.test(t), () => {
+    if (!A.S.loaded) return needModel();
+    A.video4d();
+    say(L('Recording the 4D video: the building rises with the schedule while the camera turns around it. It is saved when it ends (about 20 s); ask me again to stop.',
+          'Grabando el video 4D: el edificio sube con la programación mientras la cámara gira. Se guarda al terminar (unos 20 s); pídemelo otra vez para detenerlo.'));
+    return true;
+  });
   add((t) => /critical|critic[oa]/.test(t), (t) => { if (!A.S.loaded) return needModel(); A.setCrit(!/\b(all|todas|off|quita\w*|hide)\b/.test(t)); const n = A.S.sched.acts.filter((a) => a.crit).length; say(L(`Showing the <b>${n} critical activities</b>: any delay in them delays the finish.`, `Se muestran las <b>${n} actividades críticas</b>: cualquier retraso en ellas retrasa el final.`), [[L('All activities', 'Todas las actividades'), 'critical off']]); return true; });
   add((t) => /\b(play|reproduc\w*|simula\w*|anima\w*|pause|pausa)\b|watch it|ver como se construye|construir el edificio|build it/.test(t), () => { if (!A.S.loaded) return needModel(); A.play(); say(L('Playing the construction sequence. Ask me again to pause.', 'Reproduciendo la secuencia constructiva. Pídemelo otra vez para pausar.')); return true; });
   named = 'go_day';
@@ -321,7 +328,7 @@ export function initAssistant(A) {
   const GCMD = {
     tell: { k: 'what', v: { cost: 'how much', duration: 'how long', most_expensive: 'most expensive', progress: 'spi cpi' } },
     view: { k: 'name', v: { model: '3d', budget: 'budget', unit_prices: 'apu', not_priced: 'not priced', schedule: 'schedule', control: 'control', dashboard: 'dashboard', price_base: 'price base', quantities: 'quantities', rfi: 'rfi', help: 'faq' } },
-    display: { k: 'option', v: { critical_path: 'critical', all_activities: 'critical off', play: 'play', xray_on: 'x-ray', xray_off: 'x-ray off', color_cost: 'colour cost', color_chapter: 'colour chapter', color_priced: 'colour priced', color_model: 'colour model', top: 'top view', front: 'front view', fit: 'fit', iso: 'iso', show_all: 'show all' } },
+    display: { k: 'option', v: { critical_path: 'critical', all_activities: 'critical off', play: 'play', video_4d: 'video 4d', xray_on: 'x-ray', xray_off: 'x-ray off', color_cost: 'colour cost', color_chapter: 'colour chapter', color_priced: 'colour priced', color_model: 'colour model', top: 'top view', front: 'front view', fit: 'fit', iso: 'iso', show_all: 'show all' } },
     settings: { k: 'set', v: { prices_colombia: 'colombia', prices_usa: 'usd', units_imperial: 'imperial', units_metric: 'metric', spanish: 'spanish', english: 'english' } },
     app: { k: 'do', v: { open_sample: 'open the sample', open_file: 'open my model', add_model: 'add model', upload_prices: 'upload my prices', price_template: 'template', example_progress: 'example progress', tour: 'tour', help: 'help', contact: 'contact' } },
   };

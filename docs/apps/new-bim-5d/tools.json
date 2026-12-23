@@ -189,6 +189,7 @@
        "critical_path",
        "all_activities",
        "play",
+       "video_4d",
        "xray_on",
        "xray_off",
        "color_cost",
