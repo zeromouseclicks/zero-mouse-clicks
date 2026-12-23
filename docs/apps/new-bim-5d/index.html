@@ -35,6 +35,7 @@
   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js": "sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk",
   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js": "sha384-aJoe4qqS/DgF2jh9njAuvA6QIveJYoCuYOfYjdFY8P3eawzmc9bEQ40jq2TvOyuP",
   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js": "sha384-Lq1Wl94so5JCKGDvezrdVMJhdeKQkwb8iwRo59QrPPd61CnrCJZLxYmFlQ8ZuOKR",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js": "sha384-9ItPPH2vgKbkvgrqTKq7ptGYe+WuAnqlZtlqleJW4/CJjnM5R7C+efD6iS7ADPJ9",
   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js": "sha384-wOjwauvHlJO7K6APr7FmMGH2nupQa3Ndzas9bJZhsAMOK055efJud8ns4aYmASKv",
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js": "sha384-xFDNfwR3J/vPYzGjMr1VSM8LHIcA+ii2Ha4x+6WAuISKpT9I0dxgF/mVQW+I0kSd",
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0/dist/transformers.min.js": "sha384-3TA7bWonh/FGdhkvnr9EMFCoFqikJ5aJQEV8RlUgOmBFIF9z3W+h67aRdQPRxN9d",
@@ -110,7 +111,7 @@
       </div><span class="zs-glabel">Plans and sections</span></div>
       <div class="zs-group"><div class="zs-tools">
         <button class="zs-tool need" type="button" id="measBtn" title="Measure: click two points on the model" disabled><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z M7 13l2 2 M10 10l2 2 M13 7l2 2"/></svg><span>Measure</span></button>
-        <label class="field"><span>Colour by</span><select id="colorSel" disabled><option value="model">Model colours</option><option value="chapter">Budget chapter</option><option value="cost">Cost per element</option><option value="priced">Priced or not</option></select></label>
+        <label class="field"><span>Colour by</span><select id="colorSel" disabled><option value="real" selected>Materials</option><option value="model">Model colours</option><option value="chapter">Budget chapter</option><option value="cost">Cost per element</option><option value="priced">Priced or not</option></select></label>
         <label class="tgl"><input type="checkbox" id="xray"><span>X-ray</span></label>
         <label class="tgl"><input type="checkbox" id="edges" checked><span>Edges</span></label>
       </div><span class="zs-glabel">Tools</span></div>
@@ -351,7 +352,7 @@
 </div>
 
 <script src="/apps/tour.js?v=2"></script>
-<script src="/apps/new-bim-5d/i18n-es.js?v=15"></script>
+<script src="/apps/new-bim-5d/i18n-es.js?v=16"></script>
 <script src="/apps/new-bim-5d/pwa.js?v=1"></script>
 <script src="/apps/new-bim-5d/i18n.js?v=2"></script>
 <script>
@@ -372,6 +373,6 @@
   setTimeout(function () { if (!window.N5D) window.__5dFail('The app did not start (app.js did not finish loading).'); }, 20000);
 })();
 </script>
-<script type="module" src="/apps/new-bim-5d/app.js?v=19" onerror="__5dFail('Could not load app.js or one of its parts (network, blocked file or integrity check).')"></script>
+<script type="module" src="/apps/new-bim-5d/app.js?v=20" onerror="__5dFail('Could not load app.js or one of its parts (network, blocked file or integrity check).')"></script>
 </body>
 </html>
