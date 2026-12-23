@@ -1359,6 +1359,16 @@
     });
     return client;
   }
+  // faster the first time: on a computer with a good connection the engine (about 30 MB, kept by the browser for next
+  // visits) starts loading a few seconds after the page opens, while the person finds their plan. Phones, data-saver
+  // and slow connections still wait for the image, so nobody pays for a download they did not ask for.
+  (function () {
+    var c = navigator.connection || {}, slow = c.saveData || /(^|-)2g|3g/.test(c.effectiveType || '') || (navigator.deviceMemory && navigator.deviceMemory < 4);
+    if (touch || slow) return;
+    var go = function () { engine().then(function (Z) { Z.warm(); }, function () {}); };
+    var later = function () { setTimeout(function () { (window.requestIdleCallback || function (f) { f(); })(go, { timeout: 3000 }); }, 4000); };
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
+  })();
   function pick(f) {
     if (!f || busy) return;
     if (f.type && !/^image\//.test(f.type)) { say('Use an image: JPG, PNG or WEBP. For a PDF brochure, take a screenshot of the plan.', true); drop.classList.add('bad'); return; }
@@ -1610,6 +1620,7 @@
     }
     function findPlans(page, auto) {
       if (busyPg) return; busyPg = true;
+      engine().then(function (Z) { Z.warm(); }, function () {});   // a link pasted: the plan is on its way, so is the engine
       pgc.hidden = true; pgc.innerHTML = '';
       pgsay('Reading the page for floor plans…');
       fetch(FN + 'mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
