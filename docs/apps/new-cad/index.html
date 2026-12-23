@@ -17,6 +17,7 @@
 }
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="origin-trial" content="AiLTvL5Zlp6HPidYPFnozdOprnq39GIsulPNVIQS8ySc7EGh2J4IN1QK3WZHYy0ZgJt1fuAz2dKzHxxt9k2qXg4AAABTeyJvcmlnaW4iOiJodHRwczovL3plcm9tb3VzZWNsaWNrcy5jb206NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTgxMTIwMzIwMH0=">  <!-- WebMCP (document.modelContext) for AI agents in Chrome; token of zeromouseclicks.com -->
 <title>New CAD: brochure floor plan to architectural plan set — Zero Mouse Clicks</title>
 <meta name="description" content="Turn the floor plan image from a brochure or listing into an architectural plan set: seven A3 sheets in one PDF, with the floor, wall and ceiling areas to quote. Free, open source, runs in your browser.">
 <link rel="canonical" href="https://zeromouseclicks.com/apps/new-cad/">
@@ -1655,6 +1656,11 @@
     });
     pgurl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('pggo').click(); } });
 
+    // the same two ways in, for AI agents in the browser (webmcp.js)
+    window.ZMCLink = {
+      image: function (u, a, un) { setArea(a, un); return loadPlan(u, true, 'Loading the floor plan an AI agent sent…'); },
+      page: function (u, a, un) { setArea(a, un); pgurl.value = u; findPlans(u, true); }
+    };
     var src = q.get('plan'), page = q.get('page');
     if (src && /^https?:\/\//i.test(src)) {
       setArea(q.get('area'), q.get('unit'));
@@ -1814,6 +1820,7 @@
 <script src="/howto.js?v=2" defer></script>
 <script src="/apps/tour.js?v=2" defer></script>
 <script src="/apps/new-cad/cad.js?v=3" defer></script>
+<script src="/apps/new-cad/webmcp.js?v=1" defer></script>
 <script src="/app/quote.js?v4" defer></script>
 </body>
 </html>
