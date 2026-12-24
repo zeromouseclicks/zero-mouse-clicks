@@ -3,7 +3,7 @@
    which picks one of the routines below; key-word rules stay as the backup when the model is unsure or cannot load.
    Nothing is sent anywhere. initAssistant(api) receives the app's own functions. */
 import * as brain from './brain.js?v=3';
-import * as gemma from './gemma.js?v=10';
+import * as gemma from './gemma.js?v=11';
 import * as own from './own.js?v=1';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -481,7 +481,7 @@ export function initAssistant(A) {
   add((t) => /^(price|quantity) \d+(-\d+)+ -?\d+$/.test(t), (t) => { const [f, w, v] = t.split(' '); return gset({ field: f, item: w, value: v }); });
   add((t) => undo.length && /^(undo|deshacer)( (that|this|the|ese|este|el))? (change|cambio)$|^(undo|deshacer)$/.test(t), () => { const u = undo.pop(); if (u[0] === 'items') A.setItems(u[1], u[2]); else A.setDur(u[0], u[1] == null ? null : u[1]); say(L('Change undone.', 'Cambio deshecho.')); return true; });
   /* ---- which model reads what is typed: Plumb Mini (built in), Plumb (downloaded once) or the user's own model ---- */
-  const MINI = 'Plumb Mini 1.0', BIG = 'Plumb 1.0';   // after retraining: 1.1; a bigger model or new abilities: 2.0
+  const MINI = 'Plumb Mini 1.0', BIG = 'Plumb 1.1';   // after retraining: 1.1; a bigger model or new abilities: 2.0
   const MK = '5d:ai';
   let mode = (() => { try { return localStorage.getItem(MK) || (gemma.wanted() ? 'plumb' : 'mini'); } catch (e) { return 'mini'; } })();
   let menuOpen = false, setupOpen = false, pct = 0;
