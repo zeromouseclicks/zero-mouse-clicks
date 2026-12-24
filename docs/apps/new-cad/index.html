@@ -211,6 +211,10 @@
   .v3fr { list-style:none; margin:0; padding:0; } .v3fr li { padding:7px 0; border-top:1px solid #2a2a27; line-height:1.4; } .v3fr li b { display:block; }
   .v3fr .ok b::before { content:'\2713  '; color:#3fb950; } .v3fr .tight b::before { content:'!  '; color:#d29922; } .v3fr .no b::before { content:'\2717  '; color:#e5484d; } .v3fr .error b::before { content:'?  '; color:var(--mute); }
   .v3fr span { color:var(--mute); } .v3fp svg { width:100%; height:auto; margin-top:8px; border-radius:8px; background:#141416; } .v3fn { color:var(--mute); font-size:11px; margin:8px 0 0; }
+  .v3fr .v3mk { margin-top:6px; background:#2f81f7; color:#fff; border:0; border-radius:6px; padding:5px 10px; font:inherit; cursor:pointer; } .v3fr .v3mk:hover { background:#1f6feb; }
+  .v3fm { margin-top:10px; padding-top:10px; border-top:1px solid #2a2a27; } .v3fm svg { width:100%; height:auto; background:#141416; border-radius:8px; }
+  .v3fm table { width:100%; border-collapse:collapse; font-size:11.5px; margin:8px 0; } .v3fm td, .v3fm th { padding:3px 4px; border-bottom:1px solid #2a2a27; text-align:left; } .v3fm td.n, .v3fm th.n { text-align:right; }
+  .v3fm ul { margin:6px 0; padding-left:18px; color:var(--mute); } .v3fm .v3fd { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; } .v3fm .v3fd button { background:#26262a; color:var(--fg); border:1px solid #3a3a36; border-radius:6px; padding:5px 10px; font:inherit; cursor:pointer; }
   @media (max-width: 700px) { .v3f { top:auto; bottom:44px; max-height:55%; } }
   .v3t #v3vid.rec { border-color:#e5484d; color:#fff; background:rgba(229,72,77,.35); } .v3t #v3x { font-size:16px; line-height:1; padding:6px 11px; }
   .v3h { position:absolute; left:50%; transform:translateX(-50%); bottom:10px; max-width:calc(100% - 24px); width:max-content; margin:0; padding:5px 11px; border-radius:999px; background:rgba(0,0,0,.6); backdrop-filter:blur(6px); color:#d7d5cf; font-size:10.5px; text-transform:none; letter-spacing:.02em; text-align:center; }
@@ -542,6 +546,7 @@
     <button type="button" class="v3fgo" id="v3fGo">Check every door</button>
     <ul class="v3fr" id="v3fR"></ul>
     <div class="v3fp" id="v3fP"></div>
+    <div class="v3fm" id="v3fM" hidden></div>
     <p class="v3fn">Doors read from the brochure, 7 cm less for the leaf. Straight carries only: measure on site before you buy.</p>
   </div>
   <p class="v3h mono" id="v3h">Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.</p>
@@ -1168,7 +1173,7 @@
     function m2(v) { return v.toFixed(2); }
     function doorName(d) { return d.entry ? 'the front door' : 'the door to ' + (d.to ? d.to.name.charAt(0) + d.to.name.slice(1).toLowerCase() : 'its space'); }
     function showFit() {
-      var R = $('v3fR'), P = $('v3fP'); R.innerHTML = ''; P.innerHTML = '';
+      var R = $('v3fR'), P = $('v3fP'); R.innerHTML = ''; P.innerHTML = ''; $('v3fM').hidden = true;
       if (!fitRes) return;
       var bad = [];
       fitRes.rows.forEach(function (x) {
@@ -1178,15 +1183,45 @@
         var why = !d ? 'No door found on the way in.'
           : x.status === 'fits' ? 'Gets in ' + x.how + ': ' + m2(x.min) + ' m through ' + m2(d.clear) + ' m clear at ' + doorName(d) + ', the narrowest on its way.'
           : x.status === 'tight' ? 'Only just: ' + m2(x.min) + ' m through ' + m2(d.clear) + ' m clear at ' + doorName(d) + '. Take the door leaf off for 7 cm more.'
-          : 'Does not get in: ' + m2(x.min) + ' m against ' + m2(d.clear) + ' m clear at ' + doorName(d) + '. Look for one that comes apart, or measure that door.';
+          : 'Does not get in: ' + m2(x.min) + ' m against ' + m2(d.clear) + ' m clear at ' + doorName(d) + '. Make it to measure below, look for one that comes apart, or measure that door.';
         if (x.status === 'no' && d) bad.push(d);
         li.className = x.status === 'fits' ? 'ok' : x.status; li.innerHTML = '<b></b><span></span>';
         li.firstChild.textContent = nm + ' · ' + sz + ' → ' + where;
         li.lastChild.textContent = why + (x.placed ? (x.replaced ? ' Drawn where the plan had its ' + x.replaced.replace('_', ' ') + '.' : ' Drawn against a wall.') : ' No free place for it in that space.');
+        if (x.status === 'no' && window.ZMCMade) {
+          var mk = document.createElement('button'); mk.type = 'button'; mk.className = 'v3mk'; mk.textContent = 'Make it to measure';
+          mk.title = 'Redraw it as flat-pack plywood modules that go in as panels, with a cut list and a DXF';
+          mk.addEventListener('click', function () { made(x); }); li.appendChild(mk);
+        }
         R.appendChild(li);
       });
       var ways = []; fitRes.rows.forEach(function (x) { (x.way || []).forEach(function (d) { if (!ways.some(function (w) { return w.c[0] === d.c[0] && w.c[1] === d.c[1]; })) ways.push({ c: d.c, bad: bad.some(function (b) { return b.c[0] === d.c[0] && b.c[1] === d.c[1]; }) }); }); });
       P.innerHTML = window.ZMC3D.planSvg(lastScene, fitRes.furn, ways);
+    }
+    // «make it to measure»: the piece as flat-pack modules, its cut list and a DXF for the saw shop
+    function save(name, text, type) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+    function made(x) {
+      var M = window.ZMCMade, it = x.it, r = M.plan(it, x.limit), box = $('v3fM'), nm = it.name.charAt(0).toUpperCase() + it.name.slice(1);
+      var base = (it.name || 'piece').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'piece';
+      var th = r.sheets.filter(function (q) { return q.t === 18; }).length, tn = r.sheets.length - th;
+      var h = '<b>' + nm + ', to measure</b><p>' + (r.kind === 'sofa'
+        ? r.modules + ' seat module' + (r.modules > 1 ? 's' : '') + ', two arms and ' + (r.modules > 1 ? 'their backs' : 'a back') + ', in 18 mm plywood. Each part goes in flat and is bolted together in the room; foam and covers are bought.'
+        : r.modules + ' module' + (r.modules > 1 ? 's' : '') + ' of ' + r.mw + ' mm in 18 mm plywood, carried in as panels and put together in the room with cam locks.' + (r.capped ? ' Depth kept to ' + r.md + ' mm, as deep as a cabinet usually goes.' : ''))
+        + (r.passes ? ' The widest panel is ' + Math.max.apply(null, r.parts.map(function (p) { return p.b; })) + ' mm, so every panel goes in on its edge.' : ' Some panels are taller than the door head: carry them in at an angle or have them cut in two.') + '</p>';
+      h += M.svg(it, r);
+      h += '<table><thead><tr><th>Part</th><th class="n">Qty</th><th class="n">mm</th></tr></thead><tbody>';
+      r.parts.forEach(function (p) { h += '<tr><td>' + p.name + (p.t !== 18 ? ' (' + p.t + ' mm)' : '') + '</td><td class="n">' + p.qty + '</td><td class="n">' + p.a + ' × ' + p.b + '</td></tr>'; });
+      h += '</tbody></table><ul>' + r.hardware.map(function (q) { return '<li>' + q + '</li>'; }).join('') + '</ul>';
+      h += '<p>' + th + ' sheet' + (th > 1 ? 's' : '') + ' of 18 mm' + (tn ? ' and ' + tn + ' of 6 mm' : '') + ', 2440 × 1220 mm.</p>';
+      h += '<div class="v3fd"><button type="button" data-f="csv">Cut list (CSV)</button><button type="button" data-f="dxf">Panels (DXF)</button></div>';
+      h += '<p class="v3fn">An indicative design: have a carpenter check it before cutting. Wall-fix anything tall.</p>';
+      box.innerHTML = h; box.hidden = false;
+      box.querySelector('[data-f=csv]').addEventListener('click', function () { save(base + '-cut-list.csv', M.csv(it, r), 'text/csv'); });
+      box.querySelector('[data-f=dxf]').addEventListener('click', function () { save(base + '-panels.dxf', M.dxf(r), 'application/dxf'); });
+      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     $('v3fit').addEventListener('click', function () {
       var f = $('v3f'); f.hidden = !f.hidden; $('v3fit').classList.toggle('on', !f.hidden);
@@ -1846,6 +1881,7 @@
 <script src="/apps/tour.js?v=2" defer></script>
 <script src="/apps/new-cad/cad.js?v=3" defer></script>
 <script src="/apps/new-cad/webmcp.js?v=1" defer></script>
+<script src="/apps/new-cad/tomeasure.js?v=1" defer></script>
 <script src="/app/quote.js?v4" defer></script>
 </body>
 </html>
