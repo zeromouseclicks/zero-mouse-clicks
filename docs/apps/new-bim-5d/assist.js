@@ -19,6 +19,10 @@ const CATS = [
   [/\b(pipes?|piping|tuberias?|tubos?)\b/, 'Pipes'], [/\b(fittings?|accesorios?)\b/, 'Pipe fittings'], [/\b(ducts?|ductos?)\b/, 'Ducts'], [/\b(lights?|lighting|luminarias?|lamparas?)\b/, 'Lighting fixtures'],
   [/\b(mullions?|perfiles?|parteluces?)\b/, 'Mullions and members'], [/\b(panels?|glazing|paneles?|vidrios?)\b/, 'Panels and glazing'], [/\b(elevators?|ascensores?)\b/, 'Elevators'], [/\b(rooms?|spaces?|espacios?|recintos?)\b/, 'Rooms'],
 ];
+/* site words for materials (the model's materials and type names are English) */
+const MATS = [[/^(concreto|hormigon|cemento)s?$/, 'concrete'], [/^(hierro|acero|varillas?|refuerzo|metal(ica)?)$/, 'steel'], [/^(madera)s?$/, 'wood'],
+  [/^(vidrio|cristal)(es)?$/, 'glass'], [/^(ladrillos?|mamposteria|bloques?)$/, 'masonry'], [/^(yeso|drywall|pa[nñ]ete)$/, 'gypsum'], [/^(aluminio)$/, 'aluminum']];
+const enMat = (w) => { const m = MATS.find(([re]) => re.test(w)); return m ? m[1] : w; };
 const MONTHS = { jan: 0, january: 0, ene: 0, enero: 0, feb: 1, february: 1, febrero: 1, mar: 2, march: 2, marzo: 2, apr: 3, april: 3, abr: 3, abril: 3, may: 4, mayo: 4, jun: 5, june: 5, junio: 5,
   jul: 6, july: 6, julio: 6, aug: 7, august: 7, ago: 7, agosto: 7, sep: 8, sept: 8, september: 8, septiembre: 8, setiembre: 8, oct: 9, october: 9, octubre: 9, nov: 10, november: 10, noviembre: 10, dec: 11, december: 11, dic: 11, diciembre: 11 };
 
@@ -260,7 +264,7 @@ export function initAssistant(A) {
   add((t) => A.S.loaded && (catIn(t).length || /\b(find|search|busca\w*|show me|muestra\w*|ensena\w*|where|donde|select|selecciona\w*|ver)\b\s+\S/.test(t)), (t) => {
     let cs = catIn(t), ids;
     if (cs.length) ids = A.S.els.filter((e) => cs.includes(A.catName(e))).map((e) => e.id);
-    else { const w = t.replace(/\b(find|search|busca\w*|show me|muestra\w*|ensena\w*|where|donde|are|is|esta\w*|the|los|las|el|la|me|select|selecciona\w*|ver)\b/g, ' ').trim(); ids = w.length > 1 ? A.S.els.filter((e) => norm((e.type || '') + ' ' + (e.name || '') + ' ' + (e.material || '')).includes(w)).map((e) => e.id) : []; cs = [w]; }
+    else { const w = t.replace(/\b(find|search|busca\w*|show me|muestra\w*|ensena\w*|where|donde|are|is|esta\w*|the|los|las|el|la|me|select|selecciona\w*|ver)\b/g, ' ').trim(); ids = w.length > 1 ? A.S.els.filter((e) => norm((e.type || '') + ' ' + (e.name || '') + ' ' + (e.material || '')).includes(enMat(w))).map((e) => e.id) : []; cs = [w]; }
     if (!ids.length) { say(L(`Nothing in the model matches “${escH(cs.join(', '))}”.`, `Nada en el modelo coincide con “${escH(cs.join(', '))}”.`)); return true; }
     A.isolate(ids); say(L(`<b>${A.fint(ids.length)}</b> elements shown in 3D. Click one for its cost and dates.`, `<b>${A.fint(ids.length)}</b> elementos resaltados en 3D. Haz clic en uno para ver su costo y fechas.`), [[L('Show everything', 'Mostrar todo'), 'show all']]);
     return true;
@@ -362,7 +366,7 @@ export function initAssistant(A) {
     let els = A.S.els, lv = null, what = a.what ? norm(String(a.what)) : '';
     if (what && !/^(all|everything|todo|todos|elements?|elementos?|model|modelo)$/.test(what)) {
       const cs = catIn(what);
-      els = cs.length ? els.filter((e) => cs.includes(A.catName(e))) : els.filter((e) => norm((e.type || '') + ' ' + (e.name || '') + ' ' + (e.material || '')).includes(what));
+      els = cs.length ? els.filter((e) => cs.includes(A.catName(e))) : els.filter((e) => norm((e.type || '') + ' ' + (e.name || '') + ' ' + (e.material || '')).includes(enMat(what)));
     }
     if (a.level) { lv = levelOf(a.level); if (!lv) return { els: [], lv: null, badLevel: a.level }; els = els.filter((e) => e.level === lv); }
     return { els, lv };
