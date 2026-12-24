@@ -20,7 +20,7 @@ const CATS = [
   [/\b(mullions?|perfiles?|parteluces?)\b/, 'Mullions and members'], [/\b(panels?|glazing|paneles?|vidrios?)\b/, 'Panels and glazing'], [/\b(elevators?|ascensores?)\b/, 'Elevators'], [/\b(rooms?|spaces?|espacios?|recintos?)\b/, 'Rooms'],
 ];
 /* site words for materials (the model's materials and type names are English) */
-const MATS = [[/^(concreto|hormigon|cemento)s?$/, 'concrete'], [/^(hierro|acero|varillas?|refuerzo|metal(ica)?)$/, 'steel'], [/^(madera)s?$/, 'wood'],
+const MATS = [[/^(concreto|hormigon|cemento)s?$/, 'concrete'], [/^(hierros?|aceros?|varillas?|refuerzos?|metal(ica)?)$/, 'steel'], [/^(madera)s?$/, 'wood'],
   [/^(vidrio|cristal)(es)?$/, 'glass'], [/^(ladrillos?|mamposteria|bloques?)$/, 'masonry'], [/^(yeso|drywall|pa[nñ]ete)$/, 'gypsum'], [/^(aluminio)$/, 'aluminum']];
 const enMat = (w) => { const m = MATS.find(([re]) => re.test(w)); return m ? m[1] : w; };
 const MONTHS = { jan: 0, january: 0, ene: 0, enero: 0, feb: 1, february: 1, febrero: 1, mar: 2, march: 2, marzo: 2, apr: 3, april: 3, abr: 3, abril: 3, may: 4, mayo: 4, jun: 5, june: 5, junio: 5,
