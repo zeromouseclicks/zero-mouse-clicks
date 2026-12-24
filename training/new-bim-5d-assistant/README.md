@@ -50,6 +50,11 @@ by `make_notebook.py`) fine-tunes `google/functiongemma-270m-it` on a free Kaggl
 publishes it to Hugging Face. `kaggle_gemma_onnx.ipynb` (written by `make_onnx_notebook.py`, CPU only) then converts it
 to 4-bit ONNX for transformers.js with xenova's `build_gemma.py`, and publishes that.
 
+**Plumb 1.1 (Dec 2026)**: `obra.py` adds how it is said on a Latin American job site: usted forms (*regáleme, súbale,
+páseme*), site words (*placa, fundida, hierro, cubos, pañete, obra gris*) and courtesy openings. It makes about 15 % of
+the training rows (30 % of the Spanish ones); the functions and `tools.json` do not change. `heldout_obra.tsv` (43
+phrases written apart from those templates) is scored in the notebook, which publishes only with 34 or more right.
+
 Results (18 Dec 2026, one epoch, 12,000 examples, about 2.5 hours on a T4):
 
 | | right functions |
