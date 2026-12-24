@@ -29,6 +29,7 @@ const MONTHS = { jan: 0, january: 0, ene: 0, enero: 0, feb: 1, february: 1, febr
 export function initAssistant(A) {
   const $ = (id) => document.getElementById(id);
   let said = null;   // the language of the request being answered
+  let asked_t = '';   // the words of that request (normalised), for details the model does not carry, such as m³
   const es = () => (said || A.lang()) === 'es';
   const SPANISH = /[áéíóúñ¿¡]|\b(que|cuanto|cuantos|cuantas|muestra\w*|ensena\w*|el|la|los|las|del|de|para|por|presupuesto|programacion|exporta\w*|descarga\w*|ver|todo|planta|nivel|hay|abre|abrir|cambia\w*|colorea\w*|ruta|ayuda|hola|deshacer|precios|cantidades|tablero|avance|corte|piso)\b/;
   const ENGLISH = /\b(the|how|show|export|what|me|open|find|plan|level|play|go|to|of|prices|budget|schedule|help|hello|hi|doors|walls|all|undo)\b/;
@@ -385,6 +386,12 @@ export function initAssistant(A) {
         `${n} ${what}${where} cuestan <b>${A.money(c)}</b>` + (tot ? ` (${Math.round(c / tot * 100)} % del costo directo)` : '') + '. Resaltados en 3D.'), back);
       return true;
     }
+    // «cubos», m³, volumen: the volume measured on the model, whatever unit the line is priced in
+    if ((m === 'quantity' || m === 'count') && /\b(cubos?|m3|metros? cubicos?|volumen(es)?|volumes?|cubic|cy|yardas? cubicas?)\b/.test(asked_t)) {
+      const v = els.reduce((s, e) => s + ((e.q && isFinite(e.q.vol)) ? e.q.vol : 0), 0);
+      say(L(`${n} ${what}${where}: <b>${A.qtyL(v, 'm3')}</b> measured on the model.`, `${n} ${what}${where}: <b>${A.qtyL(v, 'm3')}</b> medidos en el modelo.`), back);
+      return true;
+    }
     if (m === 'quantity') {
       const by = new Map(); els.forEach((e) => { const it = A.S.itemBy && A.S.itemBy.get(e.key); if (!it || it.skip || !isFinite(e.qty)) return; by.set(it.unit, (by.get(it.unit) || 0) + e.qty); });
       const q = [...by].map(([u, v]) => '<b>' + A.qtyL(v, u) + '</b>').join(' · ');
@@ -578,7 +585,7 @@ export function initAssistant(A) {
   async function ask(text, viaChip) {
     const raw = String(text || '').trim(); if (!raw) return;
     asked = true;
-    const t = norm(raw);
+    const t = norm(raw); asked_t = t;
     said = SPANISH.test(raw.toLowerCase()) || SPANISH.test(t) ? 'es' : ENGLISH.test(t) ? 'en' : null;
     say(escH(raw), null, 'me');
     const wait = document.createElement('div'); wait.className = 'amsg bot wait'; wait.innerHTML = '<i></i><i></i><i></i>';
@@ -635,7 +642,7 @@ export function initAssistant(A) {
     const a = c.args || {}, all = /\b(tod[oa]s|all|every)\b/i.test(s) || a.activity === 'all';
     return { name: 'set_value', args: { field: 'price', item: all ? 'all' : a.activity, mode: /%|por ?ciento|percent/i.test(s) ? 'percent' : 'add', value: a.days } };
   }
-  function done() { said = null; why = ''; fillSug(); modelUI(); }
+  function done() { said = null; asked_t = ''; why = ''; fillSug(); modelUI(); }
   form.addEventListener('submit', (e) => { e.preventDefault(); const v = q.value; q.value = ''; ask(v); });
   document.addEventListener('click', (e) => { const c = e.target.closest('[data-ask]'); if (c) { e.preventDefault(); ask(c.dataset.ask, true); } });
   q.addEventListener('focus', () => brain.load(), { once: true });
