@@ -1,0 +1,134 @@
+/* One fixed palette: the page goes from white paper to daylight to near black as you scroll, in both themes. */
+:root{color-scheme:light;--ink:#14181d;--ground:#fff}
+*{box-sizing:border-box;min-width:0}
+html{background:#fff}
+body{margin:0;color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;transition:color .35s}
+h1,h2,p,ul,dl,dd{margin:0;padding:0}
+h1,h2{font-weight:600;letter-spacing:-.04em;line-height:1.03;text-wrap:balance}
+h1{font-size:clamp(38px,5.2vw,76px)}
+h2{font-size:clamp(32px,4.2vw,60px)}
+a{color:inherit}
+a:focus-visible{outline:3px solid #1f6feb;outline-offset:4px;border-radius:8px}
+
+#stage{position:fixed;inset:0;height:100lvh;background:var(--ground);z-index:-1}
+#view{width:100%;height:100%;display:block;opacity:0;transition:opacity .5s}
+.live #view{opacity:1}
+#labels{position:absolute;inset:0;overflow:hidden;color:#14181d;font-size:14px;font-weight:500}
+#labels span{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;will-change:transform}
+#labels .dim{color:#fff;background:#1f6feb;padding:2px 8px;border-radius:5px;font-variant-numeric:tabular-nums}
+#labels .room{background:#fff;padding:3px 9px;border-radius:5px;box-shadow:0 1px 5px #0003}
+
+header{position:fixed;inset:0 0 auto;z-index:5;gap:20px;display:flex;justify-content:space-between;align-items:center;padding:14px clamp(20px,4vw,56px)}
+.brand,.bar a{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;font-size:16px;text-decoration:none}
+.brand svg{width:22px;height:22px}
+
+.beat{height:180vh;position:relative}
+.beat:first-child{height:140vh}
+.copy{position:sticky;top:0;height:100vh;height:100svh;width:min(40vw,540px);margin-left:clamp(20px,4vw,56px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:22px}
+.copy p{max-width:25em;font-size:clamp(17px,1.35vw,20px)}
+.live .copy{position:fixed;left:0}
+.app{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600;text-decoration:none}
+.still{display:none}
+
+.count{display:flex;flex-wrap:wrap;gap:14px 36px}
+.count dt{font-size:15px}
+.count dd{font-size:clamp(34px,3.6vw,54px);font-weight:600;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
+#takeoff{list-style:none;width:100%;max-width:420px}
+#takeoff li{display:grid;grid-template-columns:14px 1fr auto 6.2em;gap:12px;align-items:center;padding:6px 0;font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:26px;margin-left:auto}.bar a{font-size:15px;font-weight:500;gap:8px}.bar img{border-radius:6px}
+#takeoff i{width:14px;height:14px;border-radius:3px}
+#takeoff b{font-weight:600}
+#takeoff em{font-style:normal;text-align:right;opacity:.8}
+
+footer{position:relative;z-index:3;min-height:100vh;min-height:100svh;display:flex;align-items:center;background:linear-gradient(#0b0f1400,#0b0f14 110px);color:#f4f3ef;padding:clamp(64px,9vw,130px) clamp(20px,4vw,56px)}
+.in{max-width:1240px;width:100%;margin:auto}
+footer nav{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;margin:48px 0 72px}
+footer nav a{display:grid;gap:6px;text-decoration:none;align-content:start}
+footer nav img{margin-bottom:12px;transition:transform .3s}
+footer nav a:hover img{transform:translateY(-6px)}
+footer nav b{font-size:20px;font-weight:600}
+footer nav span,.note{color:#b9bfc6;font-size:16px;max-width:36em}
+
+@media(max-width:760px),(max-aspect-ratio:1/1){
+  .bar{gap:10px}.bar span{display:none}.bar img{width:30px;height:30px}
+  .copy{width:auto;margin:0 20px;right:0;justify-content:flex-start;padding-top:84px;gap:12px}
+  .copy .app{position:absolute;bottom:26px;left:0}
+  .beat:nth-child(n+6) .copy .app{display:none}
+  h1{font-size:clamp(28px,8.5vw,60px)} h2{font-size:clamp(30px,8.4vw,54px)}
+  .copy p{max-width:32em;font-size:16px;line-height:1.42}
+  .count{gap:8px 28px}.count dd{font-size:32px}
+  #takeoff{columns:2;column-gap:22px;max-width:none}
+  #takeoff li{grid-template-columns:12px 1fr auto;gap:8px;padding:3px 0;font-size:14px;break-inside:avoid}
+  #takeoff em{display:none}
+  .beat:nth-child(n+6) .copy{margin:0;padding:84px 20px 30px;height:auto;width:100%;background:linear-gradient(var(--ground) 90%,transparent)}
+  #labels{font-size:13px}
+  footer nav{grid-template-columns:1fr 1fr;gap:36px 20px}
+}
+
+/* No 3D on this computer, or less motion asked for: the same story in still pictures. */
+.flat #stage{display:none}
+.flat body{background:#fff}
+.flat header{position:static}
+.flat .beat{height:auto;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:32px;align-items:center;padding:40px clamp(20px,4vw,56px)}
+.flat .copy{position:static;height:auto;width:auto;margin:0;padding:0}
+.flat .copy .app{position:static}
+.flat .still{display:block;width:100%;height:auto;max-height:86vh;object-fit:contain}
+.flat .beat:nth-child(6){background:#0b0f14;color:#f4f3ef}
+@media(max-width:760px){.flat .beat{grid-template-columns:minmax(0,1fr)}}
+.flat footer{background:#0b0f14;min-height:0}
+
+/* "AI" drawn like the AI Builder Academy mark, readable on paper and on night */
+.aim{display:inline-block;height:.86em;vertical-align:-.06em;margin-right:.2em}
+.aim svg{height:100%;width:auto;display:block;overflow:visible}
+.aim .s0 path{fill:#9a968b}.aim .s1 path{fill:#b3afa4}.aim .s2 path{fill:#8b877d}.aim .dot path{fill:#3d9bff}
+
+.btn{border:0;cursor:pointer;font:600 17px/1 Inter,system-ui,sans-serif;min-height:52px;padding:0 26px;border-radius:12px;background:#1f6feb;color:#fff}
+.btn:hover{background:#185dc9}.btn:focus-visible,button:focus-visible{outline:3px solid #1f6feb;outline-offset:3px}
+.copy .fine{font-size:15px;opacity:.8}
+.copy figure{margin:0;width:100%;max-width:460px}
+#lob{display:block;width:100%;height:auto;fill:none;overflow:visible}
+#lob text{fill:currentColor;font-size:13px}
+.copy .sum{font-size:clamp(44px,5.4vw,80px);font-weight:600;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+#costs{list-style:none;width:100%;max-width:440px}
+#costs li{display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:7px 0;font-variant-numeric:tabular-nums}
+#costs i{grid-column:1/-1;height:6px;border-radius:3px;background:#ffb454}
+#costs b{font-weight:600}
+
+h3{margin:0 0 12px;font-size:22px;font-weight:600;letter-spacing:-.025em;line-height:1.2}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:48px 72px;margin-bottom:72px}
+.cols p{color:#b9bfc6;max-width:34em}
+.links{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:16px}.links a{color:#f4f3ef}
+.legal{display:flex;flex-wrap:wrap;gap:8px 28px;color:#b9bfc6;font-size:15px}
+#next .btn{margin-top:18px;background:#f4f3ef;color:#0b0f14}
+.sug{display:grid;gap:10px;margin-top:18px}[hidden]{display:none!important}
+.sug textarea,.sug input{width:100%;background:#151b22;border:1px solid #38424d;border-radius:10px;color:#f4f3ef;font:16px/1.45 Inter,system-ui,sans-serif;padding:12px 14px}
+.sug textarea{resize:vertical;min-height:110px}.sug .bad{border-color:#ff8a8a}
+.sugrow{display:flex;gap:10px}#next .sugrow .btn{margin:0;flex:none}
+.sug .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.sugmsg{min-height:1.5em;font-size:15px}.sugmsg.err{color:#ff9d9d!important}.sugok{margin-top:18px}
+
+/* dropping a file, and the one question a .rvt needs */
+#drop{border:0;margin:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;padding:24px;background:#1f6feb;color:#fff;text-align:center}
+#drop[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+#drop p{font-size:19px;max-width:32em}
+#dropA{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:12px}
+#dropA:empty{display:none}
+#dropA button,#dropA a{display:flex;align-items:center;gap:16px;text-align:left;min-height:88px;padding:16px 26px 16px 18px;border:0;border-radius:18px;background:#fff;color:#14181d;font:16px/1.35 Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+#dropA button:hover,#dropA a:hover{background:#e8f1ff}
+#dropA b{display:block;font-size:19px}
+#dropX{border:0;background:none;color:#fff;font:500 17px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#drop button:focus-visible,#drop a:focus-visible{outline:3px solid #fff}
+#drop.over *{pointer-events:none}#drop.over #dropX{visibility:hidden}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.sugrow{flex-direction:column}.copy .sum{font-size:44px}#costs li{padding:3px 0;font-size:15px}.btn{min-height:48px}.copy figure{max-width:340px}}
+.flat .beat:nth-child(8){background:#0b0f14;color:#f4f3ef}
+
+/* laptops with little height: everything stays under the header */
+@media(min-width:761px) and (max-height:760px){
+  .live .copy{padding-top:64px;gap:14px}
+  h1{font-size:clamp(36px,4.1vw,56px)}h2{font-size:clamp(30px,3.2vw,42px)}
+  .copy p{font-size:16px}.copy .sum{font-size:46px}#costs li{padding:3px 0}#takeoff li{padding:3px 0}.copy figure{max-width:350px}
+}
+@media(max-width:760px){#costs i{display:none}.beat:nth-child(8) .copy{padding-bottom:18px}}
+@media(max-width:520px){.brand span{display:none}}
+.live header{transition:transform .3s}
+.live.end header{transform:translateY(-110%)}

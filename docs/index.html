@@ -15,7 +15,7 @@
 <title>Zero Mouse Clicks — free AI construction apps, one file in, one deliverable out</title>
 <meta name="description" content="Free, open-source AI construction apps that run in your browser. New CAD turns a brochure floor plan into a plan set with quantities and 3D. New Project turns a Gantt schedule into Lean and Last Planner plans. New IFC opens Revit models in 3D with quantities and IFC export. Nothing is uploaded.">
 <link rel="canonical" href="https://zeromouseclicks.com/">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:site_name" content="Zero Mouse Clicks">
 <meta property="og:title" content="Zero Mouse Clicks — AI construction apps">
 <meta property="og:description" content="One file in, one deliverable out. Free, open source, in your browser.">
@@ -26,8 +26,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cpath d='M8 8h16v16H8zM8 17h9M17 8v9' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/pages.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/learn-ai.css?v=2">
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@graph": [
@@ -36,225 +35,122 @@
  {"@type": "ItemList", "@id": "https://zeromouseclicks.com/#apps", "name": "Zero Mouse Clicks apps", "itemListElement": [
   {"@type": "ListItem", "position": 1, "item": {"@type": "WebApplication", "@id": "https://zeromouseclicks.com/apps/new-cad/#app", "name": "New CAD", "url": "https://zeromouseclicks.com/apps/new-cad/", "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Brochure floor plan in; seven A3 drawing sheets with dimensions and quantities, a contractor quote check and a 3D walk-through out."}},
   {"@type": "ListItem", "position": 2, "item": {"@type": "WebApplication", "name": "New Project", "alternateName": "Gantt to Lean / Last Planner", "url": "https://zeromouseclicks.com/apps/lean-planner/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "MS Project or Excel schedule in; line of balance, takt plan and Last Planner levels out."}},
-  {"@type": "ListItem", "position": 3, "item": {"@type": "WebApplication", "name": "New IFC", "alternateName": "Revit to IFC, 3D and quantities", "url": "https://zeromouseclicks.com/apps/new-ifc/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Revit .rvt model in; 3D view, element schedule, quantities, rooms and an IFC4 file out, without Revit."}}
+  {"@type": "ListItem", "position": 3, "item": {"@type": "WebApplication", "name": "New IFC", "alternateName": "Revit to IFC, 3D and quantities", "url": "https://zeromouseclicks.com/apps/new-ifc/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Revit .rvt model in; 3D view, element schedule, quantities, rooms and an IFC4 file out, without Revit."}},
+  {"@type": "ListItem", "position": 4, "item": {"@type": "WebApplication", "name": "New BIM 5D", "url": "https://zeromouseclicks.com/apps/new-bim-5d/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Revit .rvt or IFC model in; budget, 4D schedule with its critical path and cost control out."}}
  ]}
 ]}
 </script>
-<style>
-  body { overflow-x:hidden; }
-  .home { max-width:1180px; margin:0 auto; padding:0 28px; overflow-x:clip; }
-
-  /* hero: the apps are the hero */
-  .hero { position:relative; text-align:center; padding:96px 0 40px; }
-  .hero::before { content:''; position:absolute; left:50%; top:46%; width:min(900px, 100%); height:420px; transform:translate(-50%, -10%); z-index:-1; pointer-events:none;
-                  background:radial-gradient(closest-side at 22% 60%, rgba(47,107,255,.22), transparent),
-                             radial-gradient(closest-side at 42% 70%, rgba(255,140,40,.16), transparent),
-                             radial-gradient(closest-side at 60% 60%, rgba(46,230,168,.12), transparent),
-                             radial-gradient(closest-side at 78% 70%, rgba(167,139,250,.16), transparent); filter:blur(20px); }
-  .hero h1 { font-size:clamp(42px, 7vw, 84px); }
-  /* "AI" drawn like the AI Builder Academy mark: an A and a cairn of stones for the i, its dot glowing */
-  .hero h1 .aim { display:inline-block; height:.86em; vertical-align:-.06em; margin-right:.2em; color:var(--fg, #f5f5f3); }
-  .hero h1 .aim svg { height:100%; width:auto; display:block; overflow:visible; }
-  .hero h1 .aim .st, .hero h1 .aim .dot { transform-box:view-box; }
-  .hero h1 .aim .st > path { animation:aiDrop .56s cubic-bezier(.55,0,1,.45) both; }
-  .hero h1 .aim .s1 > path { animation-delay:.25s; } .hero h1 .aim .s2 > path { animation-delay:.5s; }
-  .hero h1 .aim .dot > path { animation:aiFloat 1.6s cubic-bezier(.2,.7,.3,1) .9s both; }
-  .hero h1 .aim .glow { animation:aiFloat 1.6s cubic-bezier(.2,.7,.3,1) .9s both, aiPulse 5.3s ease-in-out 2.5s infinite; }
-  @keyframes aiDrop { from { transform:translateY(-150px) rotate(8deg); opacity:0; } 1% { opacity:1; } }
-  @keyframes aiFloat { from { transform:translateY(-60px); opacity:0; } }
-  @keyframes aiPulse { 50% { opacity:.45; } }
-  @media (prefers-reduced-motion:reduce) { .hero h1 .aim path { animation:none !important; } }
-  .hero .lead { max-width:560px; margin:22px auto 0; }
-
-  .shelf { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; max-width:960px; margin:64px auto 0; }
-  .app { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; padding:30px 16px 22px; border-radius:26px;
-         border:1px solid var(--line); background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 70%); text-decoration:none; color:inherit;
-         transition:border-color .35s, transform .45s cubic-bezier(.2,.8,.2,1.2), box-shadow .45s; }
-  a.app:hover, a.app:focus-visible { transform:translateY(-6px); border-color:#33332f; box-shadow:0 34px 60px -28px var(--glow); }
-  .app img { width:112px; height:112px; margin-bottom:16px; filter:drop-shadow(0 18px 26px rgba(0,0,0,.6)); transition:transform .5s cubic-bezier(.2,.8,.2,1.3); }
-  a.app:hover img { transform:scale(1.06) rotate(-2deg); }
-  .app b { font-size:19px; font-weight:600; letter-spacing:-.025em; }
-  .app span { font-size:14px; color:var(--body); line-height:1.4; }
-  .app span { margin-bottom:16px; }
-  .app em { font-style:normal; margin-top:auto; font-size:13px; font-weight:600; color:#000; background:var(--fg); border-radius:999px; padding:7px 16px; }
-  .app.soon { cursor:default; } .app.soon img { opacity:.6; filter:saturate(.7) drop-shadow(0 18px 26px rgba(0,0,0,.6)); }
-  .app.soon em { background:none; color:var(--mute); border:1px solid var(--line); font-weight:500; }
-  @media (max-width:900px) { .shelf { grid-template-columns:repeat(2, 1fr); } }
-  @media (max-width:420px) { .app { padding:22px 10px 18px; } .app img { width:84px; height:84px; } .app b { font-size:17px; } .app span { font-size:13px; } }
-
-  /* one panel per live app: what goes in, what comes out */
-  .sec { margin-top:120px; }
-  .label { display:block; color:var(--ink); margin-bottom:14px; }
-  .sec > h2 { font-size:clamp(28px, 3.4vw, 42px); letter-spacing:-.04em; line-height:1.06; }
-  .panel { display:grid; grid-template-columns:5fr 7fr; gap:40px; align-items:center; margin-top:48px; padding:36px; border:1px solid var(--line); border-radius:28px;
-           background:radial-gradient(80% 120% at 100% 0%, var(--tint), transparent 60%); }
-  .panel + .panel { margin-top:18px; }
-  .panel .who { display:flex; align-items:center; gap:14px; }
-  .panel .who img { width:64px; height:64px; filter:drop-shadow(0 10px 16px rgba(0,0,0,.55)); }
-  .panel h3 { font-size:30px; font-weight:600; letter-spacing:-.035em; line-height:1.05; }
-  .panel .who .mono { display:block; margin-top:4px; }
-  .flow { list-style:none; margin:28px 0 0; padding:0; display:grid; gap:10px; }
-  .flow li { display:grid; grid-template-columns:26px 1fr; gap:10px; align-items:baseline; color:var(--body); font-size:16px; line-height:1.45; }
-  .flow li b { font-family:"JetBrains Mono",ui-monospace,monospace; font-weight:500; font-size:12px; color:var(--ink); }
-  .panel .btn { margin-top:28px; }
-  .panel .fine { margin-top:12px; }
-  .pic { position:relative; border-radius:18px; overflow:hidden; border:1px solid var(--line); aspect-ratio:16 / 10; background:#050505; }
-  .pic img, .pic video { width:100%; height:100%; object-fit:cover; object-position:var(--pos, 50% 50%); display:block; transition:transform 1.4s cubic-bezier(.2,.7,.2,1); }
-  .panel:hover .pic img, .panel:hover .pic video { transform:scale(1.03); }
-  @media (max-width:900px) { .panel { grid-template-columns:1fr; padding:24px; gap:24px; } .panel .pic { order:-1; } }
-
-  /* three promises */
-  .promise { list-style:none; display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-top:40px; padding:0; }
-  .promise li { border:1px solid var(--line); border-radius:22px; padding:26px; }
-  .promise svg { width:34px; height:34px; margin-bottom:18px; }
-  .promise b { display:block; font-size:19px; font-weight:600; letter-spacing:-.02em; }
-  .promise span { display:block; color:var(--mute); font-size:15px; margin-top:6px; line-height:1.5; }
-  @media (max-width:820px) { .promise { grid-template-columns:1fr; } }
-
-
-  .next { margin:120px 0 72px; text-align:center; }
-  .next h2 { font-size:clamp(26px, 3vw, 36px); letter-spacing:-.035em; }
-  .next p { color:var(--body); margin-top:10px; }
-  .next .btn { margin-top:24px; }
-  button.btn { border:0; cursor:pointer; font:inherit; font-weight:600; }
-  .sug { max-width:560px; margin:22px auto 0; text-align:left; display:grid; gap:10px; }
-  .sug textarea, .sug input { width:100%; background:#0d0d0c; border:1px solid var(--line); border-radius:12px; color:var(--fg); font:inherit; font-size:15px; padding:12px 14px; outline:0; transition:border-color .2s; }
-  .sug textarea { resize:vertical; min-height:110px; } .sug textarea:focus, .sug input:focus { border-color:#9fd0ff; }
-  .sug .bad { border-color:#ff8a8a; }
-  .sugrow { display:flex; gap:10px; } .sugrow .btn { margin:0; flex:none; }
-  .sug .hp { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
-  .sugmsg { font-size:12px; color:var(--mute); min-height:1em; } .sugmsg.err { color:#ff8a8a; }
-  .next [hidden] { display:none !important; }
-  .sugok { margin-top:22px !important; } .sugok b { color:var(--fg); }
-  @media (max-width:520px) { .sugrow { flex-direction:column; } }
-
-  @media (prefers-reduced-motion:no-preference) {
-    .js .app { opacity:0; transform:translateY(22px) scale(.96); }
-    .js .shelf.in .app { opacity:1; transform:none; transition:opacity .7s ease, transform .8s cubic-bezier(.2,.8,.2,1.2), border-color .35s, box-shadow .45s; transition-delay:var(--d, 0s); }
-    .js .shelf.in a.app:hover { transform:translateY(-6px); transition-delay:0s; }
-    .js .panel, .js .promise li { opacity:0; transform:translateY(18px); }
-    .js .panel.in, .js .promise li.in { opacity:1; transform:none; transition:opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
-  }
-</style>
+<link rel="stylesheet" href="/home/home.css?v=1">
+<script type="importmap">
+{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"},
+ "integrity": {
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js": "sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js": "sha384-9ItPPH2vgKbkvgrqTKq7ptGYe+WuAnqlZtlqleJW4/CJjnM5R7C+efD6iS7ADPJ9",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha384-S52/WAm3DaIIFna675h5dmavqea/akLlPFtPdnzgWWhnz+/nMqR6PPsSXPOd8Gpw"
+ }}
+</script>
 </head>
 <body>
+<div id="stage" aria-hidden="true"><canvas id="view"></canvas><div id="labels"></div></div>
+
 <header>
-  <a class="brand" href="/" aria-label="Zero Mouse Clicks, home">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v22H5zM5 17h12M17 5v12" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
-    <span class="bt">Zero Mouse Clicks</span>
-  </a>
-  <div class="hr">
-    <nav aria-label="Main">
-      <a href="#next-h">Suggest an app</a>
-      <a href="https://github.com/zeromouseclicks/zero-mouse-clicks" class="opt">GitHub</a>
-    </nav>
-    <a class="learn-ai" href="https://aibuilderacademy.dev/" title="Learn to build with AI at AI Builder Academy" aria-label="Learn AI"><span>Learn</span><svg viewBox="4 28 184 172" aria-hidden="true"><path d="M18 190 L66 40 L114 190" fill="none" stroke="#f5f5f3" stroke-width="20"/><path d="M42 132 H90" stroke="#f5f5f3" stroke-width="20"/><path transform="translate(151 170) rotate(-2)" d="M-27 -14 L-18 -20 L19 -18 L27 -5 L24 16 L5 20 L-22 18 L-27 4Z" fill="#e9e7e1"/><path transform="translate(151 134) rotate(4)" d="M-21 -10 L-9 -17 L19 -14 L23 4 L14 17 L-14 16 L-23 5Z" fill="#d8d5cc"/><path transform="translate(151 102) rotate(-3)" d="M-25 -7 L-15 -15 L10 -16 L25 -7 L23 11 L0 16 L-21 13Z" fill="#efede8"/><path transform="translate(151 56) rotate(5)" d="M-17 -11 L0 -18 L18 -12 L21 7 L4 18 L-16 14 L-21 0Z" fill="#9fd0ff" class="lai-dot"/></svg></a>
-    <a class="hbtn" href="#apps">All apps</a>
-  </div>
+  <a class="brand" href="/" aria-label="Zero Mouse Clicks, home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v22H5zM5 17h12M17 5v12" fill="none" stroke="currentColor" stroke-width="2.6"/></svg><span>Zero Mouse Clicks</span></a>
+  <nav class="bar" aria-label="Apps"><a href="/apps/new-cad/"><img src="/apps/icons/new-cad.svg?v=2" alt="" width="26" height="26"><span>New CAD</span></a><a href="/apps/lean-planner/"><img src="/apps/icons/new-project.svg?v=2" alt="" width="26" height="26"><span>New Project</span></a><a href="/apps/new-ifc/"><img src="/apps/icons/new-ifc.svg?v=2" alt="" width="26" height="26"><span>New IFC</span></a><a href="/apps/new-bim-5d/"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="26" height="26"><span>New BIM 5D</span></a></nav>
+  <a class="learn-ai" href="https://aibuilderacademy.dev/" title="Learn to build with AI at AI Builder Academy" aria-label="Learn AI"><span>Learn</span><svg viewBox="4 28 184 172" aria-hidden="true"><path d="M18 190 L66 40 L114 190" fill="none" stroke="#f5f5f3" stroke-width="20"/><path d="M42 132 H90" stroke="#f5f5f3" stroke-width="20"/><path transform="translate(151 170) rotate(-2)" d="M-27 -14 L-18 -20 L19 -18 L27 -5 L24 16 L5 20 L-22 18 L-27 4Z" fill="#e9e7e1"/><path transform="translate(151 134) rotate(4)" d="M-21 -10 L-9 -17 L19 -14 L23 4 L14 17 L-14 16 L-23 5Z" fill="#d8d5cc"/><path transform="translate(151 102) rotate(-3)" d="M-25 -7 L-15 -15 L10 -16 L25 -7 L23 11 L0 16 L-21 13Z" fill="#efede8"/><path transform="translate(151 56) rotate(5)" d="M-17 -11 L0 -18 L18 -12 L21 7 L4 18 L-16 14 L-21 0Z" fill="#9fd0ff" class="lai-dot"/></svg></a>
 </header>
 
-<main class="home">
-  <section class="hero" id="apps" aria-labelledby="hero-h">
-    <h1 id="hero-h"><span class="aim" role="img" aria-label="AI"><svg viewBox="4 28 184 172" aria-hidden="true"><defs><filter id="aiG1" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="14"/></filter><filter id="aiG2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M18 190 L66 40 L114 190" fill="none" stroke="currentColor" stroke-width="20" stroke-linejoin="miter"/><path d="M42 132 H90" stroke="currentColor" stroke-width="20"/><g class="st s0" transform="translate(151 170) rotate(-2)"><path d="M-27.0 -14.4 L-18.4 -20.0 L19.4 -18.0 L27.0 -4.8 L24.3 16.0 L5.4 20.0 L-21.6 18.0 L-27.0 4.0Z" fill="#e9e7e1"/></g><g class="st s1" transform="translate(151 134) rotate(4)"><path d="M-21.2 -9.5 L-9.2 -17.0 L19.3 -13.6 L23.0 4.1 L13.8 17.0 L-13.8 15.6 L-23.0 5.4Z" fill="#d8d5cc"/></g><g class="st s2" transform="translate(151 102) rotate(-3)"><path d="M-25.0 -6.6 L-15.0 -15.2 L10.0 -16.5 L25.0 -7.3 L23.0 10.6 L0.0 16.5 L-21.0 13.2Z" fill="#efede8"/></g><g class="dot" transform="translate(151 56) rotate(5)"><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff" filter="url(#aiG1)" class="glow"/><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff" filter="url(#aiG2)" class="glow"/><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff"/></g></svg></span>construction apps.<br><em>Zero mouse clicks.</em></h1>
-    <p class="lead">Drop the file you already have. Get the drawing, schedule or takeoff you would otherwise make by hand. Free, in your browser, nothing uploaded.</p>
-
-    <div class="shelf">
-      <a class="app" href="/apps/new-cad/" style="--glow:rgba(47,107,255,.7);--d:.05s">
-        <img src="/apps/icons/new-cad.svg?v=2" alt="" width="112" height="112">
-        <b>New CAD</b><span>Floor plan image to plan set, quantities and 3D</span><em>Open</em>
-      </a>
-      <a class="app" href="/apps/lean-planner/" style="--glow:rgba(255,140,40,.65);--d:.13s">
-        <img src="/apps/icons/new-project.svg?v=2" alt="" width="112" height="112">
-        <b>New Project</b><span>Gantt schedule to Lean and Last Planner</span><em>Open</em>
-      </a>
-      <a class="app" href="/apps/new-ifc/" style="--glow:rgba(46,230,168,.6);--d:.21s">
-        <img src="/apps/icons/new-ifc.svg?v=2" alt="" width="112" height="112">
-        <b>New IFC</b><span>Revit model to IFC, 3D and quantities</span><em>Open</em>
-      </a>
-      <a class="app" href="/apps/new-bim-5d/" style="--glow:rgba(183,156,255,.6);--d:.29s">
-        <img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="112" height="112">
-        <b>New BIM 5D</b><span>BIM model to budget, 4D schedule and cost control</span><em>Open</em>
-      </a>
+<main>
+  <section class="beat">
+    <div class="copy">
+      <h1><span class="aim" role="img" aria-label="AI"><svg viewBox="4 28 184 172" aria-hidden="true"><defs><filter id="aiG1" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="14"/></filter><filter id="aiG2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M18 190 L66 40 L114 190" fill="none" stroke="currentColor" stroke-width="20" stroke-linejoin="miter"/><path d="M42 132 H90" stroke="currentColor" stroke-width="20"/><g class="st s0" transform="translate(151 170) rotate(-2)"><path d="M-27.0 -14.4 L-18.4 -20.0 L19.4 -18.0 L27.0 -4.8 L24.3 16.0 L5.4 20.0 L-21.6 18.0 L-27.0 4.0Z" fill="#e9e7e1"/></g><g class="st s1" transform="translate(151 134) rotate(4)"><path d="M-21.2 -9.5 L-9.2 -17.0 L19.3 -13.6 L23.0 4.1 L13.8 17.0 L-13.8 15.6 L-23.0 5.4Z" fill="#d8d5cc"/></g><g class="st s2" transform="translate(151 102) rotate(-3)"><path d="M-25.0 -6.6 L-15.0 -15.2 L10.0 -16.5 L25.0 -7.3 L23.0 10.6 L0.0 16.5 L-21.0 13.2Z" fill="#efede8"/></g><g class="dot" transform="translate(151 56) rotate(5)"><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff" filter="url(#aiG1)" class="glow"/><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff" filter="url(#aiG2)" class="glow"/><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff"/></g></svg></span>construction apps.<br>Zero mouse clicks.</h1>
+      <p>Drop your floor plan, schedule or model anywhere on this page and the right app opens with it. Or scroll, and watch this brochure plan become a building.</p>
+      <button class="btn" type="button" id="pick">Open your file</button>
+      <p class="fine">Free. It stays on your computer, nothing is uploaded.</p>
     </div>
+    <img class="still" src="/img/brochure.jpg" alt="Furnished brochure floor plan of a two-bedroom apartment seen from above">
   </section>
-
-  <section class="sec" aria-labelledby="how-h">
-    <span class="label mono">How the apps work</span>
-    <h2 id="how-h">Three steps. <em>Every app.</em></h2>
-
-    <article class="panel" style="--tint:rgba(47,107,255,.16)">
-      <div>
-        <div class="who"><img src="/apps/icons/new-cad.svg?v=2" alt="" width="64" height="64"><div><h3>New CAD</h3><span class="mono">Live</span></div></div>
-        <ol class="flow">
-          <li><b>01</b><span>Drop the floor plan from a developer's brochure, or paste the listing link.</span></li>
-          <li><b>02</b><span>Type the area if you know it. That's all.</span></li>
-          <li><b>03</b><span>Get seven A3 sheets in one PDF, with a move-in check (the fridge clear of the door, the sofa through it), the quantities to quote, and a 3D walk-through.</span></li>
-        </ol>
-        <a class="btn" href="/apps/new-cad/">Open New CAD</a>
-        <p class="mono fine"><a href="/how-it-works" style="color:inherit">How it works</a> &middot; <a href="/plan-set" style="color:inherit">The plan set</a> &middot; <a href="/faq" style="color:inherit">FAQ</a> &middot; <a href="/beta" style="color:inherit">From your AI chat</a></p>
-      </div>
-      <div class="pic" style="--pos:50% 50%"><video class="demo" muted loop playsinline preload="none" poster="/apps/img/new-cad-story.jpg" aria-label="Moving day: the brochure puts the fridge behind the front door and the sofa goes in through the window; New CAD finds the entry, moves the fridge and checks what fits"><source src="/apps/img/new-cad-story.mp4" type="video/mp4"></video></div>
-    </article>
-
-    <article class="panel" style="--tint:rgba(255,140,40,.14)">
-      <div>
-        <div class="who"><img src="/apps/icons/new-project.svg?v=2" alt="" width="64" height="64"><div><h3>New Project</h3><span class="mono">Beta</span></div></div>
-        <ol class="flow">
-          <li><b>01</b><span>Drop your schedule from MS Project (XML) or Excel.</span></li>
-          <li><b>02</b><span>It finds the zones and trades on its own.</span></li>
-          <li><b>03</b><span>Get the line of balance, takt plan, look-ahead and weekly plans, ready to export.</span></li>
-        </ol>
-        <a class="btn" href="/apps/lean-planner/">Open New Project</a>
-        <p class="mono fine">No schedule at hand? It opens with a sample.</p>
-      </div>
-      <div class="pic" style="--pos:60% 50%"><video class="demo" muted loop playsinline preload="none" poster="/apps/img/new-project-poster.jpg" aria-label="An 8-storey Gantt turned into line of balance, takt plan, pull plan and weekly plan in New Project"><source src="/apps/img/new-project.mp4" type="video/mp4"></video></div>
-    </article>
-
-    <article class="panel" style="--tint:rgba(46,230,168,.13)">
-      <div>
-        <div class="who"><img src="/apps/icons/new-ifc.svg?v=2" alt="" width="64" height="64"><div><h3>New IFC</h3><span class="mono">Beta</span></div></div>
-        <ol class="flow">
-          <li><b>01</b><span>Drop the Revit model (.rvt) you received. No Revit needed.</span></li>
-          <li><b>02</b><span>It is read in your browser, element by element.</span></li>
-          <li><b>03</b><span>Get the model in 3D, quantities by level and category, rooms, and an IFC4 file.</span></li>
-        </ol>
-        <a class="btn" href="/apps/new-ifc/">Open New IFC</a>
-        <p class="mono fine">Best with Revit 2024 and 2025. Try it with a sample model.</p>
-      </div>
-      <div class="pic" style="--pos:50% 40%"><video class="demo" muted loop playsinline preload="none" poster="/apps/img/new-ifc-poster.jpg" aria-label="A Revit structural model opened in 3D in New IFC, with its quantities and the IFC it writes"><source src="/apps/img/new-ifc.mp4" type="video/mp4"></video></div>
-    </article>
-
-    <article class="panel" style="--tint:rgba(183,156,255,.13)">
-      <div>
-        <div class="who"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="64" height="64"><div><h3>New BIM 5D</h3><span class="mono">Beta</span></div></div>
-        <ol class="flow">
-          <li><b>01</b><span>Drop a Revit .rvt or an IFC model. Add the structure or MEP model if you have them.</span></li>
-          <li><b>02</b><span>Every element is measured and priced, with sample prices or your own Excel base.</span></li>
-          <li><b>03</b><span>Get the budget, a 4D schedule with the critical path, earned value and an owner's dashboard.</span></li>
-        </ol>
-        <a class="btn" href="/apps/new-bim-5d/">Open New BIM 5D</a>
-        <p class="mono fine">Sample prices for the US (USD) and Colombia (COP). Not a quote: load yours.</p>
-      </div>
-      <div class="pic" style="--pos:50% 40%"><video class="demo" muted loop playsinline preload="none" poster="/apps/img/new-bim-5d-poster.jpg" aria-label="A building rising in 4D, day by day, under its Gantt schedule in New BIM 5D"><source src="/apps/img/new-bim-5d.mp4" type="video/mp4"></video></div>
-    </article>
+  <section class="beat">
+    <div class="copy">
+      <h2>It starts with a picture</h2>
+      <p>New CAD finds the walls, doors and windows, and takes the scale from the sizes printed on the plan.</p>
+      <a class="app" href="/apps/new-cad/"><img src="/apps/icons/new-cad.svg?v=2" alt="" width="36" height="36">Open New CAD</a>
+    </div>
+    <img class="still" src="/home/still-1.jpg" alt="The same plan with its walls traced in blue and measured in metres" loading="lazy">
   </section>
-
-  <section class="sec" aria-labelledby="pr-h">
-    <span class="label mono">Every app, the same promises</span>
-    <h2 id="pr-h">Free. Private. <em>Open.</em></h2>
-    <ul class="promise">
-      <li><svg viewBox="0 0 34 34" fill="none" stroke="#9fd0ff" stroke-width="1.6" aria-hidden="true"><rect x="4" y="7" width="26" height="18" rx="3"/><path d="M12 29h10M17 25v4M11 16l4 4 8-8"/></svg>
-          <b>Your files stay with you</b><span>Everything runs in your browser. Nothing is uploaded, nothing is stored.</span></li>
-      <li><svg viewBox="0 0 34 34" fill="none" stroke="#a0ffc8" stroke-width="1.6" aria-hidden="true"><circle cx="17" cy="17" r="12"/><path d="M12 17h10"/></svg>
-          <b>Free, no account</b><span>No sign-up, no tokens, no trial. Open the app and drop your file.</span></li>
-      <li><svg viewBox="0 0 34 34" fill="none" stroke="#ffc878" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="9" r="3"/><circle cx="9" cy="25" r="3"/><circle cx="25" cy="13" r="3"/><path d="M9 12v10M25 16c0 5-6 5-13 8"/></svg>
-          <b>Open source</b><span>Apache-2.0. Read the rules, fork the code, run it yourself. <a href="https://github.com/zeromouseclicks/zero-mouse-clicks" style="color:var(--fg)">GitHub</a></span></li>
-    </ul>
+  <section class="beat">
+    <div class="copy">
+      <h2>The plan stands up</h2>
+      <p>Walls, openings and furniture take their real height, each one exactly where the picture had it.</p>
+    </div>
+    <img class="still" src="/home/still-2.jpg" alt="The apartment in 3D without its ceiling, furnished" loading="lazy">
   </section>
+  <section class="beat">
+    <div class="copy">
+      <h2>And the front door opens</h2>
+      <p>The brochure had put the fridge in its way. New CAD notices and slides it along the wall, so nobody finds out on moving day.</p>
+    </div>
+    <img class="still" src="/home/still-3.jpg" alt="The entrance of the apartment, with the fridge moved clear of the door" loading="lazy">
+  </section>
+  <section class="beat">
+    <div class="copy">
+      <h2>One floor becomes twelve</h2>
+      <dl class="count">
+        <div><dt>Floors</dt><dd id="nF">12</dd></div>
+        <div><dt>Apartments</dt><dd id="nA">24</dd></div>
+        <div><dt>Built area</dt><dd id="nM">1,795 m²</dd></div>
+      </dl>
+    </div>
+    <img class="still" src="/home/still-4.jpg" alt="A twelve-storey brick tower with balconies on a small city block" loading="lazy">
+  </section>
+  <section class="beat">
+    <div class="copy">
+      <h2>Every piece knows what it is</h2>
+      <p>New IFC reads a Revit model element by element, measures it and writes an open IFC file. This tower, counted:</p>
+      <ul id="takeoff"></ul>
+      <a class="app" href="/apps/new-ifc/"><img src="/apps/icons/new-ifc.svg?v=2" alt="" width="36" height="36">Open New IFC</a>
+    </div>
+    <img class="still" src="/home/still-5.jpg" alt="The tower pulled apart floor by floor, with walls, slabs, windows and doors in different colours" loading="lazy">
+  </section>
+  <section class="beat">
+    <div class="copy">
+      <h2>Then the crews climb it</h2>
+      <p>New Project turns your Gantt into one line per crew, so you see who will catch up with whom before it happens on site.</p>
+      <figure><svg id="lob" viewBox="0 0 420 214" role="img" aria-label="Line of balance: structure, walls, windows and fit-out climb twelve floors at the same pace"></svg></figure>
+      <p class="fine">Week <b id="nW">34</b> of 34, sample schedule</p>
+      <a class="app" href="/apps/lean-planner/"><img src="/apps/icons/new-project.svg?v=2" alt="" width="36" height="36">Open New Project</a>
+    </div>
+    <img class="still" src="/home/still-6.jpg" alt="The tower half built: bare structure on top, brick and windows below, and a yellow crane" loading="lazy">
+  </section>
+  <section class="beat">
+    <div class="copy">
+      <h2>And you know what it costs</h2>
+      <p class="sum" id="nC">&nbsp;</p>
+      <ul id="costs"></ul>
+      <p class="fine">Sample US prices from New BIM 5D, for these elements only. Load your own price list for a real budget.</p>
+      <a class="app" href="/apps/new-bim-5d/"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="36" height="36">Open New BIM 5D</a>
+    </div>
+    <img class="still" src="/home/still-7.jpg" alt="The finished tower at night with its windows lit" loading="lazy">
+  </section>
+</main>
 
-  <section class="next" aria-labelledby="next-h">
-    <h2 id="next-h">What should we build next?</h2>
-    <p>Tell us which file you redraw, retype or recount every week.</p>
+<footer id="apps">
+  <div class="in">
+    <h2>Pick up where your file is</h2>
+    <nav aria-label="All apps">
+      <a href="/apps/new-cad/"><img src="/apps/icons/new-cad.svg?v=2" alt="" width="72" height="72"><b>New CAD</b><span>Floor plan image to plan set, quantities and 3D</span></a>
+      <a href="/apps/lean-planner/"><img src="/apps/icons/new-project.svg?v=2" alt="" width="72" height="72"><b>New Project</b><span>Gantt schedule to Lean and Last Planner</span></a>
+      <a href="/apps/new-ifc/"><img src="/apps/icons/new-ifc.svg?v=2" alt="" width="72" height="72"><b>New IFC</b><span>Revit model to IFC, 3D and quantities</span></a>
+      <a href="/apps/new-bim-5d/"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="72" height="72"><b>New BIM 5D</b><span>BIM model to budget, 4D schedule and cost control</span></a>
+    </nav>
+    <div class="cols">
+      <div>
+        <h3>Free, private and open source</h3>
+        <p>Every app runs in your browser, with no account and nothing uploaded. The code is on <a href="https://github.com/zeromouseclicks/zero-mouse-clicks">GitHub</a> under Apache-2.0: read the rules, fork it, run it yourself.</p>
+        <p class="links"><a href="/how-it-works">How New CAD works</a><a href="/plan-set">The plan set</a><a href="/faq">FAQ</a><a href="/beta">From your AI chat</a></p>
+      </div>
+      <div id="next">
+        <h3 id="next-h">What should we build next?</h3>
+        <p>Tell us which file you redraw, retype or recount every week.</p>
     <button class="btn" type="button" id="sugBtn" aria-expanded="false" aria-controls="sug">Suggest an app</button>
     <form class="sug" id="sug" hidden novalidate>
       <textarea id="sugNote" maxlength="3000" rows="4" placeholder="Every week I redraw / retype / recount… from…" aria-label="Your app idea"></textarea>
@@ -266,40 +162,23 @@
       <p class="sugmsg mono" id="sugMsg" role="status" aria-live="polite"></p>
     </form>
     <p class="sugok" id="sugOk" hidden><b>Thanks, it&rsquo;s in.</b> Ideas like yours decide what we build next.</p>
-  </section>
-</main>
-
-<footer>
-  <span>&copy; 2026 Zero Mouse Clicks &middot; open source, Apache-2.0</span>
-  <nav aria-label="Footer">
-    <a href="/#apps">All apps</a>
-    <a href="#next-h">Suggest an app</a>
-    <a href="https://github.com/zeromouseclicks/zero-mouse-clicks">GitHub</a>
-    <a href="mailto:zeromouseclicks@agentmail.to">Contact</a>
-  </nav>
+      </div>
+    </div>
+    <p class="legal"><span>&copy; 2026 Zero Mouse Clicks</span><a href="https://github.com/zeromouseclicks/zero-mouse-clicks">GitHub</a><a href="mailto:zeromouseclicks@agentmail.to">zeromouseclicks@agentmail.to</a></p>
+  </div>
 </footer>
-<script>
-(function () {
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  document.documentElement.classList.add('js');
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.shelf, .panel, .promise li').forEach(function (el) { io.observe(el); });
-})();
-</script>
-<script>
-/* Each app's demo plays only while it is on screen; still poster for reduced motion */
-(function () {
-  var vs = document.querySelectorAll('.pic video.demo');
-  if (!vs.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (!('IntersectionObserver' in window)) { vs.forEach(function (v) { v.preload = 'auto'; v.play().catch(function () {}); }); return; }
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { v.play().catch(function () {}); } else { v.pause(); } });
-  }, { threshold: 0.35 });
-  vs.forEach(function (v) { io.observe(v); });
-})();
-</script>
+
+<dialog id="drop" aria-labelledby="dropT">
+  <h2 id="dropT">Drop it anywhere</h2>
+  <p id="dropP">We will open the right app with your file in it.</p>
+  <div id="dropA"></div>
+  <button type="button" id="dropX">Close</button>
+</dialog>
+<input type="file" id="any" hidden accept="image/*,.xml,.xlsx,.xlsm,.csv,.tsv,.ifc,.rvt">
+
+<script src="/apps/handoff.js?v=1"></script>
+<script src="/home/drop.js?v=1"></script>
+<script type="module" src="/home/scene.js?v=1" onerror="document.documentElement.classList.add('flat')"></script>
 <script>
 /* Suggest an app: sent straight to the team's inbox, no email app needed */
 (function () {
