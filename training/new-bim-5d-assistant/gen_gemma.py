@@ -12,6 +12,7 @@ import sys
 
 from intents import I, EXPORTS, E_VERB, FMT_WORDS, CATS, TYPES, LEVELS, DATES, WHEN, PRE, POST, INTENTS
 import gen
+import obra   # Plumb 1.1: site Spanish (usted, placa, fundida, hierro, cubos…)
 
 R = random.Random(11)
 gen.R = R
@@ -190,6 +191,9 @@ def pick(lang, intents):
 
 def sample():
     lang = R.choice(['en', 'es'])
+    if lang == 'es' and R.random() < 0.3:                  # Plumb 1.1: how it is said on site
+        t, c = obra.sample()
+        return gen.typo(t, 0.2), c, lang
     intents = [i for i in INTENTS if i != 'none']
     if R.random() < 0.18:                                  # two requests in one sentence
         a, b = pick(lang, intents), pick(lang, intents)

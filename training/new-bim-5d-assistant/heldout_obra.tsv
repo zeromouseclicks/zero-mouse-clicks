@@ -1,0 +1,44 @@
+text	calls
+ingeniero, cuánto concreto lleva la placa del cuarto piso	query
+cuántos cubos de concreto hay que pedir para las columnas	query
+cuánta varilla lleva la cimentación	query
+qué tanto bloque va en la mampostería del piso 2	query
+cuánta plata se nos va en hierro	query
+en cuánto va la formaleta	query
+cuánto pañete hay en toda la torre	query
+y si la fundida de la placa se corre 5 días, cuándo entregamos	what_if
+qué pasa si la excavación se nos atrasa dos semanas	what_if
+si adelantamos la mampostería 4 días	what_if
+si llueve una semana y se para la estructura	what_if
+el proveedor nos subió el acero un 6%	set_value
+súbale un 10% a todo el presupuesto	set_value
+bájele 3% al ladrillo	set_value
+cotizaron el concreto de 3000 a 520.000 el metro	set_value
+la fundida de cubierta dura 12 días	set_value
+regáleme el presupuesto en excel	export
+me manda el cronograma en pdf por fa	export
+páseme el informe del corte en word	export
+necesito las cantidades de obra en excel para el comité	export
+sáqueme una imagen del edificio	export
+hágame el favor y me exporta el informe completo en pdf	export
+cuánto vale la obra completa	tell
+en cuánto nos va a salir la torre	tell
+para cuándo entregamos la obra	tell
+cómo vamos contra el programa	tell
+estamos pasados de plata o vamos bien	tell
+en qué se está yendo la plata	tell
+qué actividades no se pueden correr	display
+muéstreme lo crítico	display
+quítele los rayos x	display
+póngalo en planta	display
+ábrame los apu	view
+lléveme al cronograma	view
+quiero ver el control de obra	view
+qué quedó sin precio	view
+trabaje con precios de bogotá	settings
+muéstreme las columnas del piso 3	find
+muéstreme el plano del piso 2	plan
+el corte va al 30 de junio de 2027	set_date
+la obra arranca el 15 de marzo de 2027	set_date
+cuántas puertas hay en el piso 5	query
+cuál es el mejor restaurante de bogotá	none

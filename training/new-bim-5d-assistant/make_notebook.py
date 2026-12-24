@@ -114,6 +114,16 @@ for h in held:
     ok += got == want
     if got != want: print("miss:", h["text"], "→", out[:120].replace("\\n", " "))
 print(f"hand-written phrases: {ok}/{len(held)}")
+# Plumb 1.1: site Spanish written apart from obra.py's templates (only the functions called are checked)
+obra = list(csv.DictReader(open("heldout_obra.tsv"), delimiter="\\t"))
+ok_obra = 0
+for h in obra:
+    out = run(model, [{"role": "developer", "content": gen_gemma.SYSTEM}, {"role": "user", "content": h["text"]}])
+    got = [c[0] for c in calls(out)]
+    want = [] if h["calls"] == "none" else h["calls"].split()
+    ok_obra += got == want
+    if got != want: print("miss (obra):", h["text"], "→", out[:120].replace("\\n", " "))
+print(f"site Spanish phrases: {ok_obra}/{len(obra)}")
 for t in ["export the budget and the schedule to excel", "muéstrame las columnas del nivel 3 y luego la ruta crítica", "corte al 30 de abril de 2027"]:
     print(t, "→", run(model, [{"role": "developer", "content": gen_gemma.SYSTEM}, {"role": "user", "content": t}]))
 ''')
@@ -134,6 +144,7 @@ Gemma is provided under and subject to the Gemma Terms of Use found at ai.google
 """)
 from huggingface_hub import create_repo, upload_folder
 assert ok >= 95, f"only {ok}/{len(held)} hand-written phrases right: not published"
+assert ok_obra >= 34, f"only {ok_obra}/{len(obra)} site Spanish phrases right: not published"
 create_repo(REPO, exist_ok=True)
 upload_folder(folder_path="new-bim-5d-gemma", repo_id=REPO, commit_message="New BIM 5D fine-tune")
 print("https://huggingface.co/" + REPO)
