@@ -13,7 +13,7 @@ from . import finish, drawing, refine, debug as dbg, texts, calib, adjust, recti
 ADJUST = True        # v0.4: las cotas impresas mandan también en el sitio (zmc/adjust.py)
 RECTIFY = True       # v0.6: fotos de celular: se endereza la hoja (perspectiva) y el giro antes de leer (zmc/rectify.py)
 
-MODELS = {'v4': ('unet_v4.onnx', 768), 'v2': ('unet_v2.onnx', 640), 'v3': ('unet_v3.onnx', 768)}
+MODELS = {'v4': ('unet_v4.onnx', 768), 'v5': ('unet_v5.onnx', 768), 'v2': ('unet_v2.onnx', 640), 'v3': ('unet_v3.onnx', 768)}
 
 _S = {}
 def _sess(name):
@@ -54,8 +54,13 @@ def _probs(name, im):
     e = np.exp(z - z.max(-1, keepdims=True)); return e / e.sum(-1, keepdims=True)
 
 def _fused(im):
-    """Probabilidades: 5 clases (fondo, espacio, muro, puerta, ventana) promediando v2+v3+v4, y objetos de v4."""
+    """Probabilidades: 5 clases (fondo, espacio, muro, puerta, ventana) promediando v2+v3+v4, y objetos de v4.
+    v5 (dic. 2026, entrenado con cocinas abiertas y neveras de folleto) suma solo los aparatos fijos donde está seguro:
+    solo, v5 perdía sofás y camas en la sala; así el baño sale con tina, sanitario y lavamanos y la sala no cambia."""
     p4 = yield from _probs('v4', im)
+    p5 = yield from _probs('v5', im)
+    sure = (p5[..., 6] > 0.6) & (np.argmax(p5, -1) == 6)
+    p4 = p4.copy(); p4[..., 6] = np.where(sure, np.maximum(p4[..., 6], p5[..., 6]), p4[..., 6])
     q = p4[..., :5].copy(); q[..., 1] += p4[..., 5:].sum(-1)
     p2 = yield from _probs('v2', im)
     p3 = yield from _probs('v3', im)

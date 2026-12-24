@@ -1,5 +1,5 @@
 /* Zero Mouse Clicks — motor en el navegador (Web Worker).
-   Pyodide corre el paquete zmc (pipeline v5); onnxruntime-web corre los tres modelos.
+   Pyodide corre el paquete zmc (pipeline v5); onnxruntime-web corre los cuatro modelos.
    La lectura de textos (tesseract.js) la hace la página principal: se le pide por mensajes.
    Nada sale del equipo del usuario: sin servidor, sin tokens. */
 var CDN = {
@@ -7,14 +7,14 @@ var CDN = {
   ort: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/'
 };
 var BASE = self.location.href.replace(/[^/]*$/, '');          // .../app/
-var VERSION = 'v11';
+var VERSION = 'v12';
 importScripts(CDN.pyodide + 'pyodide.js', CDN.ort + 'ort.wasm.min.js');
 
 ort.env.wasm.wasmPaths = CDN.ort;
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 ort.env.logLevel = 'error';
 
-var MODELS = { v2: 'models/unet_v2.onnx', v3: 'models/unet_v3.onnx', v4: 'models/unet_v4.onnx' };
+var MODELS = { v2: 'models/unet_v2.onnx', v3: 'models/unet_v3.onnx', v4: 'models/unet_v4.onnx', v5: 'models/unet_v5.onnx' };
 var sessions = {}, py = null, ready = null, glue = null, waiting = {}, nextId = 1;
 
 function post(m, t) { self.postMessage(m, t || []); }
@@ -76,7 +76,7 @@ function detail(err) { return 'step ' + step + ' · ' + String(err && (err.stack
 
 // avance: fracción al empezar cada etapa y cuántas corridas de modelo se esperan dentro de ella
 var STAGES = { area: 0.17, locate: 0.25, read: 0.38, texts: 0.8, vector: 0.93, draw: 0.96 };
-var NEXT = { locate: 0.38, read: 0.8 }, RUNS = { locate: 3, read: 12 }, cur = { stage: 'boot', frac: 0 };
+var NEXT = { locate: 0.38, read: 0.8 }, RUNS = { locate: 4, read: 16 }, cur = { stage: 'boot', frac: 0 };
 
 async function infer(name, u8, n) {
   var s = sessions[name], f = new Float32Array(u8.length);
