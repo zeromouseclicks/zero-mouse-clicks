@@ -8,8 +8,8 @@
 export const MODEL = 'Julianpaez/new-bim-5d-gemma-ONNX';
 // exact Hugging Face versions to load: a browser keeps the files it downloaded under the same address, so a new name here
 // is what makes every browser download a retrained model. After each retraining put the new commit ids here.
-const REV = '95f54db89332f9974d1cdf44f5ac5b6034a18ade';        // MODEL (ONNX files, 19-dic)
-const TOOLS_REV = 'd452e93e9421d4931986a7c65b1d61ce5f734dc7';  // training repo: its tools.json is the list the model learned   // Hugging Face id of the ONNX model, set once it is published, e.g. 'user/new-bim-5d-gemma-ONNX'
+const REV = 'e420c500828e341cab87f8bdfb94e3ed743e5f39';        // MODEL (ONNX files, Plumb 1.1, 24-dic)
+const TOOLS_REV = '75a389ea537beb82e01f2f8126003d6482fa0ea5';  // training repo: its tools.json is the list the model learned   // Hugging Face id of the ONNX model, set once it is published, e.g. 'user/new-bim-5d-gemma-ONNX'
 /* transformers.js versions to try, newest first. Each brings its own build of the ONNX Runtime engine, and some graphics
    cards reject one build's shaders (e.g. 4.3.2: "Invalid ShaderModule LayerNorm") but take another's. A short test run
    right after loading decides. ?tjs=x.y.z in the address tries only that version. */
