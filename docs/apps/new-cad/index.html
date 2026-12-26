@@ -204,18 +204,7 @@
   .v3t { position:absolute; left:12px; right:12px; top:12px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:11px; text-transform:none; letter-spacing:.02em; }
   .v3t button { background:rgba(0,0,0,.55); color:var(--fg); border:1px solid #3a3a36; border-radius:999px; padding:7px 11px; cursor:pointer; font:inherit; backdrop-filter:blur(6px); }
   .v3t button:hover, .v3t button.on { border-color:var(--ink); color:var(--ink); }
-  .v3t #v3rooms { display:contents; } .v3s { flex:1; } .v3f { position:absolute; left:12px; top:58px; bottom:44px; width:min(340px, calc(100% - 24px)); overflow:auto; background:rgba(14,14,16,.9); backdrop-filter:blur(8px); border:1px solid #3a3a36; border-radius:12px; padding:12px; font-size:12.5px; color:var(--fg); z-index:2; }
-  .v3fh { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; } .v3fh b { font-size:14px; } .v3fh button { background:none; border:0; color:var(--mute); font-size:18px; cursor:pointer; }
-  .v3fl { display:block; color:var(--mute); margin-bottom:6px; } .v3f textarea { width:100%; box-sizing:border-box; background:#0b0b0c; color:var(--fg); border:1px solid #3a3a36; border-radius:8px; padding:8px; font:12px/1.5 ui-monospace, monospace; resize:vertical; }
-  .v3fgo { margin:8px 0; width:100%; padding:8px; border-radius:999px; border:0; background:var(--ink); color:#0b0b0c; font-weight:600; cursor:pointer; }
-  .v3fr { list-style:none; margin:0; padding:0; } .v3fr li { padding:7px 0; border-top:1px solid #2a2a27; line-height:1.4; } .v3fr li b { display:block; }
-  .v3fr .ok b::before { content:'\2713  '; color:#3fb950; } .v3fr .tight b::before { content:'!  '; color:#d29922; } .v3fr .no b::before { content:'\2717  '; color:#e5484d; } .v3fr .error b::before { content:'?  '; color:var(--mute); }
-  .v3fr span { color:var(--mute); } .v3fp svg { width:100%; height:auto; margin-top:8px; border-radius:8px; background:#141416; } .v3fn { color:var(--mute); font-size:11px; margin:8px 0 0; }
-  .v3fr .v3mk { margin-top:6px; background:#2f81f7; color:#fff; border:0; border-radius:6px; padding:5px 10px; font:inherit; cursor:pointer; } .v3fr .v3mk:hover { background:#1f6feb; }
-  .v3fm { margin-top:10px; padding-top:10px; border-top:1px solid #2a2a27; } .v3fm svg { width:100%; height:auto; background:#141416; border-radius:8px; }
-  .v3fm table { width:100%; border-collapse:collapse; font-size:11.5px; margin:8px 0; } .v3fm td, .v3fm th { padding:3px 4px; border-bottom:1px solid #2a2a27; text-align:left; } .v3fm td.n, .v3fm th.n { text-align:right; }
-  .v3fm ul { margin:6px 0; padding-left:18px; color:var(--mute); } .v3fm .v3fd { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; } .v3fm .v3fd button { background:#26262a; color:var(--fg); border:1px solid #3a3a36; border-radius:6px; padding:5px 10px; font:inherit; cursor:pointer; }
-  @media (max-width: 700px) { .v3f { top:auto; bottom:44px; max-height:55%; } }
+  .v3t #v3rooms { display:contents; } .v3s { flex:1; }
   .v3t #v3vid.rec { border-color:#e5484d; color:#fff; background:rgba(229,72,77,.35); } .v3t #v3x { font-size:16px; line-height:1; padding:6px 11px; }
   .v3h { position:absolute; left:50%; transform:translateX(-50%); bottom:10px; max-width:calc(100% - 24px); width:max-content; margin:0; padding:5px 11px; border-radius:999px; background:rgba(0,0,0,.6); backdrop-filter:blur(6px); color:#d7d5cf; font-size:10.5px; text-transform:none; letter-spacing:.02em; text-align:center; }
   .pg { margin-top:14px; font-size:12px; color:var(--mute); text-transform:none; letter-spacing:.01em; }
@@ -254,16 +243,11 @@
   #mineSrc { background:#fff; }
   .mine::after { content:""; position:absolute; top:0; bottom:0; left:0; width:2px; background:#fff; pointer-events:none;
                  box-shadow:0 0 10px 2px var(--ink), -70px 0 70px 24px rgba(159,208,255,.22); animation:sweep 2.8s cubic-bezier(.45,0,.55,1) infinite alternate; }
-  .working .mine { display:block; } .working .steps { visibility:hidden; }
-  /* after a run, the stage keeps the visitor's own plan (what was read); "How it works" brings the story back */
-  .ran .mine { display:block; cursor:default; } .ran .mine::after { display:none; } .ran .mine .lv[src] { opacity:1; }
-  .ran .steps { visibility:hidden; } .ran .now, .ran .cap2, .ran .replay { display:none; }
-  .mine .again { display:none; position:absolute; right:14px; top:14px; z-index:2; border:1px solid #2a2a27; background:rgba(5,7,10,.82); color:#e9eef5;
-                 font:500 12px/1 'JetBrains Mono', monospace; padding:8px 12px; border-radius:99px; cursor:pointer; }
-  .ran .mine .again { display:block; } .mine .again:hover { background:#11151b; }
-  .working .now { display:none; }
+  .working .mine { display:block; }
+  /* after a run the stage plays the move on the visitor's plan; "As read" shows what was read */
+  .ran.asread .mine { display:block; cursor:default; } .ran .mine::after { display:none; } .ran .mine .lv[src] { opacity:1; }
   .stage { position:relative; aspect-ratio:16/9; border-radius:22px; overflow:hidden; border:1px solid #2a2a27; background:#05070a;
-           cursor:ew-resize; touch-action:pan-y; will-change:transform; user-select:none; -webkit-user-select:none;
+           user-select:none; -webkit-user-select:none;
            box-shadow:0 0 0 1px rgba(159,208,255,.05), 0 40px 120px -30px rgba(159,208,255,.28); }
   .sv { position:absolute; inset:0; will-change:transform, opacity; }
   .sv svg { display:block; width:100%; height:100%; }
@@ -277,9 +261,6 @@
   .ct { fill:#8fb3d4; font-size:12px; }
   #scan { stroke:#fff; stroke-width:1.6; filter:drop-shadow(0 0 6px #9fd0ff) drop-shadow(0 0 18px #9fd0ff); }
   #knob { fill:#fff; filter:drop-shadow(0 0 10px #9fd0ff); }
-  .now { position:absolute; left:14px; top:14px; z-index:3; padding:6px 11px; border-radius:999px; background:rgba(5,7,10,.72); border:1px solid #1d2a36;
-         backdrop-filter:blur(8px); color:#cfe6ff; font-size:11px; }
-  .now b { color:var(--ink); font-weight:500; margin-right:8px; }
   .hud { position:absolute; left:10px; right:10px; bottom:14px; z-index:3; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; pointer-events:none; }
   .chip { display:inline-flex; align-items:center; gap:7px; padding:5px 10px; border-radius:999px; background:rgba(5,7,10,.78); border:1px solid #1d2a36;
           backdrop-filter:blur(8px); color:#cfe6ff; font-family:"JetBrains Mono",ui-monospace,monospace; font-size:11px; letter-spacing:.02em; opacity:0; will-change:transform, opacity; }
@@ -290,29 +271,6 @@
   .sh { position:absolute; left:50%; top:50%; width:29%; aspect-ratio:560/396; margin:-10.25% 0 0 -14.5%; border-radius:5px; opacity:0; will-change:transform, opacity;
         background:#fbfbf8 center/cover no-repeat; box-shadow:0 14px 40px -12px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.06); }
   .sh span { position:absolute; left:5px; bottom:5px; background:#000; color:var(--fg); padding:1px 6px; border-radius:999px; font:500 8px "JetBrains Mono",ui-monospace,monospace; letter-spacing:.04em; }
-  .steps { display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; margin-top:16px; }
-  .step { display:block; align-self:start; background:none; border:0; padding:0; text-align:left; cursor:pointer; color:#55554f; font:inherit; transition:color .3s; }
-  .step i { display:block; height:2px; border-radius:2px; background:#1f1f1d; overflow:hidden; }
-  .step i::after { content:""; display:block; height:100%; background:var(--ink); transform:scaleX(var(--f, 0)); transform-origin:0 50%; }
-  .step b { display:block; margin-top:10px; font:500 11px "JetBrains Mono",ui-monospace,monospace; letter-spacing:.06em; color:inherit; }
-  .step span { display:block; margin-top:2px; font-size:13px; line-height:1.35; }
-  /* the classic brochure mistake: the fridge in the door swing, the sofa through the window */
-  .chip.bad { background:rgba(60,8,8,.86); border-color:#7a2424; color:#ffd2cc; } .chip.bad i { background:#ff6b6b; }
-  .chip.ok { background:rgba(6,34,20,.86); border-color:#1f6b44; color:#c9ffe0; } .chip.ok i { background:var(--win); border-radius:50%; }
-  .chip.big { font-size:12.5px; padding:7px 13px; }
-  #story { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; background:#05070a; }
-  .cap2 { position:absolute; left:50%; bottom:14px; z-index:3; transform:translateX(-50%); width:max-content; max-width:calc(100% - 28px); margin:0; padding:9px 15px;
-          border-radius:12px; background:rgba(5,7,10,.82); border:1px solid #1d2a36; backdrop-filter:blur(8px); color:#f5f5f3; font-size:14px; line-height:1.35; text-align:center; }
-  .cap2.in { animation:capin .45s cubic-bezier(.2,.8,.2,1); }
-  @keyframes capin { from { opacity:0; transform:translate(-50%, 8px); } to { opacity:1; transform:translate(-50%, 0); } }
-  .replay { position:absolute; right:14px; top:14px; z-index:3; width:38px; height:38px; border-radius:50%; border:1px solid #1d2a36; background:rgba(5,7,10,.78); color:#f5f5f3; cursor:pointer; display:grid; place-items:center; }
-  .replay svg { width:18px; height:18px; }
-  .stage { cursor:pointer; }
-  @media (max-width:600px) { .cap2 { font-size:12px; padding:7px 11px; bottom:10px; } }
-  .bonk { font:900 15px "Inter",system-ui,sans-serif; fill:#fff; stroke:#c81e1e; stroke-width:3.2px; paint-order:stroke; letter-spacing:.02em; text-anchor:middle; dominant-baseline:middle; }
-  .cm-t { font:800 17px "Inter",system-ui,sans-serif; fill:#fff; stroke:#c81e1e; stroke-width:4px; paint-order:stroke; text-anchor:middle; dominant-baseline:middle; }
-  .step.on, .step:hover, .step:focus-visible { color:var(--fg); outline:none; } .step.on b { color:var(--ink); }
-
   /* what you get: the seven sheets, zoom on hover */
   .viewer { position:relative; max-width:min(1040px, calc((100svh - 300px) * 1.414)); margin:clamp(36px,5vw,60px) auto 0; aspect-ratio:2233/1579; border-radius:14px; overflow:hidden; background:#fbfbf8;
             cursor:zoom-in; will-change:transform; touch-action:pan-y; -webkit-tap-highlight-color:transparent;
@@ -486,7 +444,7 @@
 </style>
 <link rel="stylesheet" href="/apps/shell.css?v=2">
 <link rel="stylesheet" href="/learn-ai.css?v=2">
-<link rel="stylesheet" href="/apps/new-cad/cad.css?v=3">
+<link rel="stylesheet" href="/apps/new-cad/cad.css?v=4">
 </head>
 <body class="cad">
 <div id="bar"></div>
@@ -533,21 +491,11 @@
     <button type="button" class="on" id="v3house">Dollhouse</button>
     <span id="v3rooms"></span>
     <span class="v3s"></span>
-    <button type="button" id="v3fit" title="Type your own furniture: it is checked against every door on its way in and placed in the plan">Will my furniture fit?</button>
+    <button type="button" id="v3fit" title="Every piece you own, followed from the hall to its place">Will my furniture fit?</button>
     <button type="button" id="v3pano" title="A 360° photo of every space, for Facebook, Google Photos or any 360° viewer">360° photos</button>
     <button type="button" id="v3vid" title="Records the walk-through as a video to send on WhatsApp or post with a listing">Save video</button>
     <button type="button" id="v3glb" title="For Blender, SketchUp, Revit or a world generator">Download 3D (GLB)</button>
     <button type="button" id="v3x" aria-label="Close the 3D view">&times;</button>
-  </div>
-  <div class="v3f" id="v3f" hidden>
-    <div class="v3fh"><b>Will my furniture fit?</b><button type="button" id="v3fx" aria-label="Close">&times;</button></div>
-    <label for="v3fT" class="v3fl">One piece per line, its sizes in cm (width x depth x height). Add the space if you like.</label>
-    <textarea id="v3fT" rows="4" spellcheck="false" placeholder="sofa 220 x 90 x 85&#10;bed 160 x 200 bedroom 2&#10;fridge 70 x 70 x 180&#10;wardrobe 200 x 60 x 210 bedroom 1"></textarea>
-    <button type="button" class="v3fgo" id="v3fGo">Check every door</button>
-    <ul class="v3fr" id="v3fR"></ul>
-    <div class="v3fp" id="v3fP"></div>
-    <div class="v3fm" id="v3fM" hidden></div>
-    <p class="v3fn">Doors read from the brochure, 7 cm less for the leaf. Straight carries only: measure on site before you buy.</p>
   </div>
   <p class="v3h mono" id="v3h">Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m). No furniture yet.</p>
 </div>
@@ -555,7 +503,7 @@
 <section class="hero" id="request">
   <div class="wrap">
     <aside class="zs-side" id="zsViews" aria-label="Views" role="tablist">
-      <button class="zs-tool on" type="button" role="tab" data-tab="model" title="The plan, as New CAD reads it"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14v14H3z"/><path d="M3 10h7v7M10 3v4"/></svg>Model</button>
+      <button class="zs-tool on" type="button" role="tab" data-tab="model" title="Will your things get in? Every piece, from the hall to its place"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3H3v14h14v-7"/><path d="M17 3l-7 7M10 5.5V10h4.5"/></svg>Move-in</button>
       <button class="zs-tool" type="button" role="tab" data-tab="sheets" data-out disabled title="The sheets of your plan set"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11v11H6z"/><path d="M3 6v11h11"/></svg>Sheets</button>
       <button class="zs-tool" type="button" role="tab" data-tab="pdf" data-out disabled title="The PDF, page by page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M7.5 11h5M7.5 14h5"/></svg>PDF</button>
       <button class="zs-tool" type="button" role="tab" data-tab="3d" data-out disabled title="Walk through it in 3D"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5l6.5 3.5v8L10 17.5 3.5 14V6z"/><path d="M3.5 6L10 9.5 16.5 6M10 9.5v8"/></svg>3D</button>
@@ -639,27 +587,43 @@
       </div>
     </div>
 
-    <div class="demo fade" aria-label="How it works: drop the plan; spot the classic brochure mistake (the fridge blocks the front door, the sofa goes in by the window); three small models read it; rules draw it right and check it; you get one PDF with seven sheets">
+    <div class="demo fade" aria-label="Move-in simulator: every piece of furniture and every appliance follows its way in, from the hall to its place">
       <div class="stage" id="stage">
-        <video id="story" muted playsinline preload="metadata" poster="/apps/img/new-cad-story.jpg" aria-label="Moving day: the front door hits the fridge and the sofa goes in through the window, because the brochure was not to scale. New CAD reads the brochure, keeps the entry clear, moves the fridge and checks what fits through the doors.">
-          <source src="/apps/img/new-cad-story.mp4" type="video/mp4">
-        </video>
+        <section class="mv" id="mv" aria-label="Move-in simulator: will your things get in?">
+          <div class="mv-g" id="mvG">
+            <span class="mv-chip mono"><b id="mvT">Sample home</b> <span id="mvS">with a sample household</span></span>
+            <div class="mv-ctl"><button type="button" id="mvRead" hidden aria-pressed="false">As read</button><button type="button" id="mvTop" aria-pressed="false">From above</button><button type="button" id="mvPlay" hidden>&#10074;&#10074; Pause</button></div>
+            <span class="mv-tag" id="mvN" hidden></span>
+            <p class="mv-cap" id="mvC" aria-live="polite">Loading the move&hellip;</p>
+          </div>
+          <div class="mv-p" id="mvP">
+            <div class="mv-pane" id="mv-list">
+              <div class="mv-h"><b>Will your things get in?</b><p class="mv-sum" id="mvSum" role="status"></p></div>
+              <ul class="mv-l" id="mvL"></ul>
+              <div class="mv-f"><button type="button" class="mv-go" id="mvEdit">Check my own things</button><p class="mv-fine">Each piece is a solid box, at brochure sizes. Measure your doors before moving day.</p></div>
+            </div>
+            <div class="mv-pane" id="mv-edit" hidden>
+              <div class="mv-h"><b>My things</b><span class="mv-seg" role="group" aria-label="Units"><button type="button" data-u="cm">cm</button><button type="button" data-u="in">in</button></span></div>
+              <div class="mv-l"><p class="mv-fine">Width &times; depth &times; height, in <span class="mv-u">cm</span>.</p><ul id="mvI"></ul><div class="mv-add" id="mvAdd" aria-label="Add a piece"></div>
+                <details id="mvBd"><summary>The way up <span>optional</span></summary>
+                  <label>Hall outside your door, width <input inputmode="decimal" data-b="hall" placeholder="not checked"></label>
+                  <label>Stairs, width <input inputmode="decimal" data-b="stairs" placeholder="not checked"></label>
+                  <div class="mv-two"><span>Elevator door, width &times; height</span><input inputmode="decimal" data-b="dw" aria-label="Elevator door width"><input inputmode="decimal" data-b="dh" aria-label="Elevator door height"></div>
+                  <div class="mv-two"><span>Elevator inside, width &times; depth &times; height</span><input inputmode="decimal" data-b="cw" aria-label="Elevator width inside"><input inputmode="decimal" data-b="cd" aria-label="Elevator depth inside"><input inputmode="decimal" data-b="ch" aria-label="Elevator height inside"></div>
+                </details></div>
+              <div class="mv-f"><p class="mv-err" id="mvE" role="alert"></p><button type="button" class="mv-go" id="mvGo">Run the move</button><div class="mv-row"><button type="button" class="mv-lnk" id="mvBack">Cancel</button><button type="button" class="mv-lnk" id="mvReset">Back to the sample things</button></div></div>
+            </div>
+            <div class="mv-pane" id="mv-made" hidden>
+              <div class="mv-h"><b id="mvMT"></b></div><div class="mv-l mv-made" id="mvMB"></div>
+              <div class="mv-f"><button type="button" class="mv-go" id="mvCsv">Cut list (CSV)</button><button type="button" class="mv-go" id="mvDxf">Panels (DXF)</button><button type="button" class="mv-lnk" id="mvMBack">Back to the list</button></div>
+            </div>
+          </div>
+        </section>
         <div class="mine" id="mine" aria-hidden="true">
           <img id="mineSrc" alt=""><img class="lv" alt="">
-          <button class="again" id="storyAgain" type="button">How it works &#9654;</button>
           <span class="see"><span class="chip"><b class="lvT"></b></span></span>
           <span class="see low lvL"><span class="chip" style="--k:var(--ink)"><i></i>walls</span><span class="chip" style="--k:var(--door)"><i></i>doors</span><span class="chip" style="--k:var(--win)"><i></i>windows</span><span class="chip" style="--k:var(--fix)"><i></i>fixtures</span></span>
         </div>
-        <span class="now mono" id="now"><b>01</b><span>Moving day</span></span>
-        <p class="cap2" id="cap2" aria-live="polite"></p>
-        <button class="replay" id="replay" type="button" aria-label="Play again" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-      <div class="steps" id="steps">
-        <button class="step" type="button"><i></i><b>01</b><span>Moving day</span></button>
-        <button class="step" type="button"><i></i><b>02</b><span>The brochure did it</span></button>
-        <button class="step" type="button"><i></i><b>03</b><span>New CAD reads it</span></button>
-        <button class="step" type="button"><i></i><b>04</b><span>It checks the move-in</span></button>
-        <button class="step" type="button"><i></i><b>05</b><span>Seven sheets, one PDF</span></button>
       </div>
       <section class="zs-vp" data-vp="sheets" hidden aria-label="Sheets">
         <div class="zs-vh"><b>Sheets</b><span class="zs-vm" id="vpSheetsMeta"></span><span class="zs-sp"></span><a class="zs-btn ghost" data-dl="pdf" href="#">Download PDF</a></div>
@@ -687,6 +651,7 @@
           <div class="zs-hact"><button type="button" class="zs-btn" data-tour>Take the guided tour</button><button type="button" class="zs-btn ghost" data-do="open">Open a floor plan</button><a class="zs-btn ghost" href="#contact" data-topic="help">Write to us</a></div>
           <div class="zs-faq">
             <details open><summary>What does New CAD do?</summary><p>It turns the floor plan image of an apartment, from a developer&rsquo;s brochure or a real-estate listing, into a plan set: <b>seven A3 sheets</b> (floor plan with dimensions, the function and area of each space, quantities, floor finishes, walls and ceilings, schematic electrical), a <b>3D model</b>, the <b>quantities</b> to quote, and a <b>check</b> of a contractor&rsquo;s quote.</p></details>
+            <details><summary>Will my furniture and appliances get in?</summary><p>Open <b>Move-in</b>. It starts with a sample home; press <b>Check my own things</b> and give each piece its width, depth and height. New CAD follows every one from the hall to its place: the front door, the turns, the inner doors, the ceiling when it has to be tilted or stood up, and what is already inside. If a piece cannot get in, it says where it stops and by how much. Add the hall, the stairs and the elevator to check the way up too. Each piece counts as a solid box, and the doors come from the brochure, so <b>measure them on site</b> before moving day.</p></details>
             <details><summary>How do I start?</summary><p>Drop a JPG, PNG or WEBP of the floor plan anywhere on the window, or press <b>Open</b> (Ctrl+O). A straight phone photo of a brochure works too. Type the area if you know it, then press <b>Draw</b>. No image? Paste the link of the project or listing page under the drop zone and New CAD finds the floor plans on it.</p></details>
             <details><summary>Do I need to type the area?</summary><p>No. If the plan prints dimensions or the area, New CAD reads them. If it can&rsquo;t, it asks you for the area. Typing it helps when the plan has no dimensions: use the private (net) area in m&sup2; or the gross area in sq ft.</p></details>
             <details><summary>Where are my results?</summary><p>On the left of the drawing: <b>Sheets</b> shows every sheet, <b>PDF</b> the whole document, <b>3D</b> a model you can walk through, <b>Quantities</b> the floor, wall, ceiling, skirting, door and window quantities, and <b>Quote</b> checks a contractor&rsquo;s quote. Each one also downloads: PDF, GLB for Blender or SketchUp, and Excel.</p></details>
@@ -832,7 +797,6 @@
   <form id="zsCmdF" autocomplete="off"><label for="zsCmd">Command:</label><input id="zsCmd" type="text" spellcheck="false" placeholder="open · link &lt;url&gt; · area 55 · run · sheets · pdf · 3d · qty · quote · help"></form>
 </div>
 <div class="zs-status" aria-label="Status">
-  <span class="zs-cell" id="zsXY">X 0.00 &nbsp;Y 0.00 m</span>
   <button class="zs-cell on" type="button" id="zsGrid">GRID</button>
   <span class="zs-cell">1:50</span><span class="zs-cell">A3</span><span class="zs-cell" id="zsUnit">m</span>
   <span class="zs-cell grow"></span>
@@ -1014,46 +978,6 @@
   })();
 
 
-  /* ---------- how it works: a short story, played once it is on screen ---------- */
-  (function () {
-    var v = $('story'), now = $('now'), cap = $('cap2'), rep = $('replay'), steps = all('.step');
-    if (!v) return;
-    var SEG = [0, 14.0, 19.2, 23.0, 30.2, 34.2];
-    var NAMES = ['Moving day', 'The brochure did it', 'New CAD reads it', 'It checks the move-in', 'Seven sheets, one PDF'];
-    var CAPS = [[0, 'Moving day. The front door opens&hellip; into the fridge.'],
-                [7.1, 'And the sofa doesn&rsquo;t fit through the door. Plan B: the window.'],
-                [14.0, 'Blame the brochure: it drew the fridge in the door swing, and it isn&rsquo;t to scale.'],
-                [19.2, 'New CAD reads the brochure in your browser and redraws it to scale.'],
-                [23.0, 'It keeps the entry clear, moves the fridge, and checks what fits through each door.'],
-                [30.2, 'Seven sheets in one PDF. Before moving day, not after.']];
-    var last = -1, lc = -1;
-    function tick() {
-      var t = v.currentTime || 0, s = 0, c = 0, j;
-      while (s < SEG.length - 2 && t >= SEG[s + 1]) s++;
-      for (j = 0; j < CAPS.length; j++) if (t >= CAPS[j][0]) c = j;
-      if (s !== last) { last = s; now.firstChild.textContent = '0' + (s + 1); now.lastChild.textContent = NAMES[s];
-        steps.forEach(function (b, i) { b.classList.toggle('on', i === s); }); }
-      if (c !== lc) { lc = c; cap.classList.remove('in'); cap.innerHTML = CAPS[c][1]; void cap.offsetWidth; cap.classList.add('in'); }
-      steps.forEach(function (b, i) { b.style.setProperty('--f', k((t - SEG[i]) / (SEG[i + 1] - SEG[i])).toFixed(3)); });
-    }
-    function k(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
-    function loop() { tick(); if (!v.paused) requestAnimationFrame(loop); }
-    v.addEventListener('play', function () { rep.hidden = true; requestAnimationFrame(loop); });
-    v.addEventListener('seeked', tick); v.addEventListener('loadedmetadata', tick);
-    v.addEventListener('ended', function () { rep.hidden = false; });
-    rep.addEventListener('click', function () { v.currentTime = 0; v.play(); });
-    steps.forEach(function (b, i) { b.addEventListener('click', function () { v.currentTime = SEG[i] + 0.05; tick(); if (!calm) v.play(); }); });
-    if ($('storyAgain')) $('storyAgain').addEventListener('click', function (e) { e.stopPropagation(); root.classList.remove('ran'); v.currentTime = 0; v.play().catch(function () {}); });
-    $('stage').addEventListener('click', function (e) { if (e.target.closest('.mine, .replay')) return; if (v.paused) v.play(); else v.pause(); });
-    tick();
-    if (calm) { v.controls = true; return; }
-    var played = false;
-    function go() { if (played || root.classList.contains('working') || root.classList.contains('ran')) return; played = true; var p = v.play(); if (p && p.catch) p.catch(function () { v.controls = true; }); }
-    if (window.IntersectionObserver) new IntersectionObserver(function (en) {
-      if (en[0].isIntersecting) go(); else if (!v.paused) { v.pause(); played = false; }
-    }, { threshold: 0.4 }).observe(v); else go();
-  })();
-
   /* ---------- what you get: seven sheets, zoom where the pointer is ---------- */
   (function () {
     var SHEETS = [
@@ -1139,7 +1063,7 @@
   function v3load() {
     if (window.ZMC3D) return Promise.resolve(window.ZMC3D);
     if (v3js) return v3js;
-    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v6'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
+    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v7'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
     v3js.catch(function () { v3js = null; });
     return v3js;
   }
@@ -1159,83 +1083,12 @@
           rooms.appendChild(x);
         });
         walk();   // zero clicks: the walk-through starts on its own
-        if (fitRes) { var nb = fitRes.rows.filter(function (x) { return x.status === 'no'; }).length; $('v3fit').textContent = nb ? 'My furniture · ' + nb + ' do not fit' : 'My furniture · all fit'; }
       }, function () { $('v3h').textContent = 'The 3D view could not load (it needs WebGL and a connection to cdn.jsdelivr.net).'; });
     });
-    // «will my furniture fit?»: the list is kept in this browser, so the next plan is checked with no clicks
-    var FKEY = 'zmc:myFurniture', fitRes = null;
-    function mine(Z, sc) {
-      var txt = ''; try { txt = localStorage.getItem(FKEY) || ''; } catch (e) {}
-      if (!txt.trim() || !sc) { fitRes = null; return sc; }
-      fitRes = Z.fit(sc, Z.parseItems(txt));
-      return Object.assign({}, sc, { furn: fitRes.furn });
-    }
-    function m2(v) { return v.toFixed(2); }
-    function doorName(d) { return d.entry ? 'the front door' : 'the door to ' + (d.to ? d.to.name.charAt(0) + d.to.name.slice(1).toLowerCase() : 'its space'); }
-    function showFit() {
-      var R = $('v3fR'), P = $('v3fP'); R.innerHTML = ''; P.innerHTML = ''; $('v3fM').hidden = true;
-      if (!fitRes) return;
-      var bad = [];
-      fitRes.rows.forEach(function (x) {
-        var li = document.createElement('li'), it = x.it, nm = it.name.charAt(0).toUpperCase() + it.name.slice(1);
-        if (x.status === 'error') { li.className = 'error'; li.innerHTML = '<b></b><span></span>'; li.firstChild.textContent = nm; li.lastChild.textContent = x.why; R.appendChild(li); return; }
-        var sz = m2(it.w) + ' × ' + m2(it.d) + ' × ' + m2(it.h) + ' m', where = x.room ? x.room.name.charAt(0) + x.room.name.slice(1).toLowerCase() : '?', d = x.limit;
-        var why = !d ? 'No door found on the way in.'
-          : x.status === 'fits' ? 'Gets in ' + x.how + ': ' + m2(x.min) + ' m through ' + m2(d.clear) + ' m clear at ' + doorName(d) + ', the narrowest on its way.'
-          : x.status === 'tight' ? 'Only just: ' + m2(x.min) + ' m through ' + m2(d.clear) + ' m clear at ' + doorName(d) + '. Take the door leaf off for 7 cm more.'
-          : 'Does not get in: ' + m2(x.min) + ' m against ' + m2(d.clear) + ' m clear at ' + doorName(d) + '. Make it to measure below, look for one that comes apart, or measure that door.';
-        if (x.status === 'no' && d) bad.push(d);
-        li.className = x.status === 'fits' ? 'ok' : x.status; li.innerHTML = '<b></b><span></span>';
-        li.firstChild.textContent = nm + ' · ' + sz + ' → ' + where;
-        li.lastChild.textContent = why + (x.placed ? (x.replaced ? ' Drawn where the plan had its ' + x.replaced.replace('_', ' ') + '.' : ' Drawn against a wall.') : ' No free place for it in that space.');
-        if (x.status === 'no' && window.ZMCMade) {
-          var mk = document.createElement('button'); mk.type = 'button'; mk.className = 'v3mk'; mk.textContent = 'Make it to measure';
-          mk.title = 'Redraw it as flat-pack plywood modules that go in as panels, with a cut list and a DXF';
-          mk.addEventListener('click', function () { made(x); }); li.appendChild(mk);
-        }
-        R.appendChild(li);
-      });
-      var ways = []; fitRes.rows.forEach(function (x) { (x.way || []).forEach(function (d) { if (!ways.some(function (w) { return w.c[0] === d.c[0] && w.c[1] === d.c[1]; })) ways.push({ c: d.c, bad: bad.some(function (b) { return b.c[0] === d.c[0] && b.c[1] === d.c[1]; }) }); }); });
-      P.innerHTML = window.ZMC3D.planSvg(lastScene, fitRes.furn, ways);
-    }
-    // «make it to measure»: the piece as flat-pack modules, its cut list and a DXF for the saw shop
-    function save(name, text, type) {
-      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name;
-      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    }
-    function made(x) {
-      var M = window.ZMCMade, it = x.it, r = M.plan(it, x.limit), box = $('v3fM'), nm = it.name.charAt(0).toUpperCase() + it.name.slice(1);
-      var base = (it.name || 'piece').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'piece';
-      var th = r.sheets.filter(function (q) { return q.t === 18; }).length, tn = r.sheets.length - th;
-      var h = '<b>' + nm + ', to measure</b><p>' + (r.kind === 'sofa'
-        ? r.modules + ' seat module' + (r.modules > 1 ? 's' : '') + ', two arms and ' + (r.modules > 1 ? 'their backs' : 'a back') + ', in 18 mm plywood. Each part goes in flat and is bolted together in the room; foam and covers are bought.'
-        : r.modules + ' module' + (r.modules > 1 ? 's' : '') + ' of ' + r.mw + ' mm in 18 mm plywood, carried in as panels and put together in the room with cam locks.' + (r.capped ? ' Depth kept to ' + r.md + ' mm, as deep as a cabinet usually goes.' : ''))
-        + (r.passes ? ' The widest panel is ' + Math.max.apply(null, r.parts.map(function (p) { return p.b; })) + ' mm, so every panel goes in on its edge.' : ' Some panels are taller than the door head: carry them in at an angle or have them cut in two.') + '</p>';
-      h += M.svg(it, r);
-      h += '<table><thead><tr><th>Part</th><th class="n">Qty</th><th class="n">mm</th></tr></thead><tbody>';
-      r.parts.forEach(function (p) { h += '<tr><td>' + p.name + (p.t !== 18 ? ' (' + p.t + ' mm)' : '') + '</td><td class="n">' + p.qty + '</td><td class="n">' + p.a + ' × ' + p.b + '</td></tr>'; });
-      h += '</tbody></table><ul>' + r.hardware.map(function (q) { return '<li>' + q + '</li>'; }).join('') + '</ul>';
-      h += '<p>' + th + ' sheet' + (th > 1 ? 's' : '') + ' of 18 mm' + (tn ? ' and ' + tn + ' of 6 mm' : '') + ', 2440 × 1220 mm.</p>';
-      h += '<div class="v3fd"><button type="button" data-f="csv">Cut list (CSV)</button><button type="button" data-f="dxf">Panels (DXF)</button></div>';
-      h += '<p class="v3fn">An indicative design: have a carpenter check it before cutting. Wall-fix anything tall.</p>';
-      box.innerHTML = h; box.hidden = false;
-      box.querySelector('[data-f=csv]').addEventListener('click', function () { save(base + '-cut-list.csv', M.csv(it, r), 'text/csv'); });
-      box.querySelector('[data-f=dxf]').addEventListener('click', function () { save(base + '-panels.dxf', M.dxf(r), 'application/dxf'); });
-      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
-    $('v3fit').addEventListener('click', function () {
-      var f = $('v3f'); f.hidden = !f.hidden; $('v3fit').classList.toggle('on', !f.hidden);
-      if (!f.hidden) { try { $('v3fT').value = localStorage.getItem(FKEY) || ''; } catch (e) {} showFit(); if (!$('v3fT').value) $('v3fT').focus(); }
-    });
-    $('v3fx').addEventListener('click', function () { $('v3f').hidden = true; $('v3fit').classList.remove('on'); });
-    $('v3fGo').addEventListener('click', function () {
-      var Z = window.ZMC3D; if (!Z || !lastScene || recording) return;
-      try { localStorage.setItem(FKEY, $('v3fT').value); } catch (e) {}
-      var sc = mine(Z, lastScene); showFit();
-      Z.open(sc, $('v3c')).then(function () { onBtn($('v3fit')); $('v3h').textContent = 'Your pieces in blue (red: they do not get in) · drag to turn'; });
-    });
+    // the person's own pieces, where the move-in simulator put them
+    function mine(Z, sc) { var f = window.ZMCMoveUI && window.ZMCMoveUI.furn(sc); return f ? Object.assign({}, sc, { furn: f }) : sc; }
     function houseHint() {
-      $('v3h').innerHTML = 'Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m).' + (lastScene && lastScene.furn && lastScene.furn.length ? ' Furniture as on A-106, indicative.' : ' No furniture yet.');
+      $('v3h').innerHTML = 'Drag to turn &middot; scroll or pinch to zoom &middot; heights assumed (2.45 m clear, doors 2.10 m, windows 1.20 m).' + (lastScene && lastScene.furn && lastScene.furn.length ? (mine(null, lastScene) !== lastScene ? ' Your own furniture, where the move-in put it.' : ' Furniture as on A-106, indicative.') : ' No furniture yet.');
     }
     function roomName(r) { return r ? r.name.charAt(0) + r.name.slice(1).toLowerCase() + ' · ≈ ' + (r.area || 0).toFixed(1) + ' m²' : 'Front door'; }
     var recording = false;
@@ -1594,7 +1447,6 @@
     function reveal() {
       form.hidden = true; doneBox.hidden = false; idle(); root.classList.add('ran');
       all('.lvT').forEach(function (x) { x.textContent = 'Your plan · ' + SEE.drawn; });
-      try { $('story').pause(); } catch (e) {}
       if (!on) return;
       tick.style.strokeDashoffset = 1;
       M.animate(doneBox, { opacity: [0, 1], y: [24, 0] }, { duration: 0.7, ease: ease });
@@ -1848,11 +1700,9 @@
     M.inView(s, function () { words(s, 0); fades(s, 0.3); }, { amount: 0.25 });
   });
 
-  // the stage leans away as you scroll past; the sheet viewer tilts up into place
-  var stage = $('stage'), viewer = $('viewer');
-  M.scroll(M.animate(stage, { rotateX: [0, -14], scale: [1, 0.92], opacity: [1, 0.4] }, { ease: 'linear' }),
-    { target: stage, offset: ['center 35%', 'end start'] });
-  stage.parentNode.style.perspective = '1400px'; viewer.parentNode.style.perspective = '1600px';
+  // the sheet viewer tilts up into place
+  var viewer = $('viewer');
+  viewer.parentNode.style.perspective = '1600px';
   M.scroll(M.animate(viewer, { rotateX: [22, 0], scale: [0.86, 1] }, { ease: 'easeOut' }),
     { target: viewer, offset: ['start end', 'start 45%'] });
 
@@ -1879,9 +1729,10 @@
 </script>
 <script src="/howto.js?v=2" defer></script>
 <script src="/apps/tour.js?v=2" defer></script>
-<script src="/apps/new-cad/cad.js?v=3" defer></script>
-<script src="/apps/new-cad/webmcp.js?v=1" defer></script>
+<script src="/apps/new-cad/cad.js?v=4" defer></script>
+<script src="/apps/new-cad/webmcp.js?v=2" defer></script>
 <script src="/apps/new-cad/tomeasure.js?v=1" defer></script>
+<script src="/apps/new-cad/movein-ui.js?v=1" defer></script>
 <script src="/app/quote.js?v4" defer></script>
 <script src="/apps/handoff.js?v=1" defer></script>
 </body>

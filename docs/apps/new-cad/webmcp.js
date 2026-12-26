@@ -24,9 +24,9 @@
     return m ? 'No plan set yet. The page says: ' + m : 'No plan set yet. Give a floor plan with new_cad_make_plan_set.';
   }
   function view(v) {
-    var map = { sheets: 'sheets', pdf: 'pdf', '3d': '3d', quantities: 'qty', quote: 'quote', model: 'model', help: 'help' };
+    var map = { sheets: 'sheets', pdf: 'pdf', '3d': '3d', quantities: 'qty', quote: 'quote', 'move-in': 'model', model: 'model', help: 'help' };
     var b = document.querySelector('.zs-side [data-tab="' + map[v] + '"]');
-    if (!b) return 'Unknown view. Use sheets, pdf, 3d, quantities, quote, model or help.';
+    if (!b) return 'Unknown view. Use sheets, pdf, 3d, quantities, quote, move-in or help.';
     if (b.disabled) return 'That view opens once the plan set is drawn. ' + status();
     b.click(); return 'Showing ' + v + '.';
   }
@@ -56,24 +56,17 @@
       } },
     { name: 'new_cad_status', description: APP + 'Say where the plan set is: drawing (and which step), ready (area, sheets and every space with its area), or what went wrong.',
       inputSchema: { type: 'object', properties: {} }, readOnly: true, run: status },
-    { name: 'new_cad_show', description: APP + 'Open a view of the plan set: sheets, pdf, 3d (the 3D view with an automatic walk-through), quantities, quote (check a contractor quote), model, help.',
-      inputSchema: { type: 'object', properties: { view: { type: 'string', enum: ['sheets', 'pdf', '3d', 'quantities', 'quote', 'model', 'help'] } }, required: ['view'] },
+    { name: 'new_cad_show', description: APP + 'Open a view of the plan set: sheets, pdf, 3d (the 3D view with an automatic walk-through), quantities, quote (check a contractor quote), move-in, help.',
+      inputSchema: { type: 'object', properties: { view: { type: 'string', enum: ['sheets', 'pdf', '3d', 'quantities', 'quote', 'move-in', 'help'] } }, required: ['view'] },
       run: function (a) { return view(a.view); } },
     { name: 'new_cad_check_furniture',
-      description: APP + 'Check whether the person\'s own furniture gets in: each piece against every door on its way in from the front door, then placed in the plan and the 3D. One piece per line with its sizes, e.g. "sofa 220 x 90 x 85", "bed 160 x 200 bedroom 2" (cm, or m). The list is kept in this browser for the next plans.',
-      inputSchema: { type: 'object', properties: { items: { type: 'string', description: 'one piece per line: name, width x depth x height, optional space' } }, required: ['items'] },
+      description: APP + 'Move-in simulator: follow each of the person\'s own pieces (furniture, beds, appliances) from the hall to its place: front door, turns, inner doors, tilting under the ceiling and what is already inside. Says what does not get in, where it stops and by how much. Works on the plan that was drawn, or on a sample home before that. One piece per line, e.g. "sofa 220 x 90 x 85", "bed 160 x 200 bedroom 2" (cm, or m). The list is kept in this browser.',
+      inputSchema: { type: 'object', properties: { items: { type: 'string', description: 'one piece per line: name, width x depth x height, optional space' },
+        hall: { type: 'number', description: 'width of the hall outside the front door, in m (optional)' }, stairs: { type: 'number', description: 'width of the stairs, in m (optional)' } }, required: ['items'] },
       run: function (a) {
-        if (!ready()) return 'Draw the plan set first. ' + status();
-        return open3d().then(function (ok) {
-          if (!ok) return 'The 3D view could not open (it needs WebGL).';
-          if (!$('v3f') || !$('v3fGo')) return 'This version of the page has no furniture check yet.';
-          $('v3fT').value = String(a.items || ''); $('v3f').hidden = false; $('v3fGo').click();
-          var rows = Array.prototype.map.call(document.querySelectorAll('#v3fR li'), function (li) {
-            var t = { ok: 'Fits', tight: 'Only just', no: 'Does not fit', error: 'Not read' }[li.className] || '';
-            return t + ' · ' + li.firstChild.textContent + ': ' + li.lastChild.textContent;
-          });
-          return rows.length ? rows.join('\n') : 'No pieces read. Write one per line with its sizes.';
-        });
+        if (!window.ZMCMoveUI) return 'The page is still loading. Try again in a moment.';
+        var b = {}; if (+a.hall > 0) b.hall = +a.hall; if (+a.stairs > 0) b.stairs = +a.stairs;
+        view('model'); return window.ZMCMoveUI.check(a.items, b);
       } },
     { name: 'new_cad_download', description: APP + 'Download a result to the person\'s computer: pdf (the plan set), glb (the 3D model, for Blender, SketchUp or Revit) or walkthrough_video (a video walking through the apartment, about 40 s to record).',
       inputSchema: { type: 'object', properties: { what: { type: 'string', enum: ['pdf', 'glb', 'walkthrough_video'] } }, required: ['what'] },
