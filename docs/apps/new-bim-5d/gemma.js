@@ -24,7 +24,19 @@ const KEY = '5d:gemma';
    small model works alone.
    The browser can answer "no graphics card" for a moment (it is starting, or its graphics process just restarted), so a
    "no" is asked again once here and every time the model menu opens; a "yes" is kept. */
-let gpu = 'checking';   // 'checking' | 'ok' | 'none' (browser without WebGPU) | 'nocard' (WebGPU, but no card given)
+let gpu = 'checking';   // 'checking' | 'ok' | 'none' (browser without WebGPU) | 'nocard' (WebGPU, but no card given) | 'blocked' (no card given, and it is one Chromium blocks)
+/* Qualcomm cards that Chrome and Edge refuse on Windows with any driver, by device id: chromium gpu/config/webgpu_blocklist_impl.cc
+   (Dec 2026; 37314430 = Snapdragon X with Adreno X1-45). Only picks the message: the card is always asked first, so this
+   stops showing by itself the day the browser allows it. */
+const BLOCKED = /0x(41333830|36334130|41333430|36333630|37314430)\b/i;
+function blockedCard() {
+  try {
+    const g = document.createElement('canvas').getContext('webgl'), d = g.getExtension('WEBGL_debug_renderer_info');
+    const name = String(g.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : g.RENDERER)), x = g.getExtension('WEBGL_lose_context');
+    if (x) x.loseContext();
+    return /Windows/.test(navigator.userAgent) && BLOCKED.test(name);
+  } catch (e) { return false; }
+}
 let checking = null;
 const askCard = () => Promise.race([Promise.resolve().then(() => navigator.gpu.requestAdapter()).catch(() => null), new Promise((r) => setTimeout(r, 8000, null))]);
 export function check() {
@@ -34,7 +46,7 @@ export function check() {
     else {
       let a = await askCard();
       if (!a) { await new Promise((r) => setTimeout(r, 1500)); a = await askCard(); }
-      gpu = a ? 'ok' : 'nocard';
+      gpu = a ? 'ok' : blockedCard() ? 'blocked' : 'nocard';
     }
     checking = null;
     return gpu === 'ok';
