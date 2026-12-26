@@ -1,7 +1,7 @@
 /* New BIM 5D: reads an .ifc file off the main thread with web-ifc (open source, MPL-2.0) and measures every element.
    Sends back the elements (class, name, type, storey, material, quantities) and their triangles for the 3D view. */
 import * as W from 'https://cdn.jsdelivr.net/npm/web-ifc@0.0.81/web-ifc-api.js';
-import { readIfc } from './ifcread.js?v=1';
+import { readIfc } from './ifcread.js?v=2';
 import { measureTris } from './measure.js?v=1';
 let api = null;
 self.onmessage = async (e) => {

@@ -2,12 +2,12 @@
    a 4D schedule with its critical path, earned value at a cut-off and an owner's dashboard. Nothing leaves the page.
    Readers: rvt-rs (WebAssembly, the New IFC worker) and web-ifc (ifc-worker.js). Maths: engine.js. Prices: pricebook.js. */
 import * as THREE from 'three';
-import { initAssistant } from './assist.js?v=20';
+import { initAssistant } from './assist.js?v=21';
 import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import * as E from './engine.js?v=4';
+import * as E from './engine.js?v=6';
 import { measureTris } from './measure.js?v=1';
 import { readWorkbook, writeWorkbook } from './xlsx.js?v=1';
 
@@ -25,7 +25,9 @@ const T = (s) => (window.T ? window.T(s) : s);
 const lang = () => (window.I18N ? window.I18N.lang() : 'en');
 const fd = (d) => d ? (typeof d === 'string' ? E.parseDate(d) : d).toLocaleDateString(lang() === 'es' ? 'es-CO' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or private mode */ } } };
-const SAMPLE = { url: '/apps/new-ifc/samples/snowdon-towers-structural.rvt', name: 'Snowdon Towers Sample Structural.rvt', size: 28057600 };
+/* the sample: our own small building as six IFC models, one per discipline, written by examples/ceiba-building */
+const SAMPLE = { name: 'Ceiba Building', dir: '/apps/new-bim-5d/samples/ceiba/', v: 1, size: 1293302,
+  parts: [['architecture', 'Architecture'], ['structure', 'Structure'], ['plumbing', 'Plumbing'], ['electrical', 'Electrical'], ['hvac', 'HVAC'], ['site', 'Sitework']] };
 const WHERE = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Press <b>⌥⌘L</b> (Safari) or <b>⇧⌘J</b> (Chrome) to see your downloads.' : 'Press <b>Ctrl+J</b> to see your downloads.';
 
 /* ---------- categories (3D chips) and chapter colours ---------- */
@@ -38,7 +40,10 @@ const CAT = {
   IFCPIPEFITTING: ['Pipe fittings', '#3a8fd0'], IFCDUCTSEGMENT: ['Ducts', '#b8c7d6'], IFCDUCTFITTING: ['Duct fittings', '#93a6b8'], IFCAIRTERMINAL: ['Air terminals', '#d4e1ee'],
   IFCLIGHTFIXTURE: ['Lighting fixtures', '#ffe28a'], IFCELECTRICAPPLIANCE: ['Electrical equipment', '#ffd36a'], IFCOUTLET: ['Electrical devices', '#ffd36a'], IFCFLOWTERMINAL: ['Fixtures', '#e0e0e0'],
   IFCOPENINGELEMENT: ['Openings', '#5a5a55'], IFCTRANSPORTELEMENT: ['Elevators', '#a9b4bf'], IFCSPACE: ['Rooms', '#2ee6a8'], IFCBUILDINGELEMENTPROXY: ['Generic models', '#9b8fb0'],
-  IFCFLOWSEGMENT: ['Pipes', '#4fb6ff'], IFCFLOWFITTING: ['Pipe fittings', '#3a8fd0'], IFCVALVE: ['Valves', '#3a8fd0'], IFCGEOGRAPHICELEMENT: ['Site', '#7fcf7f'],
+  IFCFLOWSEGMENT: ['Pipes', '#4fb6ff'], IFCFLOWFITTING: ['Pipe fittings', '#3a8fd0'], IFCVALVE: ['Valves', '#3a8fd0'], IFCGEOGRAPHICELEMENT: ['Site', '#7fcf7f'], IFCSITE: ['Ground', '#9a8064'],
+  IFCSHADINGDEVICE: ['Sun shades', '#b5824f'], IFCWASTETERMINAL: ['Drains', '#9c8a6e'], IFCFLOWMETER: ['Valves', '#3a8fd0'], IFCTANK: ['Mechanical equipment', '#8fb0a0'], IFCPUMP: ['Mechanical equipment', '#8fb0a0'], IFCFAN: ['Mechanical equipment', '#8fb0a0'],
+  IFCUNITARYEQUIPMENT: ['Mechanical equipment', '#8fb0a0'], IFCAIRTOAIRHEATRECOVERY: ['Mechanical equipment', '#8fb0a0'], IFCCABLECARRIERSEGMENT: ['Conduits and cable trays', '#e2a52b'], IFCSWITCHINGDEVICE: ['Electrical devices', '#ffd36a'],
+  IFCSENSOR: ['Electrical devices', '#ffd36a'], IFCELECTRICDISTRIBUTIONBOARD: ['Electrical equipment', '#ffd36a'], IFCTRANSFORMER: ['Electrical equipment', '#ffd36a'], IFCELECTRICFLOWSTORAGEDEVICE: ['Electrical equipment', '#ffd36a'], IFCSOLARDEVICE: ['Solar panels', '#3f62a8'],
 };
 const catOf = (t) => { t = String(t || '').toUpperCase(); return CAT[t] || [t.replace(/^IFC/, '').toLowerCase().replace(/^./, (c) => c.toUpperCase()) || 'Other', '#9b9b94']; };
 const CHCOL = { GEN: '#8a8a84', SUB: '#a0785a', STR: '#8e9bb0', WAL: '#d8cfb8', ENV: '#6fd0ff', MEP: '#ffb454', FIN: '#e2a0ff', DOR: '#d79b5a', SIT: '#7fcf7f' };
@@ -84,7 +89,7 @@ function makeRpc(url) {
   return r;
 }
 const RVT = makeRpc('/apps/new-ifc/worker.js?v=3');
-const IFC = makeRpc('/apps/new-bim-5d/ifc-worker.js?v=2');
+const IFC = makeRpc('/apps/new-bim-5d/ifc-worker.js?v=3');
 // the readers' WebAssembly, fetched by the page so the offline copy (sw.js) serves it; null: the worker fetches it itself
 const wasmOf = {};
 const wasmBytes = (u) => wasmOf[u] || (wasmOf[u] = fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
@@ -206,7 +211,10 @@ function toast(title, sub, hint, ms) {
   clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), ms || 7000);
 }
 function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
-const baseName = () => (S.models.length ? S.models[0].name.replace(/\.(rvt|ifc)$/i, '') : 'project').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'project';
+/* the project's name in titles and reports: the models' file names, or the sample's own name */
+const isSample = () => S.models.length > 0 && S.models.every((m) => m.sample);
+const projName = () => (isSample() ? SAMPLE.name : S.models.map((m) => m.name.replace(/\.(rvt|ifc)$/i, '')).join(' + '));
+const baseName = () => (isSample() ? SAMPLE.name : S.models.length ? S.models[0].name.replace(/\.(rvt|ifc)$/i, '') : 'project').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'project';
 
 /* ---------- open files ---------- */
 let addMode = false;
@@ -224,13 +232,16 @@ addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); dragN = 0; $('drop').hidden = true; const f = e.dataTransfer.files[0]; if (!f) return; if (/\.xlsx$/i.test(f.name)) uploadBase(f); else openFile(f, S.loaded && e.shiftKey); });
 
 async function openSample() {
-  busy('Downloading the sample', 'Snowdon Towers, structural model (Revit 2024, 27 MB)', 0, RSTEPS);
+  busy('Downloading the sample', 'Ceiba Building: architecture, structure, plumbing, electrical, HVAC and site', 0, ISTEPS);
   try {
-    const r = await fetch(SAMPLE.url); if (!r.ok) throw new Error('The sample could not be downloaded.');
-    const total = +r.headers.get('content-length') || SAMPLE.size; const reader = r.body.getReader(); const parts = []; let got = 0;
-    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; setBar(Math.min(99, got / total * 100)); }
-    const buf = await new Blob(parts).arrayBuffer();
-    await openBuffer(buf, SAMPLE.name, false, true);
+    let got = 0;
+    const files = await Promise.all(SAMPLE.parts.map(async ([k, label]) => {
+      const r = await fetch(SAMPLE.dir + 'ceiba-' + k + '.ifc?v=' + SAMPLE.v); if (!r.ok) throw new Error('The sample could not be downloaded.');
+      const reader = r.body.getReader(), parts = [];
+      for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; setBar(Math.min(99, got / SAMPLE.size * 100)); }
+      return { buf: await new Blob(parts).arrayBuffer(), name: 'ceiba-' + k + '.ifc', label: T(label) };
+    }));
+    await openBuffers(files, false, true);
   } catch (err) { fail(err); }
 }
 function openFile(f, add) {
@@ -266,17 +277,19 @@ function fail(err) {
   else toast('That model did not open', msg, '');
 }
 
-async function openBuffer(buf, name, add, sample) {
+const openBuffer = (buf, name, add, sample) => openBuffers([{ buf, name }], add, sample);
+async function openBuffers(files, add, sample) {
   try {
     if (!add) clearAll();
-    const mi = S.models.length, off = mi * 1e8;
-    const model = { name, size: buf.byteLength, kind: /\.ifc$/i.test(name) ? 'IFC' : 'Revit', sample, n: 0, group: new THREE.Group() };
-    let els;
-    if (model.kind === 'Revit') els = await readRvt(buf, model, off);
-    else els = await readIfcFile(buf, model, off);
-    if (!els.length) throw new Error('No building elements with a shape were found in ' + name + '.');
-    model.n = els.length; S.models.push(model); scene.add(model.group);
-    els.forEach((e) => { e.model = mi; S.els.push(e); S.byId.set(e.id, e); });
+    for (const f of files) {
+      const { buf, name } = f, mi = S.models.length, off = mi * 1e8;
+      const model = { name, label: f.label || name.replace(/\.(rvt|ifc)$/i, ''), size: buf.byteLength, kind: /\.ifc$/i.test(name) ? 'IFC' : 'Revit', sample, n: 0, group: new THREE.Group() };
+      const els = model.kind === 'Revit' ? await readRvt(buf, model, off) : await readIfcFile(buf, model, off);
+      if (!els.length) throw new Error('No building elements with a shape were found in ' + name + '.');
+      model.n = els.length; S.models.push(model); scene.add(model.group);
+      els.forEach((e) => { e.model = mi; S.els.push(e); S.byId.set(e.id, e); });
+    }
+    const name = sample ? SAMPLE.name : files[files.length - 1].name;
     step('price', 'Pricing every element and building the schedule', null); await tick();
     S.key = S.models.map((m) => m.name).join('+');
     loadProject();
@@ -284,10 +297,10 @@ async function openBuffer(buf, name, add, sample) {
     afterLoad();
     $('busy').hidden = true; $('empty').hidden = true; $('vpbar').hidden = false; $('vpFull').hidden = false;
     fillExportRow(); $$('.need').forEach((b) => (b.disabled = false)); if (window.N5D && N5D.asst) N5D.asst.refresh(); ['levelSel', 'cut', 'colorSel', 'day4d', 'cutoff'].forEach((k) => ($(k).disabled = false));
-    $('fileName').innerHTML = S.models.map((m) => `<b>${esc(m.name)}</b> · ${m.kind}${m.version ? ' ' + esc(m.version) : ''} · ${mb(m.size)}`).join(' &nbsp;+&nbsp; ');
+    $('fileName').innerHTML = isSample() ? `<b>${esc(SAMPLE.name)}</b> · ${S.models.length} × IFC4 · ${mb(S.models.reduce((s, m) => s + m.size, 0))}` : S.models.map((m) => `<b>${esc(m.name)}</b> · ${m.kind}${m.version ? ' ' + esc(m.version) : ''} · ${mb(m.size)}`).join(' &nbsp;+&nbsp; ');
     document.title = name.replace(/\.(rvt|ifc)$/i, '') + ' — New BIM 5D';
     status('Opened ' + name + '. Click any element to see its cost and dates.');
-    if (sample) toast('Sample model open', 'Snowdon Towers · structural', 'Prices are the sample base: see <b>Price base</b> to use yours.');
+    if (sample) toast('Sample model open', 'Ceiba Building · six federated IFC models', 'Prices are the sample base: see <b>Price base</b> to use yours.');
     else {   // the .rvt reader drew some elements as stand-in boxes: point to the IFC from Revit, which carries every shape
       const nb = S.els.filter((e) => e.approx).length, L = (en, es) => (lang() === 'es' ? es : en);
       if (nb > 0 && S.models.some((m) => m.kind === 'Revit')) toast(L('Some shapes are approximate', 'Algunas formas son aproximadas'), L(fint(nb) + ' elements with an approximate shape', fint(nb) + ' elementos con forma aproximada'),
@@ -378,6 +391,13 @@ async function readIfcFile(buf, model, off) {
   const r = await IFC.call({ buf, wasm }, wasm ? [buf, wasm] : [buf]);
   IFC.onProgress = null;
   model.version = r.schema || '';
+  // the reader moves every file near its own first element: put each later model back where the project has it relative to the first one
+  model.shift = r.shift;
+  const m0 = S.models.find((m) => m.shift), d = m0 && r.shift ? m0.shift.map((v, i) => v - r.shift[i]) : null;
+  if (d && Math.hypot(...d) < 5000) r.elements.forEach((e) => {
+    e.parts.forEach((p) => { for (let i = 0; i < p.pos.length; i++) p.pos[i] += d[i % 3]; });
+    if (e.q) { e.q.y0 += d[1]; e.q.y1 += d[1]; e.q.cx += d[0]; e.q.cz += d[2]; }
+  });
   step('3d', 'Building the 3D view', null); await tick();
   const mats = new Map(), els = [];
   const matOf = (c) => { const k = c.map((x) => x.toFixed(3)).join(','); return mats.get(k) || mats.set(k, new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace), roughness: .85, metalness: 0, transparent: c[3] < 1, opacity: c[3] })).get(k); };
@@ -430,7 +450,14 @@ function loadProject() {
 const saveProg = () => store.set('5d:prog:' + S.key, { prog: S.prog, sample: S.progSample, cutoff: S.cutoff });
 const saveRfis = () => store.set('5d:rfi:' + S.key, S.rfis);
 const saveDurs = () => store.set('5d:dur:' + S.key, S.durs);
-const saveSettings = () => store.set('5d:settings', S.settings);
+/* the sample is a small building: one crew per trade, unless the person set their own. Those crews are never saved for other models */
+const sameCrews = (a, b) => E.CHAPTERS.every((c) => +a[c.id] === +b[c.id]), oneCrew = () => Object.fromEntries(E.CHAPTERS.map((c) => [c.id, 1]));
+function sampleCrews() {
+  const def = E.defaultSettings(S.settings.region).crews;
+  if (isSample() && sameCrews(S.settings.crews, def)) { S.settings.crews = oneCrew(); S.crews1 = true; }
+  else if (!isSample() && S.crews1) { if (sameCrews(S.settings.crews, oneCrew())) S.settings.crews = def; S.crews1 = false; }
+}
+const saveSettings = () => store.set('5d:settings', S.crews1 && sameCrews(S.settings.crews, oneCrew()) ? Object.assign({}, S.settings, { crews: E.defaultSettings(S.settings.region).crews }) : S.settings);
 const ovKey = () => '5d:base:' + S.settings.region;
 const loadOV = () => Object.assign({ asm: {}, items: {}, map: {}, name: '' }, store.get(ovKey(), {}));
 function makeBase() {
@@ -445,6 +472,7 @@ function editOV(fn) { const ov = loadOV(); fn(ov); store.set(ovKey(), ov); recom
 /* ---------- compute everything ---------- */
 function recompute() {
   if (!S.loaded) return;
+  sampleCrews();
   S.base = makeBase();
   S.budget = E.buildBudget({ elements: S.els }, S.base, S.settings);
   S.sched = E.buildSchedule(S.budget, Object.assign({}, S.settings, { durOv: S.durs || {} }));
@@ -539,8 +567,8 @@ function fitBox() {
   const n = S.els.length; if (renderer && n > 15000) renderer.shadowMap.enabled = false;
   ground.visible = !!(renderer && renderer.shadowMap.enabled);
   allMeshes().forEach((m) => { m.castShadow = !m.userData.approx; m.receiveShadow = true; });
-  allMeshes().forEach((m) => { const el = S.byId.get(m.userData.id); const m0 = [].concat(m.material)[0], look = el && !m.userData.approx ? looks(el, m0 && m0.color) : null;
-    [].concat(m.material).forEach((mt) => { if (mt.userData.real || !look) return; mt.userData.real = { color: new THREE.Color(look.c), rough: look.r, metal: look.m, op: look.o || 1 }; mt.userData.model = { rough: mt.roughness, metal: mt.metalness }; }); });
+  allMeshes().forEach((m) => { const el = S.byId.get(m.userData.id); const m0 = [].concat(m.material)[0], look = el && !m.userData.approx ? looks(el, m0 && m0.color) : null, own = el && S.models[el.model] && S.models[el.model].sample;
+    [].concat(m.material).forEach((mt) => { if (mt.userData.real || !look) return; mt.userData.real = own ? ownLook(el, mt) : { color: new THREE.Color(look.c), rough: look.r, metal: look.m, op: look.o || 1 }; mt.userData.model = { rough: mt.roughness, metal: mt.metalness }; }); });
   shade();
   allMeshes().forEach((m) => [].concat(m.material).forEach((mt) => { if (mt.userData.base) return; mt.side = m.userData.twoFaced && !m.userData.approx ? THREE.FrontSide : THREE.DoubleSide; mt.clippingPlanes = [cutPlane]; mt.userData.base = m.userData.approx ? { color: mt.color.clone(), opacity: 0.16, transparent: true } : { color: mt.color.clone(), opacity: mt.opacity, transparent: mt.transparent }; }));
 }
@@ -567,6 +595,11 @@ function looks(e, col) {
   // nothing in the name: a near-black colour in the model usually means steel
   if (col && col.r + col.g + col.b < 0.35 && /ifccolumn|ifcbeam|proxy/.test(t)) return LOOK.steel;
   return LOOK.concrete;   // slabs, walls, columns, footings, piles, stairs: cast in place unless the model says otherwise
+}
+/* our sample carries a real colour on every part (brick, timber, blue and red pipes…): keep them, and only add how each surface shines */
+function ownLook(e, mt) {
+  const glass = mt.opacity < 1, metal = /steel|alumin|metal|chrome|copper/i.test(e.material);
+  return { color: mt.color.clone(), op: mt.opacity, rough: glass ? 0.06 : metal ? 0.45 : 0.85, metal: glass ? 0.1 : metal ? 0.35 : 0 };
 }
 function cam(k, target) {
   const b = target || box; if (b.isEmpty()) return;
@@ -619,7 +652,7 @@ function oneFaced(geo) {
 }
 
 /* visibility and colour: categories, level, isolation, colour mode, 4D, selection */
-const hiddenCats = new Set(); let level = '';
+const hiddenCats = new Set(), hiddenModels = new Set(); let level = '';
 const C = { sel: new THREE.Color(0xb79cff), built: null, prog: new THREE.Color(0xffb454), late: new THREE.Color(0xff5a6e), ghost: new THREE.Color(0x8d87a0), ok: new THREE.Color(0x3fe0a0), warn: new THREE.Color(0xffb454), none: new THREE.Color(0x55554f) };
 const chCol = Object.fromEntries(Object.entries(CHCOL).map(([k, v]) => [k, new THREE.Color(v)]));
 let costScale = null;
@@ -650,7 +683,7 @@ function paint() {
   const counts = { built: 0, prog: 0, late: 0, ghost: 0 };
   S.els.forEach((e) => {
     const ms = S.meshes.get(e.id); if (!ms) return;
-    let vis = !hiddenCats.has(catOf(e.cls)[0]) && (!level || e.level === level) && (!S.isolate || S.isolate.has(e.id));
+    let vis = !hiddenModels.has(e.model) && !hiddenCats.has(catOf(e.cls)[0]) && (!level || e.level === level) && (!S.isolate || S.isolate.has(e.id));
     const st = state4d(e); if (st in counts) counts[st]++;
     if (st === 'none' && S.on4d) vis = vis && !S.cutMode && ghost;
     if (st === 'ghost' && !ghost) vis = false;
@@ -725,6 +758,10 @@ function fillChips() {
   hiddenCats.clear(); HIDE_FIRST.forEach((k) => cats.has(k) && hiddenCats.add(k));
   $('chips').innerHTML = Array.from(cats.entries()).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `<button type="button" class="chip${hiddenCats.has(k) ? ' off' : ''}" data-cat="${esc(k)}"><i style="background:${v.color}"></i>${esc(k)} <em>${fint(v.n)}</em></button>`).join('');
   $$('#chips .chip').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.cat; hiddenCats.has(k) ? hiddenCats.delete(k) : hiddenCats.add(k); b.classList.toggle('off'); paint(); }));
+  // federated project: one button per model on the 3D view, to switch each discipline on and off
+  hiddenModels.clear(); $('mods').hidden = S.models.length < 2;
+  $('mods').innerHTML = S.models.length < 2 ? '' : S.models.map((m, i) => `<button type="button" class="chip" data-mod="${i}" aria-pressed="true" title="${esc(m.name)}">${esc(m.label)}</button>`).join('');
+  $$('#mods .chip').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.mod; hiddenModels.has(i) ? hiddenModels.delete(i) : hiddenModels.add(i); b.classList.toggle('off', hiddenModels.has(i)); b.setAttribute('aria-pressed', !hiddenModels.has(i)); paint(); }));
 }
 
 /* ---------- selection and the Properties panel ---------- */
@@ -743,7 +780,7 @@ function showProps() {
   const grp = (t, h) => h ? `<div class="pg"><span>${esc(t)}</span><dl>${h}</dl></div>` : '';
   const e = S.byId.get(S.sel);
   if (!e) {
-    body.innerHTML = `<div class="ptitle">${esc(S.models.map((m) => m.name.replace(/\.(rvt|ifc)$/i, '')).join(' + '))}</div><div class="psub">${fint(S.els.length)} elements · ${b.zones.length} floors</div>` +
+    body.innerHTML = `<div class="ptitle">${esc(projName())}</div><div class="psub">${fint(S.els.length)} elements · ${b.zones.length} floors</div>` +
       `<div class="money">${money(b.total)}</div><span class="dim">budget · ${b.gfa ? moneyP(b.total / (b.gfa * areaF())) + ' per ' + areaL() + ' of floor' : 'no floor area found'}</span>` +
       grp('Schedule', kv('Start', fd(sc.start)) + kv('Finish', fd(sc.finish)) + kv('Duration', sc.T + ' working days') + kv('Activities', sc.acts.length)) +
       `<div class="pg"><span>Chapters · click to see in 3D</span></div><div class="legend">` +
@@ -1007,6 +1044,8 @@ function video4d() {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   // the 3D canvas is see-through: paint the page's own background under it, or every frame would show through the next
   const bg = [vp, app, document.body].map((x) => x && getComputedStyle(x).backgroundColor).find((c) => c && !/rgba\(.*,\s*0\)|transparent/.test(c)) || '#141318';
+  const lum = (bg.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).reduce((s, x) => s + +x, 0), ink = !/^#/.test(bg) && lum > 380 ? '18,18,24' : '255,255,255';   // title and credit, readable on either theme
+  const fit = (t, w) => { if (g.measureText(t).width <= w) return t; while (t && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t.trimEnd() + '…'; };
   const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   const type = types.find((x) => MediaRecorder.isTypeSupported(x)) || '';
   const rec = new MediaRecorder(cv.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 8e6 } : undefined), chunks = [];
@@ -1015,7 +1054,7 @@ function video4d() {
   const prev = { pos: camera.position.clone(), tgt: controls.target.clone(), day: S.day, on: S.on4d, cut: S.cutMode, iso: S.isolate, sel: S.sel };
   S.isolate = null; S.sel = null; cam('iso');
   const c0 = controls.target.clone(), off = camera.position.clone().sub(c0), R0 = Math.hypot(off.x, off.z), y0 = off.y, a0 = Math.atan2(off.z, off.x);
-  const pv = E.pvCurve(sc, null, 1), bac = pv.length ? pv[pv.length - 1][1] : 0, name = S.models.length ? S.models[0].name.replace(/\.(rvt|ifc)$/i, '') : 'Project';
+  const pv = E.pvCurve(sc, null, 1), bac = pv.length ? pv[pv.length - 1][1] : 0, name = isSample() ? SAMPLE.name : S.models.length ? S.models[0].name.replace(/\.(rvt|ifc)$/i, '') : 'Project';
   const HOLD0 = 1.5, RISE = Math.max(12, Math.min(24, sc.T / 12)), HOLD1 = 3, TT = HOLD0 + RISE + HOLD1;
   const btn = $('vid4dBtn'), lbl = btn && btn.querySelector('span');
   if (btn) btn.classList.add('rec'); if (lbl) lbl.textContent = T('Stop');
@@ -1046,18 +1085,18 @@ function video4d() {
       // frame: the 3D view, then the captions
       g.fillStyle = bg; g.fillRect(0, 0, W, H); g.drawImage(src, 0, 0, W, H);
       const k = Math.max(12, Math.round(H / 40)), pad = k * 1.2, bw = Math.min(W - pad * 2, k * 30);
-      const spent = (pv[Math.min(pv.length - 1, day)] || [0, 0])[1], now4 = sc.acts.filter((x) => x.dur > 0 && x.es <= day && day < x.ef).sort((x, y) => (y.cost || 0) - (x.cost || 0)).slice(0, 2).map((x) => x.name);
-      g.fillStyle = 'rgba(10,10,14,.74)'; g.beginPath(); (g.roundRect ? g.roundRect(pad, H - pad - k * 5.6, bw, k * 5.6, k * 0.6) : g.rect(pad, H - pad - k * 5.6, bw, k * 5.6)); g.fill();
-      g.fillStyle = '#fff'; g.font = `600 ${k * 1.1}px Inter, system-ui, sans-serif`; g.fillText(fd(dayDate(day)), pad + k, H - pad - k * 3.9);
+      const spent = (pv[Math.min(pv.length - 1, day)] || [0, 0])[1], now4 = sc.acts.filter((x) => x.dur > 0 && x.es <= day && day < x.ef).sort((x, y) => (y.cost || 0) - (x.cost || 0)).slice(0, 2).map((x) => T(x.name));
+      g.fillStyle = 'rgba(10,10,14,.74)'; g.beginPath(); (g.roundRect ? g.roundRect(pad, H - pad - k * 6.4, bw, k * 6.4, k * 0.6) : g.rect(pad, H - pad - k * 6.4, bw, k * 6.4)); g.fill();
+      g.fillStyle = '#fff'; g.font = `600 ${k * 1.1}px Inter, system-ui, sans-serif`; g.fillText(fd(dayDate(day)), pad + k, H - pad - k * 4.7);
       g.fillStyle = 'rgba(255,255,255,.72)'; g.font = `400 ${Math.round(k * 0.8)}px Inter, system-ui, sans-serif`;
-      g.textAlign = 'right'; g.fillText(T('day') + ' ' + day + ' / ' + sc.T, pad + bw - k, H - pad - k * 3.9); g.textAlign = 'left';
-      g.fillText((now4.length ? now4.join(' · ') : (day >= sc.T ? T('Finished') : '')).slice(0, 70), pad + k, H - pad - k * 2.6);
+      g.textAlign = 'right'; g.fillText(T('day') + ' ' + day + ' / ' + sc.T, pad + bw - k, H - pad - k * 4.7); g.textAlign = 'left';
+      g.fillText(fit(now4.length ? now4.join(' · ') : (day >= sc.T ? T('Finished') : ''), bw - k * 2), pad + k, H - pad - k * 3.3);
       const by = H - pad - k * 1.5, bx = pad + k, bl = bw - k * 2;
       g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(bx, by, bl, k * 0.4); g.fillStyle = '#9b84ff'; g.fillRect(bx, by, bl * (bac ? spent / bac : day / sc.T), k * 0.4);
       g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `500 ${Math.round(k * 0.72)}px Inter, system-ui, sans-serif`;
       g.fillText(T('Planned spend') + ' ' + money(spent) + ' ' + T('of') + ' ' + money(bac), bx, by - k * 0.35);
-      g.font = `600 ${Math.round(k * 0.95)}px Inter, system-ui, sans-serif`; g.fillStyle = '#fff'; g.fillText(name.slice(0, 48), pad, pad + k);
-      g.font = `500 ${Math.round(k * 0.62)}px "JetBrains Mono", monospace`; g.fillStyle = 'rgba(255,255,255,.6)'; g.textAlign = 'right'; g.fillText('zeromouseclicks.com · New BIM 5D', W - pad, H - pad); g.textAlign = 'left';
+      g.font = `600 ${Math.round(k * 0.95)}px Inter, system-ui, sans-serif`; g.fillStyle = `rgb(${ink})`; g.fillText(name.slice(0, 48), pad, pad + k);
+      g.font = `500 ${Math.round(k * 0.62)}px "JetBrains Mono", monospace`; g.fillStyle = `rgba(${ink},.7)`; g.textAlign = 'right'; g.fillText('zeromouseclicks.com · New BIM 5D', W - pad, H - pad); g.textAlign = 'left';
       requestAnimationFrame(step);
     };
     set4dDay(0); rec.start(500); requestAnimationFrame(step);
@@ -1253,7 +1292,7 @@ function fillRfis() {
 function rfiText(r) {
   const es = lang() === 'es', e = r.el != null ? S.byId.get(r.el) : null;
   const L = (a, b) => (es ? b : a);
-  const project = S.models.map((m) => m.name.replace(/\.(rvt|ifc)$/i, '')).join(' + ');
+  const project = projName();
   return [
     L('Request for information', 'Solicitud de información') + ' ' + r.no + (project ? ' · ' + project : ''), '',
     L('Subject: ', 'Asunto: ') + r.title,
@@ -1291,7 +1330,7 @@ function elementJpeg(id) {
 }
 async function rfiPdf(r) {
   const es = lang() === 'es', L = (a, b) => (es ? b : a), e = r.el != null ? S.byId.get(r.el) : null;
-  const project = S.models.map((m) => m.name.replace(/\.(rvt|ifc)$/i, '')).join(' + ');
+  const project = projName();
   status(T('Making the RFI PDF…'));
   const pic = await elementJpeg(r.el);
   const d = makePdf();
@@ -1416,7 +1455,7 @@ async function uploadBase(f) {
 /* ---------- exports: Excel, Word, PDF, picture ---------- */
 function sheetsAll() {
   const b = S.budget, sc = S.sched, v = evmNow(), r = R();
-  const bud = [['Budget · ' + S.models.map((m) => m.name).join(' + ')], ['WBS', 'Description', 'Model type', 'Unit', 'Quantity', 'Unit price', 'Total', 'Elements', 'Source']]; const bold = [];
+  const bud = [['Budget · ' + projName()], ['WBS', 'Description', 'Model type', 'Unit', 'Quantity', 'Unit price', 'Total', 'Elements', 'Source']]; const bold = [];
   b.chapters.forEach((c) => { bold.push(bud.length); bud.push([c.wbs, c.name, '', '', '', '', Math.round(c.total)]);
     c.items.forEach((i) => bud.push([i.wbs, i.name, i.derived ? i.type : i.key, uL(i.unit), +qD(i.qty, i.unit).toFixed(3), +pD(i.price, i.unit).toFixed(2), Math.round(i.total), i.n, i.allowance ? 'allowance' : i.derived ? 'derived' : i.src === 'model' || i.src === 'user' ? 'yours' : 'sample'])); });
   const tl = (l, x) => { bold.push(bud.length); bud.push(['', l, '', '', '', '', Math.round(x)]); };
@@ -1481,8 +1520,10 @@ function doExport(k, f) {
   }
   const parts = r.doc || REPORTS.full.doc;
   if (f === 'doc') {
-    const css = 'body{font:10.5pt Calibri,Arial,sans-serif;color:#111}h1{font-size:18pt}h2{font-size:13pt;border-bottom:1px solid #999;margin-top:16pt}table{border-collapse:collapse;width:100%;font-size:9pt}th,td{border-bottom:1px solid #ddd;padding:2pt 4pt;text-align:left}td.n,th.n{text-align:right}tr.ch td{background:#eee;font-weight:bold}tr.tot td{font-weight:bold;border-top:1.5px solid #333}.muted{color:#666;font-size:8.5pt}.kp div{display:inline-block;margin-right:18pt}.kp b{display:block;font-size:13pt}';
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Report</title><style>${css}</style></head><body>${reportHTML(parts, r.name)}</body></html>`;
+    const css = 'body,h1,h2,p,div,td,th{font-family:Calibri,Arial,sans-serif;color:#111}body{font-size:10.5pt}h1{font-size:18pt}h2{font-size:13pt;border-bottom:1px solid #999;margin-top:16pt}table{border-collapse:collapse;width:100%;font-size:9pt}th,td{border-bottom:1px solid #ddd;padding:2pt 4pt;text-align:left}td.n,th.n{text-align:right}tr.ch td{background:#eee;font-weight:bold}tr.tot td{font-weight:bold;border-top:1.5px solid #333}.muted{color:#666;font-size:8.5pt}td.d{white-space:nowrap}td p,th p{margin:0}.kp b{font-size:13pt}';
+    // Word reads this page without the app's styles or its translation: words in the page's language, numbers to the right
+    const body = I18N.html(reportHTML(parts, r.name)).replace(/<(t[dh]) class="n"/g, '<$1 class="n" align="right"').replace(/(<div><b>[^<]*<\/b>)/g, '$1 ');
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Report</title><style>${css}</style></head><body>${body}</body></html>`;
     const name = baseName() + '-' + r.file + '-report.doc';
     save(new Blob(['\ufeff' + html], { type: 'application/msword' }), name); toast(T('Word report saved to your downloads'), name); return true;
   }
@@ -1491,20 +1532,20 @@ function doExport(k, f) {
 
 function reportHTML(parts, title) {
   const b = S.budget, sc = S.sched, v = evmNow(), r = R(), P = new Set(parts || REPORTS.full.doc);
-  let h = `<h1>${esc(S.models.map((m) => m.name.replace(/\.(rvt|ifc)$/i, '')).join(' + '))}</h1><p class="muted">${esc(T(title || 'Full report'))} · New BIM 5D · ${fd(new Date())} · ${S.base.user ? 'your price base' : 'sample price base, ' + esc(r.name) + ' (not a quote)'}</p>`;
-  h += `<div class="kp"><div><b>${money(b.total)}</b>total budget</div><div><b>${b.gfa ? moneyP(b.total / (b.gfa * areaF())) : '—'}</b>per ${areaL()}</div><div><b>${fd(sc.start)} → ${fd(sc.finish)}</b>${sc.T} working days</div><div><b>SPI ${ratio(v.spi)} · CPI ${ratio(v.cpi)}</b>at ${fd(S.cutoff)}${S.progSample ? ' (example)' : ''}</div></div>`;
+  let h = `<h1>${esc(projName())}</h1><p class="muted">${esc(T(title || 'Full report'))} · New BIM 5D · ${fd(new Date())} · ${S.base.user ? T('your price base') : T('sample price base') + ', ' + esc(T(r.name)) + ' (' + T('not a quote') + ')'}</p>`;
+  h += `<div class="kp"><div><b>${money(b.total)}</b>total budget</div><div><b>${b.gfa ? moneyP(b.total / (b.gfa * areaF())) : '—'}</b>per ${areaL()}</div><div><b>${fd(sc.start)} → ${fd(sc.finish)}</b>${sc.T} working days</div><div><b>SPI ${ratio(v.spi)} · CPI ${ratio(v.cpi)}</b>${T('at')} ${fd(S.cutoff)}${S.progSample ? ' (' + T('example') + ')' : ''}</div></div>`;
   if (P.has('sum')) h += '<h2>Budget summary</h2><table><tr><th>WBS</th><th>Chapter</th><th class="n">Total</th><th class="n">%</th></tr>' + b.chapters.map((c) => `<tr><td>${c.wbs}</td><td>${esc(c.name)}</td><td class="n">${money(c.total)}</td><td class="n">${pct(c.total / b.direct, 1)}</td></tr>`).join('') +
-    `<tr class="tot"><td></td><td>Direct cost</td><td class="n">${money(b.direct)}</td><td></td></tr><tr><td></td><td>General conditions ${S.settings.gc}%</td><td class="n">${money(b.gc)}</td><td></td></tr><tr><td></td><td>${esc(r.ohpLabel)} ${S.settings.ohp}%</td><td class="n">${money(b.ohp)}</td><td></td></tr><tr><td></td><td>Contingency ${S.settings.contingency}%</td><td class="n">${money(b.cont)}</td><td></td></tr><tr class="tot"><td></td><td>TOTAL</td><td class="n">${money(b.total)}</td><td></td></tr></table>`;
+    `<tr class="tot"><td></td><td>Direct cost</td><td class="n">${money(b.direct)}</td><td></td></tr><tr><td></td><td>General conditions ${S.settings.gc}%</td><td class="n">${money(b.gc)}</td><td></td></tr><tr><td></td><td>${esc(T(r.ohpLabel))} ${S.settings.ohp}%</td><td class="n">${money(b.ohp)}</td><td></td></tr><tr><td></td><td>Contingency ${S.settings.contingency}%</td><td class="n">${money(b.cont)}</td><td></td></tr><tr class="tot"><td></td><td>TOTAL</td><td class="n">${money(b.total)}</td><td></td></tr></table>`;
   if (P.has('budget')) { h += '<h2>Budget</h2><table><tr><th>WBS</th><th>Description</th><th>Unit</th><th class="n">Quantity</th><th class="n">Unit price</th><th class="n">Total</th></tr>';
   b.chapters.forEach((c) => { h += `<tr class="ch"><td>${c.wbs}</td><td colspan="4">${esc(c.name)}</td><td class="n">${money(c.total)}</td></tr>` + c.items.map((i) => `<tr><td>${i.wbs}</td><td>${esc(i.name)}<br><span class="muted">${esc(i.derived ? i.type : i.key)}</span></td><td>${uL(i.unit)}</td><td class="n">${nf(qD(i.qty, i.unit), 2)}</td><td class="n">${moneyP(pD(i.price, i.unit))}</td><td class="n">${money(i.total)}</td></tr>`).join(''); });
   h += '</table>'; }
   if (P.has('sched')) h += '<h2>Schedule</h2><table><tr><th>#</th><th>Activity</th><th class="n">Days</th><th>Start</th><th>Finish</th><th>Pred.</th><th class="n">Float</th><th class="n">Budget</th></tr>' +
-    sc.acts.map((a) => `<tr${a.crit ? ' style="color:#b00020"' : ''}><td>${a.id}</td><td>${esc(a.name)}</td><td class="n">${a.dur}</td><td>${fd(a.start)}</td><td>${fd(a.finish)}</td><td>${a.pred.map((p) => p.id).join(', ')}</td><td class="n">${a.tf}</td><td class="n">${money(a.cost)}</td></tr>`).join('') + '</table><p class="muted">Critical activities in red.</p>';
+    sc.acts.map((a) => `<tr${a.crit ? ' style="color:#b00020"' : ''}><td>${a.id}</td><td>${esc(a.name)}</td><td class="n">${a.dur}</td><td class="d">${fd(a.start)}</td><td class="d">${fd(a.finish)}</td><td>${a.pred.map((p) => p.id).join(', ')}</td><td class="n">${a.tf}</td><td class="n">${money(a.cost)}</td></tr>`).join('') + '</table><p class="muted">Critical activities in red.</p>';
   if (P.has('control')) h += `<h2>Control at ${fd(S.cutoff)}${S.progSample ? ' (example progress)' : ''}</h2><table><tr><th>Activity</th><th class="n">BAC</th><th class="n">% plan</th><th class="n">% real</th><th class="n">PV</th><th class="n">EV</th><th class="n">AC</th><th class="n">SPI</th><th class="n">CPI</th></tr>` +
     v.rows.filter((x) => x.pp > 0 || x.pr > 0).map((x) => `<tr><td>${esc(x.a.name)}</td><td class="n">${money(x.bac)}</td><td class="n">${pct(x.pp)}</td><td class="n">${pct(x.pr)}</td><td class="n">${money(x.pv)}</td><td class="n">${money(x.ev)}</td><td class="n">${x.ac == null ? '' : money(x.ac)}</td><td class="n">${ratio(x.spi)}</td><td class="n">${ratio(x.cpi)}</td></tr>`).join('') +
     `<tr class="tot"><td>TOTAL</td><td class="n">${money(v.bac)}</td><td class="n">${pct(v.pctPlan)}</td><td class="n">${pct(v.pctReal)}</td><td class="n">${money(v.pv)}</td><td class="n">${money(v.ev)}</td><td class="n">${money(v.ac)}</td><td class="n">${ratio(v.spi)}</td><td class="n">${ratio(v.cpi)}</td></tr></table>`;
   if (P.has('rfi') && (S.rfis.length || parts.length === 1)) h += '<h2>RFIs</h2>' + (S.rfis.length ? '<table><tr><th>No.</th><th>Subject and question</th><th>Element</th><th>Needed by</th><th>Status</th><th>Answer</th></tr>' + S.rfis.map((x) => `<tr><td>${esc(x.no)}</td><td><b>${esc(x.title)}</b>${x.q ? '<br>' + esc(x.q) : ''}${x.to ? '<br><span class="muted">To: ' + esc(x.to) + '</span>' : ''}</td><td>${esc(x.elName)}${x.guid ? '<br><span class="muted">' + esc(x.guid) + '</span>' : ''}</td><td>${x.due ? fd(x.due) : ''}</td><td>${x.status === 'closed' ? 'answered' : 'open'}</td><td>${esc(x.answer || '')}</td></tr>`).join('') + '</table>' : '<p class="muted">No RFIs yet.</p>');
-  h += `<p class="muted" style="margin-top:14pt">${esc(r.basis)} Quantities measured on the 3D model; check them against the drawings. Made with New BIM 5D, zeromouseclicks.com.</p>`;
+  h += `<p class="muted" style="margin-top:14pt">${esc(T(r.basis))} ${T('Quantities measured on the 3D model; check them against the drawings.')} ${T('Made with')} New BIM 5D, zeromouseclicks.com.</p>`;
   return h;
 }
 
@@ -1514,7 +1555,7 @@ const tour = window.ZSTour({
   steps: [
     { sel: null, title: 'Welcome to New BIM 5D', text: 'New BIM 5D turns a <b>BIM model</b> (Revit <b>.rvt</b> or <b>.ifc</b>) into three dimensions of work: <b>3D</b>, the model and its quantities; <b>4D</b>, the schedule that plays in the model; <b>5D</b>, the budget and cost control.<br><br>Everything runs in your browser: the model is never uploaded.', before: () => { view('model'); ribbon('home'); } },
     { sel: '#openBtn', title: '1. Open your model', text: 'Click <b>Open model</b> or drop a <b>.rvt</b> or <b>.ifc</b> anywhere on the window. With <b>Add model</b> you can join the structure or the MEP model to the same project.' },
-    { sel: '#sampleBtn', title: 'No model at hand?', text: '<b>Sample</b> opens Snowdon Towers, a real structural model made in Revit 2024, priced and scheduled in about a minute.' },
+    { sel: '#sampleBtn', title: 'No model at hand?', text: '<b>Sample</b> opens the Ceiba Building, a small building made of six IFC models: architecture, structure, plumbing, electrical, HVAC and site. Switch each one on and off at the bottom of the 3D view.' },
     { sel: '#regionSel', title: '2. The prices and durations', text: 'Until you load yours, the app prices the model with a <b>sample base</b>: about a hundred assemblies with typical unit prices for the <b>United States</b> (USD) or <b>Colombia</b> (COP), split into materials, labour and equipment, with the <b>output of a crew per day</b> for the durations. Every sample value is marked as such.' },
     { sel: '#tplBtn', title: 'Use your own prices', text: '<b>Template</b> downloads an Excel made for your model: one row per type with its quantity and the price it got. Change what you know and click <b>Upload base</b>. The app recomputes the budget and the schedule at once, and remembers your base in this browser.' },
     { sel: '#asstTop', title: 'The assistant: zero clicks', text: 'Type what you want, like <b>export the budget to Excel</b> or <b>show me the doors</b>, or pick one of its actions. It is <b>the app’s own AI model</b>, small and trained only for New BIM 5D: it understands English and Spanish, runs in your browser for free, and does the clicks for you.', before: () => { rightTab('asst'); app.classList.add('asst-open'); } },
@@ -1602,14 +1643,15 @@ function wireApu() {
 }
 
 /* ---------- part of the model shown: say so, and one click (or Esc) shows it all ---------- */
-function partial() { return !!(S.isolate || level || cutPlane.constant < 1e5 || [...hiddenCats].some((c) => !HIDE_FIRST.includes(c))); }
+function partial() { return !!(S.isolate || hiddenModels.size || level || cutPlane.constant < 1e5 || [...hiddenCats].some((c) => !HIDE_FIRST.includes(c))); }
 function isoBar() {
   const on = S.loaded && partial(); $('isoBar').hidden = !on; if (!on) return;
   const n = S.isolate ? S.isolate.size : null;
-  $('isoTxt').textContent = n != null ? T('Showing') + ' ' + fint(n) + ' ' + T('of') + ' ' + fint(S.els.length) + ' ' + T('elements') : level ? T('Showing level') + ' ' + level : cutPlane.constant < 1e5 ? T('Plan or section cut on') : T('Some categories are hidden');
+  $('isoTxt').textContent = n != null ? T('Showing') + ' ' + fint(n) + ' ' + T('of') + ' ' + fint(S.els.length) + ' ' + T('elements') : level ? T('Showing level') + ' ' + level : cutPlane.constant < 1e5 ? T('Plan or section cut on') : T(hiddenModels.size ? 'Some models are hidden' : 'Some categories are hidden');
 }
 function showAllModel() {
   S.isolate = null; level = ''; $('levelSel').value = ''; cutPlane.constant = 1e6; $('cut').value = 1000; $('cutv').textContent = 'off';
+  hiddenModels.clear(); $$('#mods .chip').forEach((b) => { b.classList.remove('off'); b.setAttribute('aria-pressed', 'true'); });
   hiddenCats.clear(); HIDE_FIRST.forEach((c) => hiddenCats.add(c)); $$('#chips .chip').forEach((b) => b.classList.toggle('off', hiddenCats.has(b.dataset.cat)));
   select(null); if (current !== 'gantt') view('model'); cam('iso'); status(T('Showing the whole model.'));
 }

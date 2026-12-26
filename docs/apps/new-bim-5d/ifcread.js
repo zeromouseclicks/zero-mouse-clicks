@@ -52,6 +52,8 @@ export function readIfc(api, W, bytes, onProgress) {
     if (onProgress && ++count % 500 === 0) onProgress(count);
   });
   const levels = Array.from(storey.values()).sort((a, b) => a.elev - b.elev);
+  // how far web-ifc moved this file towards the origin (metres, Y up), so several files of one project can be lined up again
+  const M = api.GetCoordinationMatrix(m), shift = [M[12], M[13], M[14]];
   api.CloseModel(m);
-  return { schema, levels, elements: els };
+  return { schema, levels, elements: els, shift };
 }
