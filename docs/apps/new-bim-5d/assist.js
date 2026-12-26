@@ -3,7 +3,7 @@
    which picks one of the routines below; key-word rules stay as the backup when the model is unsure or cannot load.
    Nothing is sent anywhere. initAssistant(api) receives the app's own functions. */
 import * as brain from './brain.js?v=3';
-import * as gemma from './gemma.js?v=11';
+import * as gemma from './gemma.js?v=12';
 import * as own from './own.js?v=1';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -523,13 +523,16 @@ export function initAssistant(A) {
       h += '<div class="amenu">' +
         item('mini', MINI, L('Built in and instant. Short requests, in English or Spanish.', 'Incluido e instantáneo. Pedidos cortos, en inglés o español.')) +
         item('plumb', BIG, gpuOk ? L('Freer requests, two things at once. About 340 MB, downloaded once.', 'Pedidos más libres, dos cosas a la vez. Unos 340 MB, se bajan una vez.')
-          : L('Needs WebGPU, as in recent Chrome or Edge.', 'Necesita WebGPU, como en Chrome o Edge recientes.'), !gpuOk) +
+          : gemma.gpuState() === 'checking' ? L('Checking this computer’s graphics card…', 'Revisando la tarjeta gráfica de este computador…')
+          : gemma.gpuState() === 'none' ? L('This browser cannot run it. Open the app in an up-to-date Chrome or Edge.', 'Este navegador no puede correrlo. Abre la app en Chrome o Edge actualizado.')
+          : gemma.gpuState() === 'blocked' ? L(`Chrome and Edge do not allow it yet on this computer’s Qualcomm graphics card. There is nothing to change here; ${MINI} keeps working.`, `Chrome y Edge todavía no lo permiten en la tarjeta gráfica Qualcomm de este computador. No hay nada que cambiar aquí; ${MINI} sigue funcionando.`)
+          : L('The browser is not using the graphics card. In its settings, under System, turn on graphics acceleration and restart it. If it is already on, update the graphics driver.', 'El navegador no está usando la tarjeta gráfica. En su configuración, en Sistema, activa la aceleración gráfica y reinícialo. Si ya está activa, actualiza el controlador de gráficos.'), !gpuOk) +
         item('own', L('My own model', 'Mi propio modelo'), c ? escH(c.model) + ' · ' + own.PROVIDERS[c.provider].label : L('Claude, OpenAI, OpenRouter, or Ollama / LM Studio on this computer.', 'Claude, OpenAI, OpenRouter, u Ollama / LM Studio en este computador.')) +
         (c && !setupOpen ? `<button type="button" class="alink" id="aownset">${L('Change my model', 'Cambiar mi modelo')}</button>` : '') +
         (setupOpen ? ownForm(c) : '') + '</div>';
     }
     mbox.innerHTML = h;
-    $('apill').onclick = (e) => { e.stopPropagation(); menuOpen = !menuOpen; setupOpen = false; modelUI(); };
+    $('apill').onclick = (e) => { e.stopPropagation(); menuOpen = !menuOpen; setupOpen = false; modelUI(); if (menuOpen && !gemma.available()) checkCard(); };
     mbox.querySelectorAll('.aopt').forEach((b) => { b.onclick = (e) => {
       e.stopPropagation(); const m = b.dataset.m;
       if (m === 'plumb') { setMode('plumb'); startGemma(); } else if (m === 'own' && !own.get()) { setupOpen = true; modelUI(); } else setMode(m);
@@ -575,10 +578,14 @@ export function initAssistant(A) {
     modelUI(); p.then(modelUI);
   }
   gemma.onChange(modelUI);
-  gemma.supported.then(() => {
-    if (mode === 'plumb' && gemma.available() && gemma.wanted()) q.addEventListener('focus', startGemma, { once: true });
-    modelUI();
-  });
+  let armed = false;
+  function checkCard() {
+    gemma.check().then((ok) => {
+      if (ok && !armed && mode === 'plumb' && gemma.wanted() && gemma.status() === 'off') { armed = true; q.addEventListener('focus', () => { if (mode === 'plumb' && gemma.status() === 'off') startGemma(); }, { once: true }); }
+      if (!setupOpen) modelUI();   // an open form keeps what is being typed
+    });
+  }
+  checkCard();
   modelUI();
 
   let why = '';   // shown when hovering an answer: what the model understood
