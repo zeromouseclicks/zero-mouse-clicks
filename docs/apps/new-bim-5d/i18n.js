@@ -87,7 +87,8 @@
     marks(); document.dispatchEvent(new CustomEvent('langchange', { detail: l }));
   }
   window.T = tr;
-  window.I18N = { lang: function () { return lang; }, set: set, tr: tr, es: function (s) { return tr(s, true); } };
+  window.I18N = { lang: function () { return lang; }, set: set, tr: tr, es: function (s) { return tr(s, true); },
+    html: function (s) { if (lang !== 'es') return s; var d = document.createElement('div'); d.innerHTML = s; walk(d); return d.innerHTML; } };   // a report that leaves the page
   function start() {
     marks(); if (lang === 'es') walk(document.body);
     mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });

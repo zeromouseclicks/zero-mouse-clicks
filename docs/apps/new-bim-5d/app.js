@@ -7,7 +7,7 @@ import { makePdf } from './minipdf.js?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import * as E from './engine.js?v=5';
+import * as E from './engine.js?v=6';
 import { measureTris } from './measure.js?v=1';
 import { readWorkbook, writeWorkbook } from './xlsx.js?v=1';
 
@@ -1044,6 +1044,8 @@ function video4d() {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   // the 3D canvas is see-through: paint the page's own background under it, or every frame would show through the next
   const bg = [vp, app, document.body].map((x) => x && getComputedStyle(x).backgroundColor).find((c) => c && !/rgba\(.*,\s*0\)|transparent/.test(c)) || '#141318';
+  const lum = (bg.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).reduce((s, x) => s + +x, 0), ink = !/^#/.test(bg) && lum > 380 ? '18,18,24' : '255,255,255';   // title and credit, readable on either theme
+  const fit = (t, w) => { if (g.measureText(t).width <= w) return t; while (t && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t.trimEnd() + '…'; };
   const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   const type = types.find((x) => MediaRecorder.isTypeSupported(x)) || '';
   const rec = new MediaRecorder(cv.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 8e6 } : undefined), chunks = [];
@@ -1083,18 +1085,18 @@ function video4d() {
       // frame: the 3D view, then the captions
       g.fillStyle = bg; g.fillRect(0, 0, W, H); g.drawImage(src, 0, 0, W, H);
       const k = Math.max(12, Math.round(H / 40)), pad = k * 1.2, bw = Math.min(W - pad * 2, k * 30);
-      const spent = (pv[Math.min(pv.length - 1, day)] || [0, 0])[1], now4 = sc.acts.filter((x) => x.dur > 0 && x.es <= day && day < x.ef).sort((x, y) => (y.cost || 0) - (x.cost || 0)).slice(0, 2).map((x) => x.name);
-      g.fillStyle = 'rgba(10,10,14,.74)'; g.beginPath(); (g.roundRect ? g.roundRect(pad, H - pad - k * 5.6, bw, k * 5.6, k * 0.6) : g.rect(pad, H - pad - k * 5.6, bw, k * 5.6)); g.fill();
-      g.fillStyle = '#fff'; g.font = `600 ${k * 1.1}px Inter, system-ui, sans-serif`; g.fillText(fd(dayDate(day)), pad + k, H - pad - k * 3.9);
+      const spent = (pv[Math.min(pv.length - 1, day)] || [0, 0])[1], now4 = sc.acts.filter((x) => x.dur > 0 && x.es <= day && day < x.ef).sort((x, y) => (y.cost || 0) - (x.cost || 0)).slice(0, 2).map((x) => T(x.name));
+      g.fillStyle = 'rgba(10,10,14,.74)'; g.beginPath(); (g.roundRect ? g.roundRect(pad, H - pad - k * 6.4, bw, k * 6.4, k * 0.6) : g.rect(pad, H - pad - k * 6.4, bw, k * 6.4)); g.fill();
+      g.fillStyle = '#fff'; g.font = `600 ${k * 1.1}px Inter, system-ui, sans-serif`; g.fillText(fd(dayDate(day)), pad + k, H - pad - k * 4.7);
       g.fillStyle = 'rgba(255,255,255,.72)'; g.font = `400 ${Math.round(k * 0.8)}px Inter, system-ui, sans-serif`;
-      g.textAlign = 'right'; g.fillText(T('day') + ' ' + day + ' / ' + sc.T, pad + bw - k, H - pad - k * 3.9); g.textAlign = 'left';
-      g.fillText((now4.length ? now4.join(' · ') : (day >= sc.T ? T('Finished') : '')).slice(0, 70), pad + k, H - pad - k * 2.6);
+      g.textAlign = 'right'; g.fillText(T('day') + ' ' + day + ' / ' + sc.T, pad + bw - k, H - pad - k * 4.7); g.textAlign = 'left';
+      g.fillText(fit(now4.length ? now4.join(' · ') : (day >= sc.T ? T('Finished') : ''), bw - k * 2), pad + k, H - pad - k * 3.3);
       const by = H - pad - k * 1.5, bx = pad + k, bl = bw - k * 2;
       g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(bx, by, bl, k * 0.4); g.fillStyle = '#9b84ff'; g.fillRect(bx, by, bl * (bac ? spent / bac : day / sc.T), k * 0.4);
       g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `500 ${Math.round(k * 0.72)}px Inter, system-ui, sans-serif`;
       g.fillText(T('Planned spend') + ' ' + money(spent) + ' ' + T('of') + ' ' + money(bac), bx, by - k * 0.35);
-      g.font = `600 ${Math.round(k * 0.95)}px Inter, system-ui, sans-serif`; g.fillStyle = '#fff'; g.fillText(name.slice(0, 48), pad, pad + k);
-      g.font = `500 ${Math.round(k * 0.62)}px "JetBrains Mono", monospace`; g.fillStyle = 'rgba(255,255,255,.6)'; g.textAlign = 'right'; g.fillText('zeromouseclicks.com · New BIM 5D', W - pad, H - pad); g.textAlign = 'left';
+      g.font = `600 ${Math.round(k * 0.95)}px Inter, system-ui, sans-serif`; g.fillStyle = `rgb(${ink})`; g.fillText(name.slice(0, 48), pad, pad + k);
+      g.font = `500 ${Math.round(k * 0.62)}px "JetBrains Mono", monospace`; g.fillStyle = `rgba(${ink},.7)`; g.textAlign = 'right'; g.fillText('zeromouseclicks.com · New BIM 5D', W - pad, H - pad); g.textAlign = 'left';
       requestAnimationFrame(step);
     };
     set4dDay(0); rec.start(500); requestAnimationFrame(step);
@@ -1518,8 +1520,10 @@ function doExport(k, f) {
   }
   const parts = r.doc || REPORTS.full.doc;
   if (f === 'doc') {
-    const css = 'body{font:10.5pt Calibri,Arial,sans-serif;color:#111}h1{font-size:18pt}h2{font-size:13pt;border-bottom:1px solid #999;margin-top:16pt}table{border-collapse:collapse;width:100%;font-size:9pt}th,td{border-bottom:1px solid #ddd;padding:2pt 4pt;text-align:left}td.n,th.n{text-align:right}tr.ch td{background:#eee;font-weight:bold}tr.tot td{font-weight:bold;border-top:1.5px solid #333}.muted{color:#666;font-size:8.5pt}.kp div{display:inline-block;margin-right:18pt}.kp b{display:block;font-size:13pt}';
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Report</title><style>${css}</style></head><body>${reportHTML(parts, r.name)}</body></html>`;
+    const css = 'body,h1,h2,p,div,td,th{font-family:Calibri,Arial,sans-serif;color:#111}body{font-size:10.5pt}h1{font-size:18pt}h2{font-size:13pt;border-bottom:1px solid #999;margin-top:16pt}table{border-collapse:collapse;width:100%;font-size:9pt}th,td{border-bottom:1px solid #ddd;padding:2pt 4pt;text-align:left}td.n,th.n{text-align:right}tr.ch td{background:#eee;font-weight:bold}tr.tot td{font-weight:bold;border-top:1.5px solid #333}.muted{color:#666;font-size:8.5pt}td.d{white-space:nowrap}td p,th p{margin:0}.kp b{font-size:13pt}';
+    // Word reads this page without the app's styles or its translation: words in the page's language, numbers to the right
+    const body = I18N.html(reportHTML(parts, r.name)).replace(/<(t[dh]) class="n"/g, '<$1 class="n" align="right"').replace(/(<div><b>[^<]*<\/b>)/g, '$1 ');
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Report</title><style>${css}</style></head><body>${body}</body></html>`;
     const name = baseName() + '-' + r.file + '-report.doc';
     save(new Blob(['\ufeff' + html], { type: 'application/msword' }), name); toast(T('Word report saved to your downloads'), name); return true;
   }
@@ -1528,20 +1532,20 @@ function doExport(k, f) {
 
 function reportHTML(parts, title) {
   const b = S.budget, sc = S.sched, v = evmNow(), r = R(), P = new Set(parts || REPORTS.full.doc);
-  let h = `<h1>${esc(projName())}</h1><p class="muted">${esc(T(title || 'Full report'))} · New BIM 5D · ${fd(new Date())} · ${S.base.user ? 'your price base' : 'sample price base, ' + esc(r.name) + ' (not a quote)'}</p>`;
-  h += `<div class="kp"><div><b>${money(b.total)}</b>total budget</div><div><b>${b.gfa ? moneyP(b.total / (b.gfa * areaF())) : '—'}</b>per ${areaL()}</div><div><b>${fd(sc.start)} → ${fd(sc.finish)}</b>${sc.T} working days</div><div><b>SPI ${ratio(v.spi)} · CPI ${ratio(v.cpi)}</b>at ${fd(S.cutoff)}${S.progSample ? ' (example)' : ''}</div></div>`;
+  let h = `<h1>${esc(projName())}</h1><p class="muted">${esc(T(title || 'Full report'))} · New BIM 5D · ${fd(new Date())} · ${S.base.user ? T('your price base') : T('sample price base') + ', ' + esc(T(r.name)) + ' (' + T('not a quote') + ')'}</p>`;
+  h += `<div class="kp"><div><b>${money(b.total)}</b>total budget</div><div><b>${b.gfa ? moneyP(b.total / (b.gfa * areaF())) : '—'}</b>per ${areaL()}</div><div><b>${fd(sc.start)} → ${fd(sc.finish)}</b>${sc.T} working days</div><div><b>SPI ${ratio(v.spi)} · CPI ${ratio(v.cpi)}</b>${T('at')} ${fd(S.cutoff)}${S.progSample ? ' (' + T('example') + ')' : ''}</div></div>`;
   if (P.has('sum')) h += '<h2>Budget summary</h2><table><tr><th>WBS</th><th>Chapter</th><th class="n">Total</th><th class="n">%</th></tr>' + b.chapters.map((c) => `<tr><td>${c.wbs}</td><td>${esc(c.name)}</td><td class="n">${money(c.total)}</td><td class="n">${pct(c.total / b.direct, 1)}</td></tr>`).join('') +
-    `<tr class="tot"><td></td><td>Direct cost</td><td class="n">${money(b.direct)}</td><td></td></tr><tr><td></td><td>General conditions ${S.settings.gc}%</td><td class="n">${money(b.gc)}</td><td></td></tr><tr><td></td><td>${esc(r.ohpLabel)} ${S.settings.ohp}%</td><td class="n">${money(b.ohp)}</td><td></td></tr><tr><td></td><td>Contingency ${S.settings.contingency}%</td><td class="n">${money(b.cont)}</td><td></td></tr><tr class="tot"><td></td><td>TOTAL</td><td class="n">${money(b.total)}</td><td></td></tr></table>`;
+    `<tr class="tot"><td></td><td>Direct cost</td><td class="n">${money(b.direct)}</td><td></td></tr><tr><td></td><td>General conditions ${S.settings.gc}%</td><td class="n">${money(b.gc)}</td><td></td></tr><tr><td></td><td>${esc(T(r.ohpLabel))} ${S.settings.ohp}%</td><td class="n">${money(b.ohp)}</td><td></td></tr><tr><td></td><td>Contingency ${S.settings.contingency}%</td><td class="n">${money(b.cont)}</td><td></td></tr><tr class="tot"><td></td><td>TOTAL</td><td class="n">${money(b.total)}</td><td></td></tr></table>`;
   if (P.has('budget')) { h += '<h2>Budget</h2><table><tr><th>WBS</th><th>Description</th><th>Unit</th><th class="n">Quantity</th><th class="n">Unit price</th><th class="n">Total</th></tr>';
   b.chapters.forEach((c) => { h += `<tr class="ch"><td>${c.wbs}</td><td colspan="4">${esc(c.name)}</td><td class="n">${money(c.total)}</td></tr>` + c.items.map((i) => `<tr><td>${i.wbs}</td><td>${esc(i.name)}<br><span class="muted">${esc(i.derived ? i.type : i.key)}</span></td><td>${uL(i.unit)}</td><td class="n">${nf(qD(i.qty, i.unit), 2)}</td><td class="n">${moneyP(pD(i.price, i.unit))}</td><td class="n">${money(i.total)}</td></tr>`).join(''); });
   h += '</table>'; }
   if (P.has('sched')) h += '<h2>Schedule</h2><table><tr><th>#</th><th>Activity</th><th class="n">Days</th><th>Start</th><th>Finish</th><th>Pred.</th><th class="n">Float</th><th class="n">Budget</th></tr>' +
-    sc.acts.map((a) => `<tr${a.crit ? ' style="color:#b00020"' : ''}><td>${a.id}</td><td>${esc(a.name)}</td><td class="n">${a.dur}</td><td>${fd(a.start)}</td><td>${fd(a.finish)}</td><td>${a.pred.map((p) => p.id).join(', ')}</td><td class="n">${a.tf}</td><td class="n">${money(a.cost)}</td></tr>`).join('') + '</table><p class="muted">Critical activities in red.</p>';
+    sc.acts.map((a) => `<tr${a.crit ? ' style="color:#b00020"' : ''}><td>${a.id}</td><td>${esc(a.name)}</td><td class="n">${a.dur}</td><td class="d">${fd(a.start)}</td><td class="d">${fd(a.finish)}</td><td>${a.pred.map((p) => p.id).join(', ')}</td><td class="n">${a.tf}</td><td class="n">${money(a.cost)}</td></tr>`).join('') + '</table><p class="muted">Critical activities in red.</p>';
   if (P.has('control')) h += `<h2>Control at ${fd(S.cutoff)}${S.progSample ? ' (example progress)' : ''}</h2><table><tr><th>Activity</th><th class="n">BAC</th><th class="n">% plan</th><th class="n">% real</th><th class="n">PV</th><th class="n">EV</th><th class="n">AC</th><th class="n">SPI</th><th class="n">CPI</th></tr>` +
     v.rows.filter((x) => x.pp > 0 || x.pr > 0).map((x) => `<tr><td>${esc(x.a.name)}</td><td class="n">${money(x.bac)}</td><td class="n">${pct(x.pp)}</td><td class="n">${pct(x.pr)}</td><td class="n">${money(x.pv)}</td><td class="n">${money(x.ev)}</td><td class="n">${x.ac == null ? '' : money(x.ac)}</td><td class="n">${ratio(x.spi)}</td><td class="n">${ratio(x.cpi)}</td></tr>`).join('') +
     `<tr class="tot"><td>TOTAL</td><td class="n">${money(v.bac)}</td><td class="n">${pct(v.pctPlan)}</td><td class="n">${pct(v.pctReal)}</td><td class="n">${money(v.pv)}</td><td class="n">${money(v.ev)}</td><td class="n">${money(v.ac)}</td><td class="n">${ratio(v.spi)}</td><td class="n">${ratio(v.cpi)}</td></tr></table>`;
   if (P.has('rfi') && (S.rfis.length || parts.length === 1)) h += '<h2>RFIs</h2>' + (S.rfis.length ? '<table><tr><th>No.</th><th>Subject and question</th><th>Element</th><th>Needed by</th><th>Status</th><th>Answer</th></tr>' + S.rfis.map((x) => `<tr><td>${esc(x.no)}</td><td><b>${esc(x.title)}</b>${x.q ? '<br>' + esc(x.q) : ''}${x.to ? '<br><span class="muted">To: ' + esc(x.to) + '</span>' : ''}</td><td>${esc(x.elName)}${x.guid ? '<br><span class="muted">' + esc(x.guid) + '</span>' : ''}</td><td>${x.due ? fd(x.due) : ''}</td><td>${x.status === 'closed' ? 'answered' : 'open'}</td><td>${esc(x.answer || '')}</td></tr>`).join('') + '</table>' : '<p class="muted">No RFIs yet.</p>');
-  h += `<p class="muted" style="margin-top:14pt">${esc(r.basis)} Quantities measured on the 3D model; check them against the drawings. Made with New BIM 5D, zeromouseclicks.com.</p>`;
+  h += `<p class="muted" style="margin-top:14pt">${esc(T(r.basis))} ${T('Quantities measured on the 3D model; check them against the drawings.')} ${T('Made with')} New BIM 5D, zeromouseclicks.com.</p>`;
   return h;
 }
 

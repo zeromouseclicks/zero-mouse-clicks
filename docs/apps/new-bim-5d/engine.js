@@ -245,7 +245,10 @@ export function buildSchedule(budget, settings) {
     P('FIN', i).push('MEP' + i, 'ENV' + i); if (i) P('FIN', i).push('FIN' + (i - 1));
     P('DOR', i).push('FIN' + i); if (i) P('DOR', i).push('DOR' + (i - 1));
   });
-  const sit = chItems('SIT'); const ds = durOf(sit, 'SIT');
+  // sitework, with whatever else stands in the site zone (café furniture, a garden wall): no floor activity would build it
+  const inSite = (i) => (budget.site == null ? 0 : i.zq.get(budget.site) || 0);
+  const out = FLOOR_CH.flatMap(chItems).filter((i) => inSite(i) > 0), sit = chItems('SIT').concat(out);
+  const ds = durOf(chItems('SIT').concat(out.map((i) => ({ ...i, qty: inSite(i) }))), 'SIT');
   const aS = mk('SIT', 'SIT', budget.site, 'Sitework and landscaping', ds.d, ds.cost, sit); aS.preds.push(Z.length ? 'ENV' + last : 'FDN', Z.length ? 'STR' + last : 'FDN');
   const end = mk('END', '', null, 'Handover', 0, 0, []); end.preds.push('SIT', ...Z.map((z) => 'DOR' + z.i), ...Z.map((z) => 'FIN' + z.i));
   if (!Z.length) end.preds.push('FDN');
@@ -274,7 +277,7 @@ export function buildSchedule(budget, settings) {
   shown.forEach((a) => {
     if (a.key === 'END') return;
     const els = [];
-    a.items.forEach((i) => i.els.forEach((e) => { if ((a.z == null || e.zone === a.z) && i.ch === a.ch) els.push(e); }));
+    a.items.forEach((i) => i.els.forEach((e) => { if (i.ch === 'SIT' ? a.key === 'SIT' : (a.z == null || e.zone === a.z)) els.push(e); }));
     els.sort((x, y) => ((x.q && x.q.y0) || 0) - ((y.q && y.q.y0) || 0));
     els.forEach((e, k) => elAct.set(e.id, { a, r: (k + 0.5) / els.length }));
     a.n = els.length;
