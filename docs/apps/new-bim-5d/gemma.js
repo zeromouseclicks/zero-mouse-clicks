@@ -21,11 +21,29 @@ const KEY = '5d:gemma';
 /* Offered wherever WebGPU works. The file is 4-bit weights with 32-bit math, so it needs no 16-bit support from the
    graphics card (the 16-bit build failed on two test cards: no shader-f16 on one, an invalid LayerNorm shader on the
    other). On the CPU a request takes minutes (the tool list makes the prompt about 900 tokens), so without WebGPU the
-   small model works alone. `supported` settles once the card has been asked. */
-let gpu = false;
-export const supported = (navigator.gpu ? navigator.gpu.requestAdapter() : Promise.resolve(null))
-  .then((a) => { gpu = !!a; return gpu; }).catch(() => false);
-export const available = () => !!MODEL && gpu;
+   small model works alone.
+   The browser can answer "no graphics card" for a moment (it is starting, or its graphics process just restarted), so a
+   "no" is asked again once here and every time the model menu opens; a "yes" is kept. */
+let gpu = 'checking';   // 'checking' | 'ok' | 'none' (browser without WebGPU) | 'nocard' (WebGPU, but no card given)
+let checking = null;
+const askCard = () => Promise.race([Promise.resolve().then(() => navigator.gpu.requestAdapter()).catch(() => null), new Promise((r) => setTimeout(r, 8000, null))]);
+export function check() {
+  if (gpu === 'ok') return Promise.resolve(true);
+  if (!checking) checking = (async () => {
+    if (!navigator.gpu) gpu = 'none';
+    else {
+      let a = await askCard();
+      if (!a) { await new Promise((r) => setTimeout(r, 1500)); a = await askCard(); }
+      gpu = a ? 'ok' : 'nocard';
+    }
+    checking = null;
+    return gpu === 'ok';
+  })();
+  return checking;
+}
+check();
+export const gpuState = () => gpu;
+export const available = () => !!MODEL && gpu === 'ok';
 export const wanted = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
 export const webgpu = () => !!navigator.gpu;
 
