@@ -437,7 +437,7 @@ function parseCSV(text) {
 function clearAll() {
   S.models.forEach((m) => { scene.remove(m.group); m.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((x) => x.dispose()); }); });
   S.models = []; S.els = []; S.byId.clear(); S.meshes.clear(); S.loaded = false; S.sel = null; S.isolate = null; S.budget = null; S.sched = null;
-  if (edges) { scene.remove(edges); edges.traverse((o) => o.geometry && o.geometry.dispose()); edges = null; }
+  if (edges) { scene.remove(edges); edges.geometry.dispose(); edges.material.dispose(); edges = null; }
   clearMeasure();
 }
 
@@ -493,28 +493,47 @@ function afterLoad() {
 /* ---------- 3D ---------- */
 const vp = $('vp');
 let renderer = null, controls = null, lostTries = 0;
-/* The 3D view. If the graphics card drops it (seen on a MacBook Air while the bigger AI model ran), a new one is built
-   on its own after a moment with the same model, camera and colours: the geometry lives here, not on the card. */
+/* The 3D view. If the graphics card drops it (seen twice on a MacBook Air), a new one is built on its own after a moment
+   with the same model, camera and colours: the geometry lives here, not on the card. The new one asks less of the card
+   (no shadows, no smoothing, one dot per pixel) and stays that way for a day; if that fails too, the page says so. */
+const LIGHT_FOR = 864e5; let light3d = Date.now() - store.get('5d:light3d', 0) < LIGHT_FOR, losses = [], glWhy = '';
+let vid4d = null;   // the 4D video being recorded, if any
+let drawUntil = 0; const wake = () => { drawUntil = performance.now() + 400; };   // draw for a moment: something may have changed
 function makeRenderer() {
-  const old = renderer, tgt = controls ? controls.target.clone() : null;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); }
-  catch (e) { renderer = old; if (!old) no3d(e); return false; }
+  const old = renderer, tgt = controls ? controls.target.clone() : null, canvas = document.createElement('canvas');
+  canvas.addEventListener('webglcontextcreationerror', (e) => { glWhy = e.statusMessage || ''; });
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !light3d, preserveDrawingBuffer: true, alpha: true }); }
+  catch (e) { renderer = old; glWhy = glWhy || e.message; if (!old) no3d(e); return false; }
   const gone = $('no3d'); if (gone) gone.remove();
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setPixelRatio(light3d ? 1 : Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
   // the render look: neutral tone mapping (keeps the status colours true), soft sun shadows drawn only when something changes
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.95;
-  renderer.shadowMap.enabled = SHADOWS; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
-  if (typeof envFor === 'function') envFor(renderer);
-  if (old) { old.domElement.remove(); try { old.dispose(); } catch (e) { /* the old context is gone anyway */ } }
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  setShadows(); envFor(renderer);
+  if (old) dropRenderer(old);
   const el = renderer.domElement;
   vp.prepend(el);
-  el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => { if (renderer.domElement === el) recover3d(); }, 800); });
+  el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (renderer && renderer.domElement === el) lost3d(el); });
   el.addEventListener('pointerdown', canvasDown); el.addEventListener('pointerup', canvasUp);
   if (controls) controls.dispose();
   controls = new OrbitControls(camera, el); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
   if (tgt) controls.target.copy(tgt);
-  if (old) resize();
+  resize();
   return true;
+}
+function dropRenderer(r) { r.domElement.remove(); try { r.dispose(); r.forceContextLoss(); } catch (e) { /* the old context is gone anyway */ } }
+function lost3d(el) {
+  el.style.visibility = 'hidden';   // not the browser's sad face
+  losses = losses.filter((t) => Date.now() - t < 60000).concat(Date.now());
+  light3d = true; store.set('5d:light3d', Date.now()); lostTries = 0;
+  if (losses.length > 3) { stop3d(); return; }
+  status(T('The graphics card dropped the 3D view. Getting it back…'));
+  setTimeout(() => { if (renderer && renderer.domElement === el) recover3d(); }, 800);
+}
+function stop3d() {
+  const r = renderer; renderer = null; if (r) dropRenderer(r);
+  if (controls) { const t = controls.target.clone(); controls.dispose(); controls = new OrbitControls(camera, vp); controls.target.copy(t); }
+  no3d(glWhy); status(T('No 3D view in this browser'));
 }
 /* Chrome can turn 3D graphics (WebGL) off for a whole computer, for example after the graphics card stopped several
    times. Then there is no 3D view, but quantities, budget, schedule, reports and the assistant must still work. */
@@ -525,31 +544,38 @@ function no3d(e) {
   const d = document.createElement('div'); d.id = 'no3d'; d.className = 'no3d';
   d.innerHTML = '<b>' + T('No 3D view in this browser') + '</b><br>' + T('Chrome turned off 3D graphics (WebGL) on this computer. Quantities, budget, schedule, reports and the assistant still work.') +
     '<br>' + T('To get the 3D view back, quit Chrome completely (Cmd+Q on a Mac, or close every window) and open it again.');
-  vp.appendChild(d);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'zs-btn sm'; b.textContent = T('Try again');
+  b.addEventListener('click', () => { losses = []; light3d = true; store.set('5d:light3d', Date.now()); d.remove(); if (makeRenderer()) { paint(); status(T('The 3D view was reset after the graphics card dropped it')); } });
+  const w = document.createElement('small'); w.textContent = glWhy.slice(0, 200);   // the browser's own reason, for whoever helps
+  d.addEventListener('pointerdown', (e) => e.stopPropagation());   // or the camera controls take the click
+  d.append(b, w); vp.appendChild(d);
 }
 function recover3d() {
-  if (renderer.getContext().isContextLost && !renderer.getContext().isContextLost()) return;   // the browser gave it back by itself
-  if (makeRenderer()) { lostTries = 0; toast(T('The 3D view was reset after the graphics card dropped it')); return; }
-  if (++lostTries < 5) setTimeout(recover3d, 2000 * lostTries);
+  if (makeRenderer()) { paint(); status(T('The 3D view was reset after the graphics card dropped it')); toast(T('The 3D view was reset after the graphics card dropped it'), '', T('It is lighter now: no shadows, so the card has less to do.')); return; }
+  if (++lostTries < 3) setTimeout(recover3d, 1500 * lostTries); else stop3d();
 }
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
 // shadows cost the graphics card: not on phones, and switched off on its own for very big models (see fitBox)
 let SHADOWS = !/iP(hone|ad)|Android/i.test(navigator.userAgent) && store.get('5d:shadows', '1') !== '0';
 // soft studio light from every side, for reflections and the shaded faces (an environment map, built once)
-function envFor(rd) { try { const pm = new THREE.PMREMGenerator(rd); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.4; pm.dispose(); } catch (e) { scene.environment = null; } }
-makeRenderer();
-scene.add(new THREE.HemisphereLight(0xfffaf2, 0x3a3631, 0.75));
+function envFor(rd) { hemi.intensity = light3d ? 1.7 : 0.75; if (light3d) { scene.environment = null; return; } try { const pm = new THREE.PMREMGenerator(rd); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.4; pm.dispose(); } catch (e) { scene.environment = null; } }
+const hemi = new THREE.HemisphereLight(0xfffaf2, 0x3a3631, 0.75); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4e6, 2.0); sun.position.set(1, 2, 1.4); sun.castShadow = true; scene.add(sun); scene.add(sun.target);
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
 const fill = new THREE.DirectionalLight(0xd8ccff, 0.35); fill.position.set(-1.5, 0.6, -1); scene.add(fill);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.28 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.visible = false; scene.add(ground);
-function shade() { if (renderer && renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true; }
+function setShadows() { renderer.shadowMap.enabled = SHADOWS && !light3d && S.els.length <= 15000; ground.visible = S.loaded && renderer.shadowMap.enabled; }
+function shade() { wake(); if (renderer && renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true; }
 const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6);
 let box = new THREE.Box3(), grid = null, edges = null;
-function resize() { const w = vp.clientWidth, h = vp.clientHeight; if (!w || !h) return; if (renderer) renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = vp.clientWidth, h = vp.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); if (renderer) { renderer.setSize(w, h, false); renderer.render(scene, camera); } }
+makeRenderer();
 new ResizeObserver(resize).observe(vp); resize();
-(function loop() { requestAnimationFrame(loop); controls.update(); if (renderer) renderer.render(scene, camera); })();
+// draw only when there is something new to see (plus once a second, in case): a still building costs the graphics card nothing
+let lastDraw = 0;
+['pointerdown', 'pointerup', 'wheel', 'keydown', 'click', 'input', 'change'].forEach((k) => addEventListener(k, wake, { capture: true, passive: true }));
+(function loop() { requestAnimationFrame(loop); const moved = controls.update(), now = performance.now(); if (renderer && (moved || vid4d || now < drawUntil || now - lastDraw > 1000)) { lastDraw = now; renderer.render(scene, camera); } })();
 const allMeshes = () => { const out = []; S.meshes.forEach((ms) => ms.forEach((m) => out.push(m))); return out; };
 function fitBox() {
   box = new THREE.Box3(); S.models.forEach((m) => { m.group.updateMatrixWorld(true); box.expandByObject(m.group); });
@@ -564,8 +590,7 @@ function fitBox() {
   sun.target.position.copy(c); sun.position.copy(c).add(new THREE.Vector3(0.55, 1, 0.75).normalize().multiplyScalar(R * 1.6));
   Object.assign(sun.shadow.camera, { left: -R * 0.9, right: R * 0.9, top: R * 0.9, bottom: -R * 0.9, near: R * 0.1, far: R * 3.5 }); sun.shadow.camera.updateProjectionMatrix();
   ground.scale.set(R * 3, R * 3, 1); ground.position.set(c.x, box.min.y - 0.01, c.z);
-  const n = S.els.length; if (renderer && n > 15000) renderer.shadowMap.enabled = false;
-  ground.visible = !!(renderer && renderer.shadowMap.enabled);
+  if (renderer) setShadows();
   allMeshes().forEach((m) => { m.castShadow = !m.userData.approx; m.receiveShadow = true; });
   allMeshes().forEach((m) => { const el = S.byId.get(m.userData.id); const m0 = [].concat(m.material)[0], look = el && !m.userData.approx ? looks(el, m0 && m0.color) : null, own = el && S.models[el.model] && S.models[el.model].sample;
     [].concat(m.material).forEach((mt) => { if (mt.userData.real || !look) return; mt.userData.real = own ? ownLook(el, mt) : { color: new THREE.Color(look.c), rough: look.r, metal: look.m, op: look.o || 1 }; mt.userData.model = { rough: mt.roughness, metal: mt.metalness }; }); });
@@ -623,18 +648,25 @@ $('cut').addEventListener('input', (e) => {
   const y = box.min.y + (box.max.y - box.min.y) * v / 1000; cutPlane.constant = y; shade(); $('cutv').textContent = ((y - box.min.y) * (sys() === 'imperial' ? 3.28084 : 1)).toFixed(1) + ' ' + lenL();
 });
 function buildEdges() {
-  if (edges) { scene.remove(edges); edges.traverse((o) => o.geometry && o.geometry.dispose()); edges = null; }
+  if (edges) { scene.remove(edges); edges.geometry.dispose(); edges.material.dispose(); edges = null; }
   if (!$('edges').checked || !S.loaded) return;
   let tris = 0; S.els.forEach((e) => { tris += (e.q && e.q.tris) || 0; });
   if (tris > 1200000) { $('edges').checked = false; status('Edges are off for this model: it has ' + fint(tris) + ' triangles.'); return; }
-  edges = new THREE.Group();
-  const mat = new THREE.LineBasicMaterial({ color: 0x0b0d0c, transparent: true, opacity: 0.5, clippingPlanes: [cutPlane] });
+  // every outline in one object: thousands of separate ones are thousands of orders to the graphics card in each frame
+  const pts = [], v = new THREE.Vector3(), parts = []; let n = 0;
   allMeshes().forEach((m) => {
-    m.updateMatrixWorld(true); const eg = new THREE.EdgesGeometry(m.userData.twoFaced ? oneFaced(m.geometry) : m.geometry, 35);
+    m.updateMatrixWorld(true); const eg = new THREE.EdgesGeometry(m.userData.twoFaced ? oneFaced(m.geometry) : m.geometry, 35), p = eg.attributes.position;
     // a lattice (bar joists, trusses, rebar) gives hundreds of short edges that poke through the slab above as specks: outline solids only
-    if (eg.attributes.position.count > 800) { eg.dispose(); return; }
-    const l = new THREE.LineSegments(eg, mat); l.matrixAutoUpdate = false; l.matrix.copy(m.matrixWorld); l.userData.src = m; edges.add(l);
+    if (p.count && p.count <= 800) {
+      const a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(a, i * 3);
+      pts.push(a); parts.push({ src: m, from: n, count: p.count }); n += p.count;
+    }
+    eg.dispose();
   });
+  const all = new Float32Array(n * 3); let o = 0; pts.forEach((a) => { all.set(a, o); o += a.length; });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(all, 3)); geo.setIndex(new THREE.BufferAttribute(new Uint32Array(n), 1));
+  edges = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x0b0d0c, transparent: true, opacity: 0.5, clippingPlanes: [cutPlane] }));
+  edges.frustumCulled = false; edges.userData.parts = parts;
   scene.add(edges); paint();
 }
 
@@ -709,7 +741,14 @@ function paint() {
       });
     });
   });
-  if (edges) edges.children.forEach((l) => { const e = S.byId.get(l.userData.src.userData.id); l.visible = l.userData.src.visible && !xr && !(e && ['ghost', 'none'].includes(state4d(e))); });
+  if (edges) {   // outline what is on screen: list the points of the visible elements
+    const ix = edges.geometry.index; let k = 0;
+    edges.userData.parts.forEach(({ src, from, count }) => {
+      const e = S.byId.get(src.userData.id); if (!src.visible || xr || (e && ['ghost', 'none'].includes(state4d(e)))) return;
+      for (let i = 0; i < count; i++) ix.array[k++] = from + i;
+    });
+    ix.needsUpdate = true; edges.geometry.setDrawRange(0, k); edges.visible = k > 0;
+  }
   S.counts4d = counts; shade();
   if (S.on4d) $('d4info').textContent = S.cutMode ? `At the cut-off: ${fint(counts.built)} built · ${fint(counts.late)} behind plan` : `${fint(counts.built)} built · ${fint(counts.prog)} in progress · ${fint(counts.ghost)} to build`;
 }
@@ -1033,7 +1072,6 @@ $('playBtn').addEventListener('click', () => {
 });
 /* ---------- the 4D as a video, in one step: the building rises with the schedule while the camera turns around it ----------
    recorded in this browser (MP4 where it can, WebM elsewhere) with the date, the work under way and the planned spend */
-let vid4d = null;
 function video4d() {
   if (!S.sched || !renderer) { toast(T('Open a model first')); return Promise.resolve(null); }
   if (vid4d) { vid4d.cancel = true; return Promise.resolve(null); }
