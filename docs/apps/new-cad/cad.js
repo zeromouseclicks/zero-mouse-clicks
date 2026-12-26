@@ -25,6 +25,7 @@
     },
     run: function () { var b = $('send'); if (b) { b.click(); } },
     model: function () { setTab('model'); },
+    movein: function () { setTab('model'); if (window.ZMCMoveUI) window.ZMCMoveUI.edit(); },
     sheets: function () { if (!setTab('sheets')) say('Draw the plan set first: <b>open</b> a plan, then <b>run</b>.'); },
     pdf: function () { if (!setTab('pdf')) say('Draw the plan set first: <b>open</b> a plan, then <b>run</b>.'); },
     '3d': function () { if (!setTab('3d')) say('The 3D view opens once the plan set is drawn.'); },
@@ -35,7 +36,7 @@
     contact: function () { body.classList.add('helpopen'); var c = $('contact'); if (c) c.scrollTop = 0; },
     grid: function () { body.classList.toggle('nogrid'); var g = $('zsGrid'); if (g) g.classList.toggle('on', !body.classList.contains('nogrid')); }
   };
-  var alias = { o: 'open', l: 'link', a: 'area', r: 'run', go: 'run', plan: 'run', p: 'pdf', '3': '3d', q: 'quote', h: 'help', '?': 'help', g: 'grid', excel: 'xls', quantities: 'xls', qty: 'xls', s: 'sheets', m: 'model' };
+  var alias = { o: 'open', l: 'link', a: 'area', r: 'run', go: 'run', plan: 'run', p: 'pdf', '3': '3d', q: 'quote', h: 'help', '?': 'help', g: 'grid', excel: 'xls', quantities: 'xls', qty: 'xls', s: 'sheets', m: 'model', move: 'movein', furniture: 'movein' };
 
   document.querySelectorAll('[data-do]').forEach(function (b) {
     b.addEventListener('click', function () { var a = actions[b.getAttribute('data-do')]; if (a) a(); });
@@ -227,16 +228,17 @@
     var v3b = $('v3b'); if (v3b) new MutationObserver(outputs).observe(v3b, { attributes: true, attributeFilter: ['hidden'] });
   }
 
-  // coordinates under the cursor, in metres of the sample plan (9.02 x 7.22 m)
-  var stage = $('stage'), xy = $('zsXY');
-  if (stage && xy) stage.addEventListener('mousemove', function (e) {
-    var r = stage.getBoundingClientRect();
-    var x = (e.clientX - r.left) / r.width * 10.4, y = (1 - (e.clientY - r.top) / r.height) * 9.6;
-    xy.textContent = 'X ' + x.toFixed(2) + '  Y ' + y.toFixed(2) + ' m';
-  });
   document.querySelectorAll('input[name="unit"]').forEach(function (r) {
     r.addEventListener('change', function () { var u = $('zsUnit'); if (u) u.textContent = r.value === 'sqft' ? 'ft' : 'm'; });
   });
+
+  // the move-in: open it from the 3D view, and look at the plan as it was read
+  if ($('v3fit')) $('v3fit').addEventListener('click', actions.movein);
+  var rb = $('mvRead'), rt = document.documentElement;
+  function asRead(on) { rt.classList.toggle('asread', on); if (rb) rb.setAttribute('aria-pressed', on); }
+  if (rb) rb.addEventListener('click', function () { asRead(!rt.classList.contains('asread')); });
+  document.addEventListener('zmc:result', function () { if (rb) rb.hidden = false; asRead(false); });
+  document.addEventListener('zmc:reset', function () { if (rb) rb.hidden = true; asRead(false); });
 
   // help sheet: a close button, and links that used to jump to #contact open it
   var c = $('contact');
@@ -255,12 +257,13 @@
   var wide = function () { return matchMedia('(min-width: 901px)').matches; };
   var tour = window.ZSTour && window.ZSTour({ key: 'cad:toured', steps: [
     { title: 'Welcome to New CAD', before: function () { setTab('model'); },
-      text: 'It turns the floor plan of a brochure or a listing into a plan set: <b>sheets</b>, a <b>PDF</b>, a <b>3D</b> model, <b>quantities</b> and a <b>quote check</b>. It all runs in your browser; nothing is uploaded.' },
+      text: 'It turns the floor plan of a brochure or a listing into a plan set: <b>sheets</b>, a <b>PDF</b>, a <b>3D</b> model, <b>quantities</b> and a <b>quote check</b>. And it checks if your things get in. It all runs in your browser; nothing is uploaded.' },
     { sel: '#drop', title: 'Open a floor plan', text: 'Drop a JPG or PNG here, click to pick one, or drag it anywhere on the window. A straight phone photo of a brochure works too.' },
     { sel: '#pg', title: 'No image at hand?', text: 'Paste the link of the project or listing page, and New CAD finds the floor plans on it.' },
     { sel: '#area', title: 'The area, if you know it', text: 'Optional. If the plan prints dimensions or the area, New CAD reads them.' },
     { sel: '#send', title: 'Draw the plan set', text: 'One button. It takes about a minute the first time, while the small models load in your browser.' },
-    { sel: '#zsViews', title: 'Every result, right here', text: '<b>Model</b> shows how the plan is read. When the set is ready, open <b>Sheets</b>, <b>PDF</b>, <b>3D</b>, <b>Quantities</b> and <b>Quote</b> here. Each one also downloads.' },
+    { sel: '#zsViews', title: 'Every result, right here', text: '<b>Move-in</b> plays the move, piece by piece, and says what does not get in. When the set is ready, open <b>Sheets</b>, <b>PDF</b>, <b>3D</b>, <b>Quantities</b> and <b>Quote</b> here. Each one also downloads.' },
+    { sel: '#mvEdit', title: 'Will your things get in?', text: 'This is a sample home. Give the sizes of your own furniture and appliances, and every piece is followed from the hall to its place.' },
     { sel: '.zs-ribbon', title: 'The ribbon', text: 'The same steps as buttons: open, scale, draw, then the outputs.' },
     { sel: '.zs-cmd', title: 'Prefer the keyboard?', text: 'Just type: <b>open</b>, <b>area 55</b>, <b>run</b>, <b>sheets</b>, <b>pdf</b>, <b>3d</b>, <b>quote</b>, <b>help</b>. Ctrl+O opens a plan.' },
     { sel: '#helpBtn', title: 'Questions?', text: 'Help answers the common questions, and you can take this tour again from there.' }

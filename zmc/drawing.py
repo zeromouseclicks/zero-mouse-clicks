@@ -198,6 +198,10 @@ def scene_json(P):
                 d['e'] = 1
             if mine.get('style'):
                 d['s'] = str(mine['style'])
+            if 'side' in mine:                   # for the move-in simulator, in plan axes (Y up): sd side of the open leaf, hg end of its hinge
+                h = op['orient'] == 'h'
+                d['sd'] = (1 if mine['side'] < 0 else -1) * (1 if h else -1)
+                d['hg'] = int(mine.get('hinge', 0) == 0) if not h else int(mine.get('hinge', 0) != 0)
         ops.append(d)
     rooms = []
     for r in P.rooms:
