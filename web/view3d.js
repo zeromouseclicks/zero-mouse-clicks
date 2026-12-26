@@ -165,6 +165,10 @@
         blk(p, w, 0.05, d, 0, 0, 0, mat(WHITE, 0.3));
       } else if (k === 'counter') {
         blk(p, w, 0.86, d, 0, 0, 0, mat(0xe9e6e0, 0.6)); blk(p, w, 0.04, d, 0, 0.86, 0, mat(0x3b3d40, 0.4));
+      } else if (k === 'cooktop') {
+        blk(p, w, 0.015, d, 0, 0.9, 0, mat(0x1d1f22, 0.3));
+      } else if (k === 'sink') {
+        blk(p, w, 0.012, d, 0, 0.9, 0, mat(0xc9ced2, 0.3)); blk(p, w - 0.1, 0.008, d - 0.12, 0, 0.91, 0, mat(0x7d848a, 0.3));
       } else if (k === 'plant') {
         blk(p, 0.3, 0.35, 0.3, 0, 0, 0, mat(0xd8d2c8)); var s = new T.Mesh(new T.SphereGeometry(0.32, 14, 10), mat(0x5f8f4e, 0.9)); s.position.y = 0.75; s.castShadow = true; p.add(s);
       } else {

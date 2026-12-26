@@ -444,7 +444,7 @@
 </style>
 <link rel="stylesheet" href="/apps/shell.css?v=2">
 <link rel="stylesheet" href="/learn-ai.css?v=2">
-<link rel="stylesheet" href="/apps/new-cad/cad.css?v=4">
+<link rel="stylesheet" href="/apps/new-cad/cad.css?v=5">
 </head>
 <body class="cad">
 <div id="bar"></div>
@@ -463,6 +463,7 @@
   <div class="zs-group"><div class="zs-tools">
     <button class="zs-tool" type="button" data-do="open" title="Open a floor plan image (Ctrl+O)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5V15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H9.5L8 5H4a1 1 0 0 0-1 1.5Z"/><path d="M10 13.5V9.5M8 11.5l2-2 2 2"/></svg>Open</button>
     <button class="zs-tool" type="button" data-do="link" title="Find the plan on a project or listing page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/></svg>From link</button>
+    <button class="zs-tool" type="button" data-do="sample" title="Open the sample brochure and everything New CAD draws from it"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5h13v13h-13zM3.5 9.5h6M9.5 3.5v3.5M9.5 9.5v7M13 9.5h3.5"/></svg><span>Sample</span></button>
   </div><span class="zs-glabel">Input</span></div>
   <div class="zs-group"><div class="zs-tools">
     <button class="zs-tool" type="button" data-do="area" title="Set the apartment area (optional)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14v14H3z" stroke-dasharray="2.5 2"/><path d="M6 14l8-8M6 14h3M6 14v-3M14 6h-3M14 6v3"/></svg>Area</button>
@@ -532,6 +533,7 @@
             <span class="mono" id="dzs">or choose an image &middot; JPG, PNG, WEBP</span>
           </span>
         </label>
+        <button type="button" class="smp" id="smp"><img src="/img/brochure_s.jpg" alt="" width="56" height="56"><span><b>Try the sample brochure</b><em>A two-bedroom home: its sheets, 3D and move-in, in one click.</em></span></button>
         <p class="zs-lbl">2 &middot; Area <span>optional, read from the plan if empty</span></p>
         <div class="row">
           <div class="af">
@@ -561,9 +563,14 @@
       </form>
       <div class="done" id="done" hidden>
         <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="1.5"/><path id="tick" d="M15 27l7 7 15-16" fill="none" stroke="currentColor" stroke-width="2" pathLength="1"/></svg>
-        <p class="dt">Your plan set is ready.</p>
+        <p class="dt" id="doneT">Your plan set is ready.</p>
         <p class="sub" id="sum"></p>
         <ul class="rooms mono" id="rooms"></ul>
+        <div class="smpn" id="smpn" hidden>
+          <p><b>This is the sample.</b> It was drawn beforehand, so it opens at once. Look around:</p>
+          <div class="smpb"><button type="button" data-do="sheets">Sheets</button><button type="button" data-do="3d">3D</button><button type="button" data-do="model">Move-in</button></div>
+          <p><button type="button" class="lnk" id="smpLive">Watch New CAD draw it</button> (about a minute), or <a href="/img/brochure.jpg" download="sample-brochure.jpg">save the brochure</a> and drop it yourself.</p>
+        </div>
         <a class="btn send dl" id="dl" download="plan-set.pdf" href="#">Download PDF</a>
         <button class="ghost v3b" id="v3b" type="button" hidden>See it in 3D <span class="beta">beta</span></button>
         <p class="mono fine dlhint" id="dlhint" hidden><span id="dlhow"></span> <a id="openpdf" href="#" target="_blank" rel="noopener">Open the PDF</a></p>
@@ -651,8 +658,8 @@
           <div class="zs-hact"><button type="button" class="zs-btn" data-tour>Take the guided tour</button><button type="button" class="zs-btn ghost" data-do="open">Open a floor plan</button><a class="zs-btn ghost" href="#contact" data-topic="help">Write to us</a></div>
           <div class="zs-faq">
             <details open><summary>What does New CAD do?</summary><p>It turns the floor plan image of an apartment, from a developer&rsquo;s brochure or a real-estate listing, into a plan set: <b>seven A3 sheets</b> (floor plan with dimensions, the function and area of each space, quantities, floor finishes, walls and ceilings, schematic electrical), a <b>3D model</b>, the <b>quantities</b> to quote, and a <b>check</b> of a contractor&rsquo;s quote.</p></details>
-            <details><summary>Will my furniture and appliances get in?</summary><p>Open <b>Move-in</b>. It starts with a sample home; press <b>Check my own things</b> and give each piece its width, depth and height. New CAD follows every one from the hall to its place: the front door, the turns, the inner doors, the ceiling when it has to be tilted or stood up, and what is already inside. If a piece cannot get in, it says where it stops and by how much. Add the hall, the stairs and the elevator to check the way up too. Each piece counts as a solid box, and the doors come from the brochure, so <b>measure them on site</b> before moving day.</p></details>
-            <details><summary>How do I start?</summary><p>Drop a JPG, PNG or WEBP of the floor plan anywhere on the window, or press <b>Open</b> (Ctrl+O). A straight phone photo of a brochure works too. Type the area if you know it, then press <b>Draw</b>. No image? Paste the link of the project or listing page under the drop zone and New CAD finds the floor plans on it.</p></details>
+            <details><summary>Will my furniture and appliances get in?</summary><p>Open <b>Move-in</b>. It starts with a sample home, and makes room for the fridge in the kitchen counter if the brochure forgot to; press <b>Check my own things</b> and give each piece its width, depth and height. New CAD follows every one from the hall to its place: the front door, the turns, the inner doors, the ceiling when it has to be tilted or stood up, and what is already inside. If a piece cannot get in, it says where it stops and by how much. Add the hall, the stairs and the elevator to check the way up too. Each piece counts as a solid box, and the doors come from the brochure, so <b>measure them on site</b> before moving day.</p></details>
+            <details><summary>How do I start?</summary><p>To look around first, press <b>Try the sample brochure</b>. Drop a JPG, PNG or WEBP of the floor plan anywhere on the window, or press <b>Open</b> (Ctrl+O). A straight phone photo of a brochure works too. Type the area if you know it, then press <b>Draw</b>. No image? Paste the link of the project or listing page under the drop zone and New CAD finds the floor plans on it.</p></details>
             <details><summary>Do I need to type the area?</summary><p>No. If the plan prints dimensions or the area, New CAD reads them. If it can&rsquo;t, it asks you for the area. Typing it helps when the plan has no dimensions: use the private (net) area in m&sup2; or the gross area in sq ft.</p></details>
             <details><summary>Where are my results?</summary><p>On the left of the drawing: <b>Sheets</b> shows every sheet, <b>PDF</b> the whole document, <b>3D</b> a model you can walk through, <b>Quantities</b> the floor, wall, ceiling, skirting, door and window quantities, and <b>Quote</b> checks a contractor&rsquo;s quote. Each one also downloads: PDF, GLB for Blender or SketchUp, and Excel.</p></details>
             <details><summary>How long does it take?</summary><p>About a minute the first time, while the small models load in your browser. After that it is faster. Keep the tab open while it draws.</p></details>
@@ -793,8 +800,8 @@
 </main>
 
 <div class="zs-cmd" aria-label="Command line">
-  <div class="zs-hist" id="zsHist" aria-live="polite"><p>New CAD ready. Everything runs on this device; nothing is uploaded.</p><p>Drop a floor plan anywhere, or type <b>open</b>, <b>link</b>, <b>area 55</b>, <b>run</b>, <b>pdf</b>, <b>3d</b>, <b>help</b>.</p></div>
-  <form id="zsCmdF" autocomplete="off"><label for="zsCmd">Command:</label><input id="zsCmd" type="text" spellcheck="false" placeholder="open · link &lt;url&gt; · area 55 · run · sheets · pdf · 3d · qty · quote · help"></form>
+  <div class="zs-hist" id="zsHist" aria-live="polite"><p>New CAD ready. Everything runs on this device; nothing is uploaded.</p><p>Drop a floor plan anywhere, or type <b>open</b>, <b>sample</b>, <b>link</b>, <b>area 55</b>, <b>run</b>, <b>pdf</b>, <b>3d</b>, <b>help</b>.</p></div>
+  <form id="zsCmdF" autocomplete="off"><label for="zsCmd">Command:</label><input id="zsCmd" type="text" spellcheck="false" placeholder="open · sample · link &lt;url&gt; · area 55 · run · sheets · pdf · 3d · qty · quote · help"></form>
 </div>
 <div class="zs-status" aria-label="Status">
   <button class="zs-cell on" type="button" id="zsGrid">GRID</button>
@@ -987,7 +994,7 @@
       ['A-103', 'Floor finishes', 'The finish of each room, read from the textures in the brochure, with areas per finish.'],
       ['A-104', 'Walls & ceilings', 'The ceiling and the net wall area of every space, drawn and written on the plan.'],
       ['A-105', 'Electrical', 'A schematic proposal of light points, outlets and switches.'],
-      ['A-106', 'Furniture & move-in', 'The entry kept clear (the brochure\'s fridge moved out of the door), and what fits through each door: the sofa, the bed, the fridge.']
+      ['A-106', 'Furniture & move-in', 'The entry kept clear (the brochure\'s fridge moved out of the door, into the kitchen counter), and what fits through each door: the sofa, the bed, the fridge.']
     ];
     var viewer = $('viewer'), big = $('big'), cap = $('cap'), thumbs = $('thumbs'), tip = $('tip');
     var ZOOM = 2.8, cur = -1, auto = true, seen = false, t0 = null, DWELL = 3600, btns = [];
@@ -1063,7 +1070,7 @@
   function v3load() {
     if (window.ZMC3D) return Promise.resolve(window.ZMC3D);
     if (v3js) return v3js;
-    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v7'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
+    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v8'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
     v3js.catch(function () { v3js = null; });
     return v3js;
   }
@@ -1255,7 +1262,7 @@
   var client = null;
   function engine() {
     if (!client) client = new Promise(function (res, rej) {
-      var s = document.createElement('script'); s.src = '/app/client.js?v15';
+      var s = document.createElement('script'); s.src = '/app/client.js?v16';
       s.onload = function () { res(window.ZMC); }; s.onerror = function () { client = null; rej(Object.assign(new Error('step client · app/client.js did not load'), { code: 'boot' })); };
       document.head.appendChild(s);
     });
@@ -1412,8 +1419,9 @@
       note: c === 'no_area' ? '' : "The plan set did not work for this floor plan." };
   }
   function show(r) {
-    var s = r.summary, secs = (performance.now() - t0) / 1000;
-    progress('done', 1); forget();
+    var s = r.summary, sample = !!r.sample, secs = (performance.now() - t0) / 1000;
+    if (!sample) { progress('done', 1); forget(); }
+    $('smpn').hidden = !sample; $('again').textContent = sample ? 'Use my own plan' : 'Make another'; $('doneT').textContent = sample ? 'The sample plan set.' : 'Your plan set is ready.';
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
     pdfUrl = URL.createObjectURL(r.pdf); dl.href = pdfUrl;
     var base = (picked && picked.name || 'floor-plan').replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_').slice(0, 40);
@@ -1432,7 +1440,7 @@
         (sc.stretch ? ', stretched image corrected' : '') + (sc.adj ? '; walls matched to ' + sc.adj + ' of them' : '') + '.';
       if (s.area && Math.abs(sc.area_dev || 0) > 0.06) scl += ' The ' + Number(s.area).toFixed(1) + ' m\u00b2 area does not match the plan (' + (100 * sc.area_dev).toFixed(0) + ' %): check it.';
     }
-    $('sum').textContent = (s.sheets > 0 ? s.sheets + ' sheets' : 'Plan set') + ', A3, drawn in ' + mmss(secs) + '. Footprint ' + s.W.toFixed(2) + ' × ' + s.H.toFixed(2) +
+    $('sum').textContent = (s.sheets > 0 ? s.sheets + ' sheets' : 'Plan set') + ', A3' + (sample ? '' : ', drawn in ' + mmss(secs)) + '. Footprint ' + s.W.toFixed(2) + ' × ' + s.H.toFixed(2) +
       ' m, net interior ' + Number(s.net || s.area).toFixed(1) + ' m\u00b2' +
       (s.area ? ' (' + (sc.area_kind === 'gross' ? 'built' : 'private') + ' area ' + Number(s.area).toFixed(1) + ' m\u00b2' + (s.area_read ? ', read from the plan' : '') + ').' : '.') + scl +
       (s.photo ? ' Photo straightened (perspective and tilt) before reading.' : '');
@@ -1442,11 +1450,11 @@
       a.textContent = x.name; b.textContent = x.area.toFixed(2) + ' m²'; li.appendChild(a); li.appendChild(b); ul.appendChild(li);
     });
     window.zmcContact = { topic: 'more', file: picked, area: String(s.area),
-      detail: 'Plan set made: ' + s.area + ' m², ' + s.rooms.length + ' spaces, ' + s.sheets + ' sheets, ' + mmss(secs) };
+      detail: 'Plan set made: ' + s.area + ' m², ' + s.rooms.length + ' spaces, ' + s.sheets + ' sheets' + (sample ? ' (sample)' : ', ' + mmss(secs)) };
     var tick = $('tick');
     function reveal() {
       form.hidden = true; doneBox.hidden = false; idle(); root.classList.add('ran');
-      all('.lvT').forEach(function (x) { x.textContent = 'Your plan · ' + SEE.drawn; });
+      all('.lvT').forEach(function (x) { x.textContent = (sample ? 'Sample plan · ' : 'Your plan · ') + SEE.drawn; });
       if (!on) return;
       tick.style.strokeDashoffset = 1;
       M.animate(doneBox, { opacity: [0, 1], y: [24, 0] }, { duration: 0.7, ease: ease });
@@ -1454,8 +1462,8 @@
       M.animate(all('li', ul), { opacity: [0, 1], x: [-12, 0] }, { duration: 0.5, delay: M.stagger(0.06, { startDelay: 0.4 }) });
     }
     if (on) M.animate(form, { opacity: 0, y: -16, filter: 'blur(8px)' }, { duration: 0.4, delay: 0.5 }).then(reveal); else reveal();
-    try { document.dispatchEvent(new CustomEvent('zmc:result', { detail: { pdf: r.pdf, url: pdfUrl, name: base + '_plan-set.pdf', summary: s } })); } catch (e) {}
-    if (!touch) dl.click();                       // desktop: download straight away; phones: tap the button
+    try { document.dispatchEvent(new CustomEvent('zmc:result', { detail: { pdf: r.pdf, url: pdfUrl, name: base + '_plan-set.pdf', summary: s, sample: sample } })); } catch (e) {}
+    if (!touch && !sample) dl.click();                       // desktop: download straight away; phones: tap the button
   }
   var pdfFile = null;
   dl.addEventListener('click', function (e) {
@@ -1568,13 +1576,40 @@
     });
     pgurl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('pggo').click(); } });
 
-    // the same two ways in, for AI agents in the browser (webmcp.js)
+    // the sample: the brochure of the home page with the plan set New CAD drew from it (web/sample.py), so it opens at once on any device
+    var SMP = '/apps/new-cad/sample/', smp = $('smp');
+    function openSample() {
+      if (busy || smp.disabled) return Promise.resolve(false);
+      if (!doneBox.hidden) $('again').click();
+      smp.disabled = true; say('Opening the sample…');
+      return Promise.all([grab('/img/brochure.jpg'), fetch(SMP + 'summary.json?v=1').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+        fetch(SMP + 'plan-set.pdf?v=1').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })]).then(function (a) {
+        areaIn.value = ''; pick(new File([a[0]], 'sample-brochure.jpg', { type: 'image/jpeg' })); say(''); smp.disabled = false;
+        show({ pdf: a[2], summary: a[1], sample: true }); return true;
+      }).catch(function () { smp.disabled = false; say('The sample could not load. Check the connection and try again.', true); return false; });
+    }
+    smp.addEventListener('click', openSample);
+    all('#smpn [data-do]').forEach(function (b) {                  // on a phone the views are below the panel
+      b.addEventListener('click', function () { if (window.innerWidth <= 980) setTimeout(function () { $('zsViews').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); }, 60); });
+    });
+    $('smpLive').addEventListener('click', function () {
+      if (busy || !picked) return;
+      doneBox.hidden = true; form.hidden = false; form.style.opacity = 1; form.style.filter = 'none'; form.style.transform = 'none';
+      try { document.dispatchEvent(new CustomEvent('zmc:reset')); } catch (x) {}
+      if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true }));
+    });
+
+    // the same ways in, for AI agents in the browser (webmcp.js)
     window.ZMCLink = {
+      sample: openSample,
       image: function (u, a, un) { setArea(a, un); return loadPlan(u, true, 'Loading the floor plan an AI agent sent…'); },
       page: function (u, a, un) { setArea(a, un); pgurl.value = u; findPlans(u, true); }
     };
     var src = q.get('plan'), page = q.get('page');
-    if (src && /^https?:\/\//i.test(src)) {
+    if (q.has('sample')) {
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (x) {}
+      if (document.readyState === 'complete') openSample(); else window.addEventListener('load', openSample);   // the views listen by then
+    } else if (src && /^https?:\/\//i.test(src)) {
       setArea(q.get('area'), q.get('unit'));
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (x) {}
       loadPlan(src, q.get('go') !== '0', 'Loading the floor plan from your AI chat link… (beta)');
@@ -1729,10 +1764,10 @@
 </script>
 <script src="/howto.js?v=2" defer></script>
 <script src="/apps/tour.js?v=2" defer></script>
-<script src="/apps/new-cad/cad.js?v=4" defer></script>
-<script src="/apps/new-cad/webmcp.js?v=2" defer></script>
+<script src="/apps/new-cad/cad.js?v=5" defer></script>
+<script src="/apps/new-cad/webmcp.js?v=3" defer></script>
 <script src="/apps/new-cad/tomeasure.js?v=1" defer></script>
-<script src="/apps/new-cad/movein-ui.js?v=1" defer></script>
+<script src="/apps/new-cad/movein-ui.js?v=2" defer></script>
 <script src="/app/quote.js?v4" defer></script>
 <script src="/apps/handoff.js?v=1" defer></script>
 </body>

@@ -56,6 +56,8 @@
       var g = new T.Group(), w = f.w, d = f.d, W = mat(WHITE, { roughness: 0.35 }), D = mat(0xd9dee0, { roughness: 0.4 }), c;
       if (f.k === 'toilet') { put(g, w, 0.75, 0.18, 0, 0, -d / 2 + 0.09, W, 0.03); c = new T.Mesh(new T.CylinderGeometry(w * 0.46, w * 0.34, 0.4, 32), W); c.scale.z = 1.25; c.position.set(0, 0.2, d * 0.14); c.castShadow = true; g.add(c); }
       else if (f.k === 'bathtub' || f.k === 'shower') { var h = f.k === 'shower' ? 0.08 : 0.55; put(g, w, h, d, 0, 0, 0, W, 0.04); put(g, w - 0.16, 0.012, d - 0.16, 0, h - 0.004, 0, D, 0.004); }
+      else if (f.k === 'cooktop') { put(g, w, 0.012, d, 0, 0.9, 0, mat(0x1d1f22, { roughness: 0.25 }), 0.004); [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) { c = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 0.006, 28), mat(0x54585d)); c.position.set(a * w * 0.24, 0.915, b * d * 0.22); g.add(c); }); }); }
+      else if (f.k === 'sink') { put(g, w, 0.01, d, 0, 0.9, 0, mat(0xc9ced2, { roughness: 0.3 }), 0.004); put(g, w - 0.1, 0.006, d - 0.12, 0, 0.908, 0.01, mat(0x7d848a, { roughness: 0.3 }), 0.002); put(g, 0.03, 0.22, 0.03, 0, 0.9, -d / 2 + 0.03, mat(0xaeb4b9, { roughness: 0.25 }), 0.01); }
       else if (f.k === 'counter' || f.k === 'lavatory') { put(g, w, 0.86, d, 0, 0, 0, mat(0xe7e3db), 0.006); put(g, w + 0.01, 0.04, d + 0.01, 0, 0.86, 0, mat(f.k === 'counter' ? 0x6d7175 : 0xf4f3f0, { roughness: 0.5 }), 0.006); if (f.k === 'lavatory') put(g, 0.42, 0.06, 0.32, 0, 0.9, 0.02, W, 0.028); }
       else put(g, w, 0.5, d, 0, 0, 0, mat(0xe7e3db));
       g.position.set(f.x, 0, -f.y); g.rotation.y = (f.a || 0) * Math.PI / 180; return g;
@@ -73,7 +75,7 @@
       ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.maxPolarAngle = 1.35; ctl.enablePan = false; ctl.enableZoom = true; ctl.zoomSpeed = 0.6;
       rd.domElement.style.touchAction = 'pan-y';                    // a phone still scrolls past the picture
       scene.add(new T.HemisphereLight(0xffffff, 0x8d877d, 1.55)); var sun = new T.DirectionalLight(0xfff3e2, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; scene.add(sun, sun.target);
-      var house = null, things = new T.Group(), marks = new T.Group(), leaves = new T.Group(), box = null, view = '3d', act = null, raf = 0, last = 0, dirty = true, shown = {}, userCam = false; scene.add(things, marks);
+      var house = null, kit = null, things = new T.Group(), marks = new T.Group(), leaves = new T.Group(), box = null, view = '3d', act = null, raf = 0, last = 0, dirty = true, shown = {}, userCam = false; scene.add(things, marks);
       var INK = 0x9fd0ff, RED = 0xff5a52;
 
       function home(sc, info) {
@@ -104,7 +106,7 @@
           }
         });
         bx(-0.12, -0.12, sc.W + 0.12, sc.H + 0.12, -0.14, -0.035, S.mat(0xb9b5ac));
-        (sc.furn || []).forEach(function (f) { if (/^(counter|toilet|lavatory|bathtub|shower)$/.test(f.k)) house.add(S.fixture(f)); });
+        kit = new T.Group(); house.add(kit); fixtures(sc.furn);
         box = [-0.1, -0.1, sc.W + 0.1, sc.H + 0.1];
         if (info && info.hall) {
           var q = info.hall.poly, a = Math.min.apply(0, q.map(function (p) { return p[0]; })), c = Math.max.apply(0, q.map(function (p) { return p[0]; })), b = Math.min.apply(0, q.map(function (p) { return p[1]; })), d = Math.max.apply(0, q.map(function (p) { return p[1]; }));
@@ -116,6 +118,7 @@
         var cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, R = Math.hypot(box[2] - box[0], box[3] - box[1]) / 2; sun.position.set(cx - 5, 11, -cy + 6); sun.target.position.set(cx, 0, -cy);
         var sh = sun.shadow.camera; sh.left = sh.bottom = -R - 0.5; sh.right = sh.top = R + 0.5; sh.near = 1; sh.far = 30; sh.updateProjectionMatrix(); fit();
       }
+      function fixtures(L) { kit.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); kit.clear(); (L || []).forEach(function (f) { if (/^(counter|toilet|lavatory|bathtub|shower|cooktop|sink)$/.test(f.k)) kit.add(S.fixture(f)); }); dirty = true; }
       function fit() {                                              // the whole home in the frame, whatever its shape
         if (!box) return; var top = view === 'top', cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, tall = cam.aspect < 1.05;
         var el2 = top ? 1.5705 : tall ? 1.1 : 0.98, az = top ? 0 : 0.1, dir = new T.Vector3(Math.sin(az) * Math.cos(el2), Math.sin(el2), Math.cos(az) * Math.cos(el2)), C = new T.Vector3(cx, 0.35, -cy);
@@ -211,7 +214,7 @@
       ctl.addEventListener('start', function () { userCam = true; wake(); }); ctl.addEventListener('change', wake);
       rd.domElement.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (o.onLost) o.onLost(); });
       var ro = new ResizeObserver(function () { if (size()) wake(); }); ro.observe(el); size();
-      return { home: function (a, b) { clearAct(); home(a, b); wake(); }, carry: carry, settle: function (r) { settle(r); wake(); }, drop: function (id) { drop(id); wake(); }, stop: function () { clearAct(); wake(); },
+      return { home: function (a, b) { clearAct(); home(a, b); wake(); }, fixtures: function (L) { fixtures(L); wake(); }, carry: carry, settle: function (r) { settle(r); wake(); }, drop: function (id) { drop(id); wake(); }, stop: function () { clearAct(); wake(); },
         view: function (v) { view = v; fit(); wake(); }, pause: function (p) { paused = p; wake(); }, live: function (v) { live = v; if (v) wake(); }, step: function (dt) { step(dt); draw(); }, draw: draw, canvas: rd.domElement,
         dispose: function () { live = false; ro.disconnect(); ctl.dispose(); rd.dispose(); rd.domElement.remove(); } };
     });

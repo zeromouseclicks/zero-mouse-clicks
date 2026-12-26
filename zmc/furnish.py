@@ -760,6 +760,8 @@ def _kitchen_fix(ctx, model, objs, rooms, items):
                     b['cy'] += sgn * (need + 1)
         fixed = list(top)
         for it in [it for it in kit if it['type'] in ('fridge', 'washer')]:
+            if any(o.get('run') and o.get('fixture') == it['type'] and o['room'] == rid for o in objs):
+                fixed.append(it); continue                # va al lado de su mesón; si tapa la entrada, la corre _move_in
             others = counters + [o for o in fixed if o is not it]
             r_ = _rect(ctx, it)
             hit = sum(_inter(r_, _rect(ctx, o)) for o in others) > 0.1 * _area(r_)
@@ -799,6 +801,203 @@ def _kitchen_retype(ctx, objs, rooms):
             c, f = cook[0], frid[0]
             if dark(f) >= 0.35 and dark(c) <= 0.15 and _dims(c)[0] >= 0.45:
                 c['fixture'], f['fixture'] = 'fridge', 'cooktop'
+
+
+# ---------------------------------------------------------------------------------------------- mesón de pared
+RUN_D = 0.60              # m: fondo del mesón contra el muro
+RUN_MIN = 0.45            # m: tramo de mesón más corto que vale la pena dejar
+
+
+def kitchen_run(image, mask, model, objs, rooms):
+    """Mesón contra el muro (v0.9). Un mesón blanco sobre piso claro casi no se distingue y el modelo solo ve lo que
+    tiene encima. Si en la cocina hay aparatos pegados a un muro y ningún mesón leído, se arma el tramo que los une:
+    llega a la esquina si el otro muro también tiene aparatos y sigue mientras el color sea el del mesón. La estufa,
+    el lavaplatos y la nevera se distinguen por el tono y el tamaño. La nevera queda fuera del tramo."""
+    ctx = _Ctx(image, mask, model)
+    s = ctx.s
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    lab3 = cv2.cvtColor(image, cv2.COLOR_BGR2LAB).astype(np.int16)
+    for rid, r in rooms.items():
+        if not (r.get('open_kitchen') or r.get('type') == 'kitchen'):
+            continue
+        rl = r['label']
+        mine = [o for o in objs if o['room'] == rid]
+        if any(o['kind'] == 'casework' and o.get('casework') != 'island / bar' and _dims(o)[1] >= 1.2 and
+               min(ctx.dists(rl, _box(o)).values()) <= 0.3 for o in mine):
+            continue                                       # el mesón sí se leyó
+        anchor = next(((t['mx'], t['my']) for t in r.get('texts', []) if t.get('type') == 'kitchen'), r.get('kitchen_anchor'))
+        if anchor is None:
+            if r.get('type') != 'kitchen':
+                continue
+            anchor = (r['cx'], r['cy'])
+        pieces = []
+        for o in mine:
+            b = _box(o); lo, hi = _dims(o)
+            if o['kind'] == 'casework' and o.get('casework') == 'island / bar' or not (lo >= 0.3 and hi <= 1.0):
+                continue
+            sub = mask[b[1]:b[3], b[0]:b[2]]
+            if o['kind'] != 'casework' and (sub == AP).mean() < 0.35:
+                continue
+            away = math.hypot(max(b[0] - anchor[0], 0, anchor[0] - b[2]), max(b[1] - anchor[1], 0, anchor[1] - b[3])) * s
+            if r.get('type') != 'kitchen' and away > 2.0:
+                continue
+            dd = ctx.dists(rl, b); back = min('NSEW', key=lambda q: dd[q])
+            if dd[back] > 0.3:
+                continue
+            twin = next((q for q in pieces if q['back'] == back and _inter(q['box'], b) > 0), None)
+            if twin:                                       # el lavaplatos suele salir en dos pedazos encimados
+                q = twin['box']; twin['box'] = (min(q[0], b[0]), min(q[1], b[1]), max(q[2], b[2]), max(q[3], b[3]))
+                twin['src'].append(o); twin['solid'] = False
+                continue
+            g = gray[b[1]:b[3], b[0]:b[2]]
+            pieces.append(dict(box=b, back=back, dark=float((g < 95).mean()), src=[o],
+                               solid=lo >= 0.55 and hi <= 0.95 and o['fill'] >= 0.75))
+        fridge = [q for q in pieces if q['solid'] and q['dark'] < 0.15]
+        fridge = max(fridge, key=lambda q: _area(q['box'])) if fridge else None
+        on = [q for q in pieces if q is not fridge]
+        if not on:
+            continue
+        cook = max(on, key=lambda q: q['dark'])
+        cook = cook if cook['dark'] >= 0.35 else None
+        ys, xs = np.nonzero(ctx.lab == rl)
+        bx = dict(W=int(xs.min()), E=int(xs.max()) + 1, N=int(ys.min()), S=int(ys.max()) + 1)
+        dep = ctx.px(RUN_D)
+        for q in on:                                       # cara real del muro detrás de cada aparato
+            b = q['box']; f = _face(ctx, rl, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, q['back'], ctx.px(0.1))
+            q['face'] = bx[q['back']] if f is None else f
+        runs = {}
+        for q in on:
+            b = q['box']; a = (b[0], b[2]) if q['back'] in 'NS' else (b[1], b[3])
+            t = runs.setdefault(q['back'], dict(face=q['face'], a=a[0], b=a[1]))
+            t['a'], t['b'] = min(t['a'], a[0]), max(t['b'], a[1])
+        zones = _door_zones(ctx, model, rl, rid)
+
+        def tone(back, face, k):
+            """Color del mesón en una rebanada de 3 px a la altura k del muro."""
+            p0, p1 = int(ctx.px(0.10)), int(ctx.px(0.45))
+            u0, u1 = (int(face) + p0, int(face) + p1) if back in 'NW' else (int(face) - p1, int(face) - p0)
+            sl = lab3[max(0, u0):u1, max(0, k - 1):k + 2] if back in 'NS' else lab3[max(0, k - 1):k + 2, max(0, u0):u1]
+            return np.median(sl.reshape(-1, 3), 0) if sl.size else None
+
+        for back, t in runs.items():
+            horiz = back in 'NS'
+            lo_, hi_ = _span(ctx, rl, back, t['face'], (t['a'] + t['b']) / 2)
+            corner = {}
+            for e, c in ((-1, 'W' if horiz else 'N'), (1, 'E' if horiz else 'S')):
+                corner[e] = c in runs and abs((bx[c]) - (t['a'] if e < 0 else t['b'])) * s <= 1.8
+            for e in (-1, 1):
+                k0 = int(t['a'] if e < 0 else t['b']); end = lo_ if e < 0 else hi_
+                if corner[e]:
+                    k = end
+                else:
+                    ref = tone(back, t['face'], k0 + e * int(ctx.px(0.10))); k = k0
+                    # ¿se distingue del piso, 0,5 m más allá del frente del mesón?
+                    fp = int(t['face'] + (1 if back in 'NW' else -1) * ctx.px(RUN_D + 0.35))
+                    fl = lab3[fp - 2:fp + 3, max(0, k0 - 20):k0 + 20] if horiz else lab3[max(0, k0 - 20):k0 + 20, fp - 2:fp + 3]
+                    clear = ref is not None and fl.size and np.abs(np.median(fl.reshape(-1, 3), 0) - ref).max() >= 4
+                    if clear:
+                        while abs(k - k0) < ctx.px(1.6) and (k - end) * e < 0:
+                            v = tone(back, t['face'], k + e * 2)
+                            if abs(k - k0) > ctx.px(0.12) and (v is None or np.abs(v - ref).max() > 4):
+                                break
+                            k += e
+                    if abs(k - k0) < ctx.px(0.12) and fridge is None:
+                        k = k0 + e * int(ctx.px(0.12))
+                    k = max(lo_, min(hi_, k))
+                if fridge is not None and fridge['back'] == back:    # la nevera corta el tramo
+                    fb = fridge['box']; f0, f1 = (fb[0], fb[2]) if horiz else (fb[1], fb[3])
+                    if e > 0 and k0 - ctx.px(0.1) <= f0 and (k > f0 or (f0 - k) * s < 0.45):
+                        k = f0
+                    if e < 0 and k0 + ctx.px(0.1) >= f1 and (k < f1 or (k - f1) * s < 0.45):
+                        k = f1
+                if e < 0:
+                    t['a'] = k
+                else:
+                    t['b'] = k
+        # en la esquina manda el tramo de arriba o abajo; el del costado empieza donde aquel termina
+        for back, t in runs.items():
+            if back in 'WE':
+                for c, e in (('N', -1), ('S', 1)):
+                    n = runs.get(c)
+                    if n is None or not (n['a'] <= t['face'] + 3 and n['b'] >= t['face'] - 3):
+                        continue
+                    if e < 0:
+                        t['a'] = max(t['a'], n['face'] + dep)
+                    else:
+                        t['b'] = min(t['b'], n['face'] - dep)
+        made = []
+        for back, t in runs.items():
+            f, a, b = t['face'], t['a'], t['b']
+            q = dict(N=(a, f, b, f + dep), S=(a, f - dep, b, f), W=(f, a, f + dep, b), E=(f - dep, a, f, b))[back]
+            q = tuple(int(round(v)) for v in q)
+            if (b - a) * s < RUN_MIN or sum(_inter(q, z) for z in zones) > 0.1 * _area(q):
+                continue
+            made.append(dict(kind='casework', casework='counter', x0=q[0], y0=q[1], x1=q[2], y1=q[3], w_m=(q[2] - q[0]) * s,
+                             h_m=(q[3] - q[1]) * s, fill=1.0, room=rid, run=back))
+        if not made:
+            continue
+        gone = [o for q in pieces for o in q['src']]
+        objs[:] = [o for o in objs if not any(o is g for g in gone) and
+                   not (o['room'] == rid and o['kind'] != 'casework' and any(_inter(_box(o), _box(m)) > 0.6 * _area(_box(o)) for m in made))]
+        for q in pieces:
+            b = _box(max(q['src'], key=lambda o: o['fill']))   # de dos pedazos encimados, el más nítido da el tamaño
+            objs.append(dict(kind='fixture', x0=b[0], y0=b[1], x1=b[2], y1=b[3], w_m=(b[2] - b[0]) * s, h_m=(b[3] - b[1]) * s,
+                             fill=1.0, room=rid, fixture='fridge' if q is fridge else 'cooktop' if q is cook else 'sink', run=q['back']))
+        objs.extend(made)
+
+
+def _cut_counter(ctx, objs, items, it, rr, zones, zone, rid):
+    """La nevera estorba la puerta de entrada: se corre por su mismo muro hasta librar el giro y el mesón de pared se
+    recorta para hacerle sitio. Devuelve la pieza en su nuevo lugar, o None si el mesón no da."""
+    back = BACK.get(it['ang'])
+    if back is None:
+        return None
+    horiz = back in 'NS'; ax = 'cx' if horiz else 'cy'
+    i0, i1 = (0, 2) if horiz else (1, 3)
+    for e in (-1, 1):                                      # hacia un lado o hacia el otro del muro
+        t = dict(it); t[ax] += (zone[i0] - rr[i1] - 1) if e < 0 else (zone[i1] - rr[i0] + 1)
+        q = _rect(ctx, t)
+        if abs(t[ax] - it[ax]) * ctx.s > 1.0 or sum(_inter(q, z) for z in zones) > 0.02 * _area(q):
+            continue
+        fits, cuts = True, []
+        for o in objs:
+            if o['room'] != rid or o['kind'] != 'casework':
+                continue
+            b = _box(o)
+            if _inter(b, q) <= 0:
+                continue
+            lo, hi = b[i0], b[i1]
+            keep = (lo, int(q[i0])) if e < 0 else (int(math.ceil(q[i1])), hi)
+            if o.get('casework') != 'counter' or (keep[1] - keep[0]) * ctx.s < RUN_MIN:
+                fits = False; break
+            cuts.append((o, keep))
+        near = any(o['room'] == rid and o['kind'] == 'casework' and o.get('casework') == 'counter' and
+                   _inter((_box(o)[0] - ctx.px(0.4), _box(o)[1] - ctx.px(0.4), _box(o)[2] + ctx.px(0.4), _box(o)[3] + ctx.px(0.4)), q) > 0 for o in objs)
+        hits = [o for o in items if o is not it and o['room'] == rid and o['type'] != 'plant' and
+                _inter(_rect(ctx, o), q) > 0.03 * min(_area(q), _area(_rect(ctx, o)))]
+        slid = []
+        for o in hits:                                     # el lavaplatos se corre un poco sobre el mesón que queda
+            c = next((k for m, k in cuts if o['type'] in ('sink', 'cooktop') and _inter(_box(m), _rect(ctx, o)) > 0), None)
+            w = _rect(ctx, o)[i1] - _rect(ctx, o)[i0]
+            if c is None or c[1] - c[0] < w + ctx.px(0.1):
+                fits = False; break
+            v = min(max(o[ax], c[0] + w / 2 + ctx.px(0.05)), c[1] - w / 2 - ctx.px(0.05))
+            if abs(v - o[ax]) * ctx.s > 0.35:
+                fits = False; break
+            slid.append((o, v))
+        if not fits or not near:
+            continue
+        for o, v in slid:
+            o[ax] = v
+        for o, (lo, hi) in cuts:
+            if horiz:
+                o['x0'], o['x1'] = lo, hi
+            else:
+                o['y0'], o['y1'] = lo, hi
+            o['w_m'], o['h_m'] = (o['x1'] - o['x0']) * ctx.s, (o['y1'] - o['y0']) * ctx.s
+        t.pop('span', None)
+        return t, bool(cuts)
+    return None
 
 
 # ---------------------------------------------------------------------------------------------- baños
@@ -1428,7 +1627,7 @@ def _stray_counters(ctx, objs, rooms):
         ev = [_center(_box(o)) for o in objs if o['room'] == rid and o.get('fixture') in ('cooktop', 'sink')]
         ev += [(t['mx'], t['my']) for t in r.get('texts', []) if t.get('type') == 'kitchen']
         for o in objs:
-            if o['room'] != rid or o['kind'] != 'casework' or o.get('casework') not in ('counter', 'island / bar'):
+            if o['room'] != rid or o.get('run') or o['kind'] != 'casework' or o.get('casework') not in ('counter', 'island / bar'):
                 continue
             c = _center(_box(o))
             lo, hi = _dims(o)
@@ -1447,7 +1646,7 @@ def layout(image, mask, model, objs, rooms):
     items = _fixture_items(ctx, objs, rooms)
     _kitchen_fix(ctx, model, objs, rooms, items)
     islands = [o for o in objs if o['kind'] == 'casework' and o.get('casework') in ('island / bar', 'counter')
-               and _dims(o)[1] >= 0.9]
+               and _dims(o)[1] >= 0.9 and not o.get('run')]
     for rid, r in rooms.items():
         if r.get('exterior') or r.get('type') in ('patio', 'bath', 'laundry', 'closet'):
             continue
@@ -1488,7 +1687,7 @@ def layout(image, mask, model, objs, rooms):
     out = keep + plants
     _fit_beds(ctx, out)
     _wet_fixtures(ctx, model, rooms, out)
-    _move_in(ctx, model, rooms, out)
+    _move_in(ctx, model, rooms, out, objs)
     for it in out:
         it.pop('_box', None); it.pop('box_wh', None); it.pop('span', None)
     return out
@@ -1497,7 +1696,7 @@ def layout(image, mask, model, objs, rooms):
 LANDING = 0.90            # m: fondo libre detrás de la puerta de entrada (giro de la hoja y paso con un mueble)
 
 
-def _move_in(ctx, model, rooms, items):
+def _move_in(ctx, model, rooms, items, objs=()):
     """Entrada libre (v0.8). El folleto suele pintar la nevera o un mueble en el giro de la puerta de entrada: el
     clásico «la puerta no abre». Se marca una zona libre detrás de la entrada (ancho de la puerta × máx(ancho, 0,90 m));
     lo que el folleto pone ahí se saca: una pieza leída se reacomoda contra un muro, fuera de los barridos, y si lo que
@@ -1539,8 +1738,9 @@ def _move_in(ctx, model, rooms, items):
             continue
         typ = it['type']
         old = rr
-        new = _assume(ctx, model, r, typ, [o for o in here if o is not it], zones, target=(it['cx'], it['cy']),
-                      w=it['w']) if typ in STD else None
+        cut = _cut_counter(ctx, objs, items, it, rr, zones, info['zone'], rid) if typ in ('fridge', 'washer') else None
+        new = cut[0] if cut else _assume(ctx, model, r, typ, [o for o in here if o is not it], zones, target=(it['cx'], it['cy']),
+                                         w=it['w']) if typ in STD else None
         if new is None and typ not in STD:
             t = dict(it)
             for sd in 'NSEW':
@@ -1551,7 +1751,7 @@ def _move_in(ctx, model, rooms, items):
         if new is not None:
             new['src'] = it.get('src', 'model'); new['moved'] = old
             items.append(new); here.append(new)
-        info['moved'].append(dict(type=typ, old=old, placed=new is not None))
+        info['moved'].append(dict(type=typ, old=old, placed=new is not None, cut=bool(cut and cut[1])))
     # lo que estorba y no se leyó como pieza: en una cocina abierta, casi siempre es la nevera
     kitchen = r.get('open_kitchen') or r.get('type') == 'kitchen'
     if frac >= 0.08 and not info['moved'] and kitchen and not any(it['type'] == 'fridge' and it['room'] == rid for it in items):

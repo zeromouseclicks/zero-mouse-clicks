@@ -5,7 +5,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, box = $('mv'); if (!box) return;
   var KEY = 'zmc:myFurniture', BKEY = 'zmc:building', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var SAMPLE = 'Sofa 200 x 90 x 85 living\nFridge 75 x 75 x 185 kitchen\nBed 160 x 200 x 55 bedroom 1\nWardrobe 240 x 60 x 225 bedroom 1\nSingle bed 90 x 190 x 50 bedroom 2\nDesk 140 x 70 x 75 bedroom 2\nDining table 140 x 80 x 75 living\nTV unit 160 x 40 x 50 living\nCoffee table 80 x 80 x 45 living';
+  var SAMPLE = 'Sofa 200 x 90 x 85 living\nFridge 65 x 60 x 185 kitchen\nBed 160 x 200 x 55 bedroom 1\nWardrobe 240 x 60 x 225 bedroom 1\nSingle bed 90 x 190 x 50 bedroom 2\nDesk 140 x 70 x 75 bedroom 2\nDining table 140 x 80 x 75 living\nTV unit 160 x 40 x 50 living\nCoffee table 80 x 80 x 45 living';
   var SAMPLE_B = { hall: 1.5, stairs: 1.2, lift: { dw: 0.8, dh: 2, cw: 1.1, cd: 1.4, ch: 2.2 } };
   var ADD = [['Sofa', 220, 90, 85], ['Bed', 160, 200, 55], ['Fridge', 75, 75, 180], ['Wardrobe', 150, 60, 210], ['Washer', 60, 60, 85], ['Desk', 140, 70, 75], ['Dining table', 160, 90, 75], ['TV unit', 160, 40, 50], ['Bookcase', 90, 30, 200], ['Dresser', 120, 50, 85], ['Armchair', 80, 85, 85], ['Piano', 150, 60, 125]];
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -46,7 +46,9 @@
     else if (r.fix !== 'legs' && g != null) t += ', ' + (g < 0.01 ? 'with nothing to spare' : len(g, true) + ' to spare') + ' at ' + r.door.name;
     t += '.'; if (r.fix) t += ' Whole: ' + whyNot(r).replace(/^It /, 'it ');
     if (r.it.kind === 'fridge' && S.res && S.res.drawnInSwing) t += ' The brochure draws it in the swing of the front door; here it stands clear.';
-    if (r.works === false) t += ' In place, it has less than ' + len(r.need) + ' in front to use it.';
+    if (r.cut > 0.02) t += ' It takes ' + len(r.cut) + ' of the counter, to stand in the kitchen.';
+    if (r.works === false && r.it.kind === 'fridge') t += ' In place, its door does not open all the way.';
+    else if (r.works === false) t += ' In place, it has less than ' + len(r.need) + ' in front to use it.';
     return t;
   }
   var MARK = { ok: ['✓', 'Gets in'], tight: ['!', 'Only just'], fix: ['!', 'Gets in, with a trick'], up: ['!', 'Check the way up'], no: ['✕', 'Does not get in'] };
@@ -75,7 +77,7 @@
   }
   function caption(t, c) { var p = $('mvC'); p.className = 'mv-cap ' + (c || ''); p.textContent = t || ''; p.hidden = !t; }
   function head() {
-    $('mvT').textContent = S.own ? 'Your plan' : 'Sample home'; $('mvS').textContent = S.mineIn ? 'with your things' : S.own ? 'with a typical household' : 'with a sample household';
+    $('mvT').textContent = S.smp ? 'Sample brochure' : S.own ? 'Your plan' : 'Sample home'; $('mvS').textContent = S.mineIn ? 'with your things' : S.own && !S.smp ? 'with a typical household' : 'with a sample household';
     $('mvEdit').textContent = S.mineIn ? 'Edit my things' : 'Check my own things';
   }
   function sum() { var t = S.res ? total() : ''; $('mvSum').textContent = t; $('mvSum').className = 'mv-sum ' + (/^\d/.test(t) ? 'no' : ''); }
@@ -86,7 +88,7 @@
     var job = ++S.job;
     return new Promise(function (res, rej) {
       if (drop) drop(null); drop = res; if (W) W.terminate();      // a new question: drop the one before
-      try { W = new Worker('/apps/new-cad/movein.js?v=1'); } catch (e) { W = null; }
+      try { W = new Worker('/apps/new-cad/movein.js?v=2'); } catch (e) { W = null; }
       var data = { job: job, scene: sc, items: items, opt: opt };
       if (!W) return setTimeout(function () { try { res(window.ZMCMove.simulate(sc, items, Object.assign({ onRow: onStep }, opt))); } catch (e) { rej(e); } }, 30);
       W.onmessage = function (e) { var m = e.data; if (m.job !== S.job) return; if (m.step) onStep(m.step); else if (m.done) res(m.done); else rej(new Error(m.fail)); };
@@ -95,17 +97,18 @@
   }
   var waiters = [];
   function next() { waiters.splice(0).forEach(function (f) { f(); }); }
-  function build() { if (!S.mineIn && !S.own) return SAMPLE_B; var b = {}; try { b = JSON.parse(get(BKEY) || '{}'); } catch (e) {} return b || {}; }
+  function build() { if (!S.mineIn && (!S.own || S.smp)) return SAMPLE_B; var b = {}; try { b = JSON.parse(get(BKEY) || '{}'); } catch (e) {} return b || {}; }
   function run(quiet) {                                             // quiet: put everything in place, then only list the changes
     var sc = S.scene || S.sample; if (!sc || !window.ZMC3D) return Promise.resolve(null);
     var tok = ++S.tok, text = S.mineIn ? get(KEY) : SAMPLE, b = build();
-    S.items = window.ZMC3D.parseItems(text).map(function (i, n) { i.id = n; i.alt = S.alt[n] || 0; return i; }); S.rows = {}; S.order = []; S.res = null; S.now = null; S.fail = ''; head(); list(); sum();
+    S.items = window.ZMC3D.parseItems(text).map(function (i, n) { i.id = n; i.alt = S.alt[n] || 0; return i; }); S.rows = {}; S.order = []; S.res = null; S.kit = null; S.now = null; S.fail = ''; head(); list(); sum();
     $('mvP').hidden = false; caption('Checking every door, turn and ceiling on the way in…');
     var H = null; try { H = new window.ZMCMove.Home(sc, b.hall); } catch (e) {}
     if (H && !H.entry) { caption('No front door was read on this plan, so the way in cannot be checked.', 'no'); if (S.view) S.view.home(sc, null); return Promise.resolve(null); }
     if (S.view) S.view.home(sc, { hall: H.land, entry: { h: H.entry.h } });
     var done = compute(sc, S.items, b, function (x) {
       if (tok !== S.tok) return;
+      if (x.furn) { S.kit = x.furn; if (S.view) S.view.fixtures(x.furn); }
       if (x.redo) { x.redo.forEach(function (id) { delete S.rows[id]; S.order = S.order.filter(function (i) { return i !== id; }); if (S.view) S.view.drop(id); }); }
       if (x.row) { S.rows[x.row.id] = x.row; S.order.push(x.row.id); }
       next();
@@ -209,13 +212,13 @@
     var sc = S.scene || S.sample, e = $('mvF'); if (!e) { e = document.createElement('div'); e.id = 'mvF'; e.className = 'mv-flat'; $('mvG').appendChild(e); }
     var P = function (p, c) { return '<polygon points="' + p.map(function (q) { return q[0].toFixed(2) + ',' + (sc.H - q[1]).toFixed(2); }).join(' ') + '" ' + c + '/>'; }, R = window.ZMCMove.rect, B = window.ZMCMove.boxAt, a = Math.PI / 180;
     var h = sc.rooms.map(function (r) { return r.poly ? P(r.poly, 'fill="' + (r.ext ? '#8f8a7e' : '#e3ddd2') + '"') : ''; }).join('') + sc.walls.map(function (w) { return P(R(w[0], w[1], w[2], w[3]), 'fill="#5a5f66"'); }).join('') + sc.ops.map(function (o) { return o.k === 'door' ? '' : P(R(o.b[0], o.b[1], o.b[2], o.b[3]), 'fill="#9cc3da"'); }).join('')
-      + (sc.furn || []).map(function (f) { return /^(counter|toilet|lavatory|bathtub|shower)$/.test(f.k) ? P(B(f.x, f.y, f.w, f.d, (f.a || 0) * a), 'fill="#bdb8ae"') : ''; }).join('');
+      + (S.kit || sc.furn || []).map(function (f) { return /^(counter|toilet|lavatory|bathtub|shower)$/.test(f.k) ? P(B(f.x, f.y, f.w, f.d, (f.a || 0) * a), 'fill="#bdb8ae"') : ''; }).join('');
     S.order.forEach(function (i) { var r = S.rows[i], q = r.spot; if (!q || !r.shown) return; var no = r.status === 'no'; h += P(B(q.x, q.y, r.it.w, r.it.d, q.a * a), no ? 'fill="none" stroke="#d92f27" stroke-width=".04"' : 'fill="#8ea6a0" stroke="#4d625d" stroke-width=".02"') + '<text x="' + q.x.toFixed(2) + '" y="' + (sc.H - q.y + 0.06).toFixed(2) + '" font-size=".2" text-anchor="middle" fill="' + (no ? '#a81f18' : '#17191c') + '">' + esc(cap(r.it.name)) + '</text>'; });
     e.innerHTML = '<svg viewBox="-0.2 -0.2 ' + (sc.W + 0.4) + ' ' + (sc.H + 0.4) + '" role="img" aria-label="Plan with every piece in its place">' + h + '</svg>';
   }
   var started = null;
   function start() {
-    return started || (started = Promise.all([fetch('/apps/new-cad/sample-home.json?v=1').then(function (r) { return r.json(); }), script('/app/view3d.js?v7', 'ZMC3D'), script('/apps/new-cad/movein.js?v=1', 'ZMCMove'), script('/apps/new-cad/movein-view.js?v=1', 'ZMCMoveView')]).then(function (a) {
+    return started || (started = Promise.all([fetch('/apps/new-cad/sample-home.json?v=2').then(function (r) { return r.json(); }), script('/app/view3d.js?v8', 'ZMC3D'), script('/apps/new-cad/movein.js?v=2', 'ZMCMove'), script('/apps/new-cad/movein-view.js?v=2', 'ZMCMoveView')]).then(function (a) {
       S.sample = a[0]; S.mineIn = !!get(KEY).trim();
       return window.ZMCMoveView.create($('mvG'), { onLost: function () { noPicture(); caption(S.res ? total() : 'The 3D picture stopped, but the check goes on in the list.'); S.tok++; if (!S.res) run(true); }, onFrame: function (t) { var e = $('mvN'); if (!t) { e.hidden = true; return; } e.hidden = false; if (t.stuck && S.told !== t.row) { S.told = t.row; caption(cap(t.row.it.name) + ': ' + lowerFirst(whyNot(t.row)), 'no'); } e.className = 'mv-tag' + (t.stuck ? ' no' : ''); e.style.left = (t.x * 100) + '%'; e.style.top = (t.y * 100) + '%'; e.textContent = cap(t.row.it.name) + (t.row.part ? ' · ' + t.row.part : ''); } }).then(function (v) { S.view = v; }, noPicture);
     }).then(function () { return true; }));
@@ -224,14 +227,14 @@
   var first = true;
   if (window.IntersectionObserver) new IntersectionObserver(function (e) { var on = e[0].isIntersecting; if (on && first) { first = false; start().then(function () { if (!S.tok) run(); }).catch(function (x) { console.error(x); caption('The simulator could not load. Check the connection and reload the page.', 'no'); }); } if (S.view) S.view.live(on); }, { threshold: 0.15 }).observe(box);
   document.addEventListener('zmc:result', function (e) {
-    var s = e.detail && e.detail.summary && e.detail.summary.scene; if (!s) return; home(s);
+    var s = e.detail && e.detail.summary && e.detail.summary.scene; if (!s) return; S.smp = !!e.detail.sample; home(s);
   });
-  document.addEventListener('zmc:reset', function () { if (S.own) { S.scene = null; S.own = false; S.alt = {}; if (started) started.then(function () { run(true); }); } });
+  document.addEventListener('zmc:reset', function () { if (S.own) { S.scene = null; S.own = false; S.smp = false; S.alt = {}; if (started) started.then(function () { run(true); }); } });
   function home(sc) { S.scene = sc; S.own = true; S.alt = {}; panel('list'); return start().then(function () { return run(); }); }
   window.ZMCMoveUI = {
     home: home, edit: function () { start().then(edit); }, state: S,
     // for the 3D view: the person's own pieces, where the simulator put them
-    furn: function (sc) { return S.mineIn && S.scene === sc && S.res ? S.furn.map(function (q) { return { k: q.it.kind === 'other' ? 'box' : q.it.kind, x: q.spot.x, y: q.spot.y, a: q.spot.a, w: q.it.w, d: q.it.d, h: q.it.h, mine: true, ok: true }; }).concat((sc.furn || []).filter(function (f) { return /^(counter|toilet|lavatory|bathtub|shower|sink|cooktop)$/.test(f.k); })) : null; },
+    furn: function (sc) { return S.mineIn && S.scene === sc && S.res ? S.furn.map(function (q) { return { k: q.it.kind === 'other' ? 'box' : q.it.kind, x: q.spot.x, y: q.spot.y, a: q.spot.a, w: q.it.w, d: q.it.d, h: q.it.h, mine: true, ok: true }; }).concat((S.kit || sc.furn || []).filter(function (f) { return /^(counter|toilet|lavatory|bathtub|shower|sink|cooktop)$/.test(f.k); })) : null; },
     // for AI agents: the same check, in words
     check: function (text, b) {
       return start().then(function () { if (text) { put(KEY, String(text)); S.mineIn = true; S.alt = {}; } if (b && Object.keys(b).length) put(BKEY, JSON.stringify(b)); panel('list'); return run(); }).then(function (r) {

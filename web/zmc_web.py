@@ -97,18 +97,5 @@ async def run(data, area, project, unit, js, area_kind=None, lean=False):
         if 'area' in str(e).lower():
             raise NoArea(str(e))
         raise
-    info = r['info']
-    rooms = [dict(name=x['name'], area=round(float(x['area']), 2)) for x in r['fin']['rooms'].values()]
     pdf = buf.getvalue()
-    mod = r['mod']
-    fit = mod.get('scale_fit') or {}
-    chk = mod.get('area_check') or {}
-    net = round(float(sum(x['area'] for x in r['fin']['rooms'].values() if x.get('type') != 'patio')), 1)
-    summary = dict(sheets=pdf.count(b'/Type /Page') - pdf.count(b'/Type /Pages'), W=round(float(r['W']), 2), H=round(float(r['H']), 2), area=info.get('area', area),
-                   area_read=area is None, rooms=rooms, net=net,
-                   scale=dict(src='dims' if fit else 'area', n=int(fit.get('n', 0)), of=int(fit.get('n_values', 0)),
-                              spread=round(float(fit.get('spread') or 0), 4), stretch=info.get('stretch_corrected'),
-                              area_kind=chk.get('kind'), area_dev=round(float(chk.get('dev', 0.0)), 4),
-                              adj=int((mod.get('adjust_info') or {}).get('n', 0))),
-                   photo=bool(info.get('rectified')), q=r.get('q'), scene=r.get('scene'))
-    return to_js(pdf), json.dumps(summary)
+    return to_js(pdf), json.dumps(pipeline.summary(r, pdf, area))
