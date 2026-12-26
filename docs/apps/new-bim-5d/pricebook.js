@@ -75,6 +75,7 @@ export const CATALOG = [
   A('ENV.GRF', 'ENV', 'Green roof: drainage layer, growing media and planting', 'm2', 'top', 320, 280000, [.60, .40, 0], 60, 4),
   A('ENV.PAV', 'ENV', 'Roof terrace pavers and decking', 'm2', 'top', 260, 190000, [.60, .40, 0], 40, 3),
   A('ENV.SOF', 'ENV', 'Exterior soffit', 'm2', 'any', 160, 120000, [.50, .50, 0], 25, 3),
+  A('ENV.SUN', 'ENV', 'Sun-shading screens and louvers, fixed or sliding', 'm2', 'opening', 420, 380000, [.65, .35, 0], 15, 3),
   A('ENV.DSP', 'ENV', 'Downspouts, scuppers and roof accessories', 'ea', 'count', 450, 250000, [.60, .40, 0], 8, 2),
   A('ENV.PV',  'ENV', 'Solar photovoltaic panels, mounted and connected', 'ea', 'count', 1100, 2200000, [.75, .25, 0], 20, 3),
   // doors
@@ -189,7 +190,10 @@ export const RULES = [
   R('IFCWALL IFCWALLSTANDARDCASE', /chase|furring|soffit|beam wrap|wrap|one side|liner|shaft/, 'WAL.FUR'),
   R('IFCWALL IFCWALLSTANDARDCASE', /hr\)|hour|rated|fire|party|cortafuego/, 'WAL.GWR'),
   R('IFCWALL IFCWALLSTANDARDCASE', null, 'WAL.GWB'),
-  // floors, roofs, ceilings
+  // floors, roofs, ceilings (wall and ceiling tiles first: they are not floor tiles)
+  R('IFCCOVERING', /wall tile|tiled wall|enchape/, 'FIN.WTL'),
+  R('IFCCOVERING', /acoustic|tile ceiling|ceiling tile|\bact\b/, 'FIN.ACT'),
+  R('IFCSHADINGDEVICE', null, 'ENV.SUN'),
   R('IFCSLAB IFCCOVERING', /laminate|laminado/, 'FIN.LAM'),
   R('IFCSLAB IFCCOVERING', /vinyl|lvt|resilient|vinilo|linoleum|rubber/, 'FIN.LVT'),
   R('IFCSLAB IFCCOVERING', /carpet|alfombra/, 'FIN.CPT'),
@@ -261,7 +265,7 @@ export const RULES = [
   R('IFCFLOWFITTING', null, 'MEP.PFT'),
   R('IFCAIRTERMINAL', null, 'MEP.AIR'),
   R('IFCFLOWTERMINAL', /diffuser|grille|register|air/, 'MEP.AIR'),
-  R('IFCVALVE IFCFLOWCONTROLLER', null, 'MEP.VLV'),
+  R('IFCVALVE IFCFLOWCONTROLLER IFCFLOWMETER', null, 'MEP.VLV'),
   R('IFCPUMP IFCTANK IFCFAN IFCUNITARYEQUIPMENT IFCBOILER IFCCHILLER IFCAIRTOAIRHEATRECOVERY IFCCOIL IFCENERGYCONVERSIONDEVICE IFCFLOWMOVINGDEVICE IFCFLOWSTORAGEDEVICE IFCFLOWTREATMENTDEVICE IFCDISTRIBUTIONCONTROLELEMENT', null, 'MEP.EQ'),
   R('IFCLIGHTFIXTURE IFCLAMP', null, 'MEP.LGT'),
   R('IFCCABLECARRIERSEGMENT IFCCABLESEGMENT', null, 'MEP.CBL'),
@@ -289,7 +293,7 @@ export const RULES = [
   R(null, /mirror|grab bar|toilet paper|towel|accessor|sign|espejo|toallero|dispenser|partition stall/, 'FIN.SPC'),
   R('IFCFURNITURE IFCFURNISHINGELEMENT IFCSYSTEMFURNITUREELEMENT', null, 'FIN.FUR'),
   R('IFCGEOGRAPHICELEMENT', null, 'SIT.SHR'),
-  R('IFCCHIMNEY IFCSHADINGDEVICE', null, 'ENV.SOF'),
+  R('IFCCHIMNEY', null, 'ENV.SOF'),
   R(null, null, 'X.UNK'),
 ];
 

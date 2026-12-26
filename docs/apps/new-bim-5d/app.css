@@ -105,6 +105,8 @@ input[type=checkbox] { accent-color:var(--zs-acc); width:14px; height:14px; }
 .vpbar { position:absolute; left:0; right:0; bottom:0; display:flex; gap:12px; align-items:center; padding:6px 12px; font-size:11px; color:var(--zs-mute);
   background:linear-gradient(transparent, rgba(0,0,0,.55)); pointer-events:none; }
 .vpbar[hidden] { display:none; }
+.mods { display:flex; flex-wrap:wrap; gap:4px; pointer-events:auto; } .mods[hidden] { display:none; }
+.mods .chip { padding:3px 10px; background:var(--c2); }
 .vpbar .hint { opacity:.8; }
 
 /* the IFC card (top-right of the 3D view) and the download toast */
@@ -429,6 +431,9 @@ input[type=date]:disabled { opacity:.4; }
   .tbtn span { display:none; } .save { display:none; }
 }
 @media (max-width:700px) {
+  /* one column on a phone: the panel floats over the page only when it is asked for, so the 3D view keeps the whole width */
+  .nb, .nb.sel, .nb.asst-open { grid-template-columns:minmax(0, 1fr); }
+  .nb:not(.sel):not(.asst-open) .props { display:none; }
   .nb.asst-open .props { display:flex !important; position:fixed; left:0; right:0; bottom:78px; height:60vh; z-index:20; border:1px solid var(--zs-line); border-radius:14px 14px 0 0; box-shadow:0 -12px 30px rgba(0,0,0,.5); }
   .zs-title .learn-ai, .zs-title .zs-back { display:none; }
 }
@@ -582,3 +587,4 @@ body.dragging canvas { pointer-events:none; }
 .no3d { position:absolute; left:50%; top:24px; transform:translateX(-50%); max-width:520px; z-index:5; background:var(--c2); color:var(--body); border:1px solid var(--c3); border-radius:10px; padding:10px 14px; font-size:12.5px; line-height:1.5; }
 .no3d b { color:var(--zs-fg); }
 .zs-tool.rec, .zs-tool.rec:hover:not(:disabled) { background:rgba(229,72,77,.22); border-color:#e5484d; color:var(--zs-fg); }
+:root[data-theme=light] .vpbar { background:none; }

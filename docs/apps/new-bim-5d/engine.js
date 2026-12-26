@@ -1,6 +1,6 @@
 /* New BIM 5D engine: from measured model elements to a priced budget, a schedule with its critical path,
    and earned value at a cut-off date. Pure functions, no DOM: the page calls them and draws the results. */
-import { REGIONS, CHAPTERS, CATALOG, BY_CODE, RULES, DN, steelKgPerM, STEEL_DENSITY } from './pricebook.js?v=2';
+import { REGIONS, CHAPTERS, CATALOG, BY_CODE, RULES, DN, steelKgPerM, STEEL_DENSITY } from './pricebook.js?v=3';
 export { REGIONS, CHAPTERS, CATALOG, BY_CODE };
 
 export const CH = Object.fromEntries(CHAPTERS.map((c) => [c.id, c]));
