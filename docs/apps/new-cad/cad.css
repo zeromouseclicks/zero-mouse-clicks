@@ -205,3 +205,22 @@ body.cad .mv.flat #mvTop { display:none; }
   .mv-p { border-left:0; border-top:1px solid var(--zs-line); } .mv-l { overflow:visible; } .mv-cap { font-size:13px; bottom:10px; padding:7px 12px; }
   .mv-chip { left:12px; } .mv-ctl button { min-height:36px; } #mv-edit input, #mv-edit select { height:40px; font-size:16px; } .mv-add button { min-height:36px; } .mv-a { min-height:36px; } #mvI .rm { min-height:40px; }
 }
+
+/* the sample: one click below the drop zone, and what to look at once it is open */
+body.cad .smp { display:flex; align-items:center; gap:12px; width:100%; margin:8px 0 0; padding:8px; border:1px solid #2b2b28; border-radius:10px; background:transparent; color:var(--ink); font:inherit; text-align:left; cursor:pointer; transition:border-color .2s, background .2s; }
+body.cad .smp:hover { border-color:#9fd0ff; background:rgba(159,208,255,.06); }
+body.cad .smp:disabled { opacity:.6; cursor:progress; }
+body.cad .smp img { flex:none; width:56px; height:52px; border-radius:6px; background:#fff; object-fit:cover; }
+body.cad .smp span { display:block; min-width:0; }
+body.cad .smp b { display:block; font-size:14px; font-weight:600; line-height:1.3; }
+body.cad .smp em { display:block; margin-top:2px; font-style:normal; font-size:12.5px; line-height:1.4; color:#a5a39c; }
+body.cad .req.work .smp { display:none; }
+body.cad .smpn { margin:16px 0 4px; padding:14px; border:1px solid #2b2b28; border-radius:10px; }
+body.cad .smpn[hidden] { display:none; }
+body.cad .smpn p { margin:0; font-size:13.5px; line-height:1.5; color:#c9c7c0; }
+body.cad .smpn p b { color:var(--ink); }
+body.cad .smpn .smpb { display:flex; gap:8px; margin:10px 0 12px; }
+body.cad .smpn .smpb button { flex:1; min-height:40px; border:1px solid #3a3a36; border-radius:8px; background:transparent; color:var(--ink); font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; }
+body.cad .smpn .smpb button:hover { border-color:#9fd0ff; background:rgba(159,208,255,.08); }
+body.cad .smpn .lnk { padding:0; border:0; background:none; color:#9fd0ff; font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+body.cad .smpn a { color:#9fd0ff; }

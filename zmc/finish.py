@@ -629,7 +629,8 @@ def build(image, mask, model):
     rooms = classify(model, objs, image)
     doors(model, rooms)
     rooms = floors(image, model, objs, rooms)
-    elec = electrical(model, objs, rooms)
     from . import furnish
+    furnish.kitchen_run(image, mask, model, objs, rooms)
+    elec = electrical(model, objs, rooms)
     items = furnish.layout(image, mask, model, objs, rooms)
     return dict(objects=objs, rooms=rooms, electrical=elec, items=items)

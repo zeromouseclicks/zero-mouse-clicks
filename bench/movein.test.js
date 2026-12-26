@@ -24,7 +24,7 @@ for (const [a, b, t] of [[1.2, 1.2, 0.6], [1.5, 0.9, 0.5], [1, 1, 0.3], [1.4, 1.
 const WANT = { sofa: 'living', fridge: 'kitchen', bed: 'bed', wardrobe: 'bed', desk: 'bed', tv_unit: 'living', dining_table: 'living', coffee_table: 'living', washer: 'kitchen', bookcase: 'living', piano: 'living' };
 const it = (kind, w, d, h, room) => ({ name: kind, kind, w, d, h, room, want: WANT[kind] });
 function check(sc, items, opt) {
-  const r = M.simulate(sc, items, opt), H = new M.Home(sc, opt.hall), inside = [];
+  const r = M.simulate(sc, items, opt), H = new M.Home(r.furn ? Object.assign({}, sc, { furn: r.furn }) : sc, opt.hall), inside = [];   // furn: a counter cut to make room
   let worst = 0;
   r.rows.forEach(q => {
     if (q.status === 'no' || !q.legs) return;
@@ -49,4 +49,10 @@ assert(/ok|tight/.test(by(r, 'sofa').status)); assert.equal(by(r, 'sofa').via.by
 r = check(home, [it('sofa', 2.8, 0.95, 0.85)], { hall: 1.2 }); assert.equal(by(r, 'sofa').status, 'no'); assert.equal(by(r, 'sofa').why.kind, 'turn');
 r = check(home, [it('fridge', 0.95, 0.95, 1.8)], {}); assert.equal(by(r, 'fridge').status, 'no'); assert(Math.abs(by(r, 'fridge').why.over - 0.075) < 0.02);
 r = check(home, [it('wardrobe', 2, 0.6, 2.3, 'bedroom 2'), it('piano', 1.5, 0.6, 1.3), it('bookcase', 0.9, 0.3, 2), it('washer', 0.6, 0.6, 0.85), it('tv_unit', 1.8, 0.45, 0.5)], {}); assert(/ok|tight/.test(by(r, 'wardrobe').status)); assert(by(r, 'wardrobe').pose.length > 1, 'a 2.3 m wardrobe goes in lying down and is stood up inside');
+// the fridge stands in the kitchen, in room cut from the counter against the wall, never beside the door of another room
+for (const [w, d] of [[0.65, 0.6], [0.7, 0.7], [0.75, 0.75]]) {
+  r = check(home, [it('fridge', w, d, 1.85), it('dining_table', 1.4, 0.8, 0.75)], {}); const f = by(r, 'fridge'), F = M.boxAt(f.spot.x, f.spot.y, w, d, f.spot.a * Math.PI / 180);
+  assert(f.spot.x < 0.7 && f.cut > 0.2 && f.cut < 0.6, 'the fridge is in the counter run'); assert.equal(f.works, w < 0.7);
+  r.furn.filter(q => /counter|sink|cooktop/.test(q.k)).forEach(q => assert(!M.overlap(F, M.boxAt(q.x, q.y, q.w, q.d, q.a * Math.PI / 180), 0.004), 'the fridge stands in a ' + q.k));
+}
 console.log('all good');

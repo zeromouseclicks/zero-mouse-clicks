@@ -25,6 +25,7 @@
     },
     run: function () { var b = $('send'); if (b) { b.click(); } },
     model: function () { setTab('model'); },
+    sample: function () { if (window.ZMCLink) window.ZMCLink.sample(); },
     movein: function () { setTab('model'); if (window.ZMCMoveUI) window.ZMCMoveUI.edit(); },
     sheets: function () { if (!setTab('sheets')) say('Draw the plan set first: <b>open</b> a plan, then <b>run</b>.'); },
     pdf: function () { if (!setTab('pdf')) say('Draw the plan set first: <b>open</b> a plan, then <b>run</b>.'); },
@@ -36,7 +37,7 @@
     contact: function () { body.classList.add('helpopen'); var c = $('contact'); if (c) c.scrollTop = 0; },
     grid: function () { body.classList.toggle('nogrid'); var g = $('zsGrid'); if (g) g.classList.toggle('on', !body.classList.contains('nogrid')); }
   };
-  var alias = { o: 'open', l: 'link', a: 'area', r: 'run', go: 'run', plan: 'run', p: 'pdf', '3': '3d', q: 'quote', h: 'help', '?': 'help', g: 'grid', excel: 'xls', quantities: 'xls', qty: 'xls', s: 'sheets', m: 'model', move: 'movein', furniture: 'movein' };
+  var alias = { o: 'open', l: 'link', a: 'area', r: 'run', go: 'run', plan: 'run', p: 'pdf', '3': '3d', q: 'quote', h: 'help', '?': 'help', g: 'grid', excel: 'xls', quantities: 'xls', qty: 'xls', s: 'sheets', m: 'model', move: 'movein', furniture: 'movein', example: 'sample', demo: 'sample' };
 
   document.querySelectorAll('[data-do]').forEach(function (b) {
     b.addEventListener('click', function () { var a = actions[b.getAttribute('data-do')]; if (a) a(); });
@@ -170,7 +171,7 @@
     if (/^https?:\/\//i.test(t)) { k = 'link'; arg = t; }
     k = alias[k] || k;
     say('<b>Command:</b> ' + esc(t));
-    if (actions[k]) actions[k](arg); else say('Unknown command. Try <b>open</b>, <b>link</b>, <b>area 55</b>, <b>run</b>, <b>pdf</b>, <b>3d</b>, <b>quote</b> or <b>help</b>.');
+    if (actions[k]) actions[k](arg); else say('Unknown command. Try <b>open</b>, <b>sample</b>, <b>link</b>, <b>area 55</b>, <b>run</b>, <b>pdf</b>, <b>3d</b>, <b>quote</b> or <b>help</b>.');
     cmd.value = '';
   });
   document.addEventListener('keydown', function (e) {
@@ -237,7 +238,7 @@
   var rb = $('mvRead'), rt = document.documentElement;
   function asRead(on) { rt.classList.toggle('asread', on); if (rb) rb.setAttribute('aria-pressed', on); }
   if (rb) rb.addEventListener('click', function () { asRead(!rt.classList.contains('asread')); });
-  document.addEventListener('zmc:result', function () { if (rb) rb.hidden = false; asRead(false); });
+  document.addEventListener('zmc:result', function (e) { if (rb) rb.hidden = !!(e.detail && e.detail.sample); asRead(false); });
   document.addEventListener('zmc:reset', function () { if (rb) rb.hidden = true; asRead(false); });
 
   // help sheet: a close button, and links that used to jump to #contact open it
@@ -259,15 +260,16 @@
     { title: 'Welcome to New CAD', before: function () { setTab('model'); },
       text: 'It turns the floor plan of a brochure or a listing into a plan set: <b>sheets</b>, a <b>PDF</b>, a <b>3D</b> model, <b>quantities</b> and a <b>quote check</b>. And it checks if your things get in. It all runs in your browser; nothing is uploaded.' },
     { sel: '#drop', title: 'Open a floor plan', text: 'Drop a JPG or PNG here, click to pick one, or drag it anywhere on the window. A straight phone photo of a brochure works too.' },
+    { sel: '#smp', title: 'Just looking?', text: 'Open the sample: a two-bedroom brochure with its sheets, 3D, quantities and move-in, in one click.' },
     { sel: '#pg', title: 'No image at hand?', text: 'Paste the link of the project or listing page, and New CAD finds the floor plans on it.' },
     { sel: '#area', title: 'The area, if you know it', text: 'Optional. If the plan prints dimensions or the area, New CAD reads them.' },
     { sel: '#send', title: 'Draw the plan set', text: 'One button. It takes about a minute the first time, while the small models load in your browser.' },
     { sel: '#zsViews', title: 'Every result, right here', text: '<b>Move-in</b> plays the move, piece by piece, and says what does not get in. When the set is ready, open <b>Sheets</b>, <b>PDF</b>, <b>3D</b>, <b>Quantities</b> and <b>Quote</b> here. Each one also downloads.' },
     { sel: '#mvEdit', title: 'Will your things get in?', text: 'This is a sample home. Give the sizes of your own furniture and appliances, and every piece is followed from the hall to its place.' },
     { sel: '.zs-ribbon', title: 'The ribbon', text: 'The same steps as buttons: open, scale, draw, then the outputs.' },
-    { sel: '.zs-cmd', title: 'Prefer the keyboard?', text: 'Just type: <b>open</b>, <b>area 55</b>, <b>run</b>, <b>sheets</b>, <b>pdf</b>, <b>3d</b>, <b>quote</b>, <b>help</b>. Ctrl+O opens a plan.' },
+    { sel: '.zs-cmd', title: 'Prefer the keyboard?', text: 'Just type: <b>open</b>, <b>sample</b>, <b>area 55</b>, <b>run</b>, <b>sheets</b>, <b>pdf</b>, <b>3d</b>, <b>quote</b>, <b>help</b>. Ctrl+O opens a plan.' },
     { sel: '#helpBtn', title: 'Questions?', text: 'Help answers the common questions, and you can take this tour again from there.' }
   ] });
   // first visit: start the tour, unless the page was opened to draw a plan straight away (a link from an AI chat)
-  if (tour && !/[?&](plan|page)=/.test(location.search) && location.hash !== '#contact') tour.auto(700);
+  if (tour && !/[?&](plan|page|sample)\b/.test(location.search) && location.hash !== '#contact') tour.auto(700);
 })();

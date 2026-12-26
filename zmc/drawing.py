@@ -213,6 +213,11 @@ def scene_json(P):
                           poly=[[r3(x), r3(y)] for x, y in poly]))
     furn = [dict(k=str(it['type']), x=r3(it['X']), y=r3(it['Y']), w=r3(it.get('w') or 0.5), d=r3(it.get('d') or 0.5),
                  a=r3(it.get('ang') or 0), h=TALL.get(it['type'])) for it in (P.items or []) if it.get('type')]
+    for o in P.objs:                          # mesones e isla: son parte de la casa, no de la mudanza
+        if o['kind'] == 'casework' and o.get('casework') in ('counter', 'island / bar'):
+            w, d = o['X1'] - o['X0'], o['Y1'] - o['Y0']
+            furn.append(dict(k='counter', x=r3((o['X0'] + o['X1']) / 2), y=r3((o['Y0'] + o['Y1']) / 2), w=r3(max(w, d)), d=r3(min(w, d)),
+                             a=0.0 if w >= d else 90.0, h=0.9))
     return dict(v=1, W=r3(P.W), H=r3(P.H), t=r3(P.t), h=CLEAR_H, door_h=DOOR_H, win_h=WIN_H, sill=0.9,
                 walls=[[r3(a), r3(b), r3(c), r3(e)] for o, a, b, c, e in P.walls], ops=ops, rooms=rooms, furn=furn)
 
@@ -718,7 +723,8 @@ def _panel_movein(c, x, y, w, h):
         c.rect(x, y - 5 * mm, 11 * mm, 5 * mm); c.setDash(); c.line(x, y - 5 * mm, x + 11 * mm, y); c.line(x, y, x + 11 * mm, y - 5 * mm)
         c.restoreState()
         what = ', '.join(sorted({m['type'].replace('_', ' ') for m in mi['moved']}))
-        L.wrap(c, f"The brochure puts the {what} in the door swing: the door would not open. Moved against a wall (arrow).",
+        L.wrap(c, f"The brochure puts the {what} in the door swing: the door would not open. " +
+               ('Moved along its wall (arrow); the counter is cut to make room.' if any(m.get('cut') for m in mi['moved']) else 'Moved against a wall (arrow).'),
                x + 14 * mm, y - 1.4 * mm, w - 14 * mm, size=6.0)
         y -= 9 * mm
     rows = move_in_check(P)

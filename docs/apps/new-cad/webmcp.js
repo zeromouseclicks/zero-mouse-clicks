@@ -54,6 +54,8 @@
         if (/\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i.test(u)) window.ZMCLink.image(u, ar, un); else window.ZMCLink.page(u, ar, un);
         return 'Started with ' + u + (ar ? ' and ' + ar + (un === 'sqft' ? ' sq ft' : ' m²') : '') + '. The plan set is drawn in this browser in one to two minutes; call new_cad_status to follow it. If the page holds several images, the person picks the plan on screen.';
       } },
+    { name: 'new_cad_open_sample', description: APP + 'Open the sample: a two-bedroom brochure with the plan set already drawn, to look around the sheets, 3D, quantities and move-in at once.',
+      inputSchema: { type: 'object', properties: {} }, run: function () { return window.ZMCLink ? window.ZMCLink.sample().then(function (ok) { return ok ? 'The sample plan set is open.' : 'The sample could not be opened now.'; }) : 'The page is still loading. Try again in a moment.'; } },
     { name: 'new_cad_status', description: APP + 'Say where the plan set is: drawing (and which step), ready (area, sheets and every space with its area), or what went wrong.',
       inputSchema: { type: 'object', properties: {} }, readOnly: true, run: status },
     { name: 'new_cad_show', description: APP + 'Open a view of the plan set: sheets, pdf, 3d (the 3D view with an automatic walk-through), quantities, quote (check a contractor quote), move-in, help.',
