@@ -13,9 +13,9 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zero Mouse Clicks — free AI construction apps, one file in, one deliverable out</title>
-<meta name="description" content="Free, open-source AI construction apps that run in your browser. New CAD turns a brochure floor plan into a plan set with quantities and 3D. New Project turns a Gantt schedule into Lean and Last Planner plans. New IFC opens Revit models in 3D with quantities and IFC export. Nothing is uploaded.">
+<meta name="description" content="Free, open-source AI construction apps that run in your browser. New BIM 5D turns a Revit or IFC model into a budget, a 4D schedule and cost control. New CAD turns a floor plan image into a plan set, New Project a Gantt into Lean plans, New IFC a Revit model into IFC. Nothing is uploaded.">
 <link rel="canonical" href="https://zeromouseclicks.com/">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#e9eaec">
 <meta property="og:site_name" content="Zero Mouse Clicks">
 <meta property="og:title" content="Zero Mouse Clicks — AI construction apps">
 <meta property="og:description" content="One file in, one deliverable out. Free, open source, in your browser.">
@@ -40,113 +40,103 @@
  ]}
 ]}
 </script>
-<link rel="stylesheet" href="/home/home.css?v=1">
-<script type="importmap">
-{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"},
- "integrity": {
-  "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js": "sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk",
-  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js": "sha384-9ItPPH2vgKbkvgrqTKq7ptGYe+WuAnqlZtlqleJW4/CJjnM5R7C+efD6iS7ADPJ9",
-  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha384-S52/WAm3DaIIFna675h5dmavqea/akLlPFtPdnzgWWhnz+/nMqR6PPsSXPOd8Gpw"
- }}
-</script>
+<link rel="stylesheet" href="/home/home.css?v=2">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js":"sha384-S52/WAm3DaIIFna675h5dmavqea/akLlPFtPdnzgWWhnz+/nMqR6PPsSXPOd8Gpw","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk"}}</script>
+<noscript><style>.copy{position:static;opacity:1;visibility:visible;height:auto}section{height:auto!important}</style></noscript>
 </head>
 <body>
-<div id="stage" aria-hidden="true"><canvas id="view"></canvas><div id="labels"></div></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Twelve-storey building going up day by day, following its construction schedule"></canvas><svg id="marks" aria-hidden="true"></svg></div>
 
-<header>
-  <a class="brand" href="/" aria-label="Zero Mouse Clicks, home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v22H5zM5 17h12M17 5v12" fill="none" stroke="currentColor" stroke-width="2.6"/></svg><span>Zero Mouse Clicks</span></a>
-  <nav class="bar" aria-label="Apps"><a href="/apps/new-cad/"><img src="/apps/icons/new-cad.svg?v=2" alt="" width="26" height="26"><span>New CAD</span></a><a href="/apps/lean-planner/"><img src="/apps/icons/new-project.svg?v=2" alt="" width="26" height="26"><span>New Project</span></a><a href="/apps/new-ifc/"><img src="/apps/icons/new-ifc.svg?v=2" alt="" width="26" height="26"><span>New IFC</span></a><a href="/apps/new-bim-5d/"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="26" height="26"><span>New BIM 5D</span></a></nav>
-  <a class="learn-ai" href="https://aibuilderacademy.dev/" title="Learn to build with AI at AI Builder Academy" aria-label="Learn AI"><span>Learn</span><svg viewBox="4 28 184 172" aria-hidden="true"><path d="M18 190 L66 40 L114 190" fill="none" stroke="#f5f5f3" stroke-width="20"/><path d="M42 132 H90" stroke="#f5f5f3" stroke-width="20"/><path transform="translate(151 170) rotate(-2)" d="M-27 -14 L-18 -20 L19 -18 L27 -5 L24 16 L5 20 L-22 18 L-27 4Z" fill="#e9e7e1"/><path transform="translate(151 134) rotate(4)" d="M-21 -10 L-9 -17 L19 -14 L23 4 L14 17 L-14 16 L-23 5Z" fill="#d8d5cc"/><path transform="translate(151 102) rotate(-3)" d="M-25 -7 L-15 -15 L10 -16 L25 -7 L23 11 L0 16 L-21 13Z" fill="#efede8"/><path transform="translate(151 56) rotate(5)" d="M-17 -11 L0 -18 L18 -12 L21 7 L4 18 L-16 14 L-21 0Z" fill="#9fd0ff" class="lai-dot"/></svg></a>
-</header>
+<header><a class="brand" href="/" aria-label="Zero Mouse Clicks, home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v22H5zM5 17h12M17 5v12" fill="none" stroke="currentColor" stroke-width="2.6"/></svg><span>Zero Mouse Clicks</span></a>
+  <nav aria-label="Apps"><a href="/apps/new-bim-5d/"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="28" height="28"><span>New BIM 5D</span></a><a href="/apps/new-cad/"><img src="/apps/icons/new-cad.svg?v=2" alt="" width="28" height="28"><span>New CAD</span></a><a href="/apps/lean-planner/"><img src="/apps/icons/new-project.svg?v=2" alt="" width="28" height="28"><span>New Project</span></a><a href="/apps/new-ifc/"><img src="/apps/icons/new-ifc.svg?v=2" alt="" width="28" height="28"><span>New IFC</span></a></nav>
+  <a class="learn-ai" href="https://aibuilderacademy.dev/" title="Learn to build with AI at AI Builder Academy" aria-label="Learn AI"><span>Learn</span><svg viewBox="4 28 184 172" aria-hidden="true"><path d="M18 190 L66 40 L114 190" fill="none" stroke="#f5f5f3" stroke-width="20"/><path d="M42 132 H90" stroke="#f5f5f3" stroke-width="20"/><path transform="translate(151 170) rotate(-2)" d="M-27 -14 L-18 -20 L19 -18 L27 -5 L24 16 L5 20 L-22 18 L-27 4Z" fill="#e9e7e1"/><path transform="translate(151 134) rotate(4)" d="M-21 -10 L-9 -17 L19 -14 L23 4 L14 17 L-14 16 L-23 5Z" fill="#d8d5cc"/><path transform="translate(151 102) rotate(-3)" d="M-25 -7 L-15 -15 L10 -16 L25 -7 L23 11 L0 16 L-21 13Z" fill="#efede8"/><path transform="translate(151 56) rotate(5)" d="M-17 -11 L0 -18 L18 -12 L21 7 L4 18 L-16 14 L-21 0Z" fill="#9fd0ff" class="lai-dot"/></svg></a></header>
 
-<main>
-  <section class="beat">
-    <div class="copy">
-      <h1><span class="aim" role="img" aria-label="AI"><svg viewBox="4 28 184 172" aria-hidden="true"><defs><filter id="aiG1" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="14"/></filter><filter id="aiG2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M18 190 L66 40 L114 190" fill="none" stroke="currentColor" stroke-width="20" stroke-linejoin="miter"/><path d="M42 132 H90" stroke="currentColor" stroke-width="20"/><g class="st s0" transform="translate(151 170) rotate(-2)"><path d="M-27.0 -14.4 L-18.4 -20.0 L19.4 -18.0 L27.0 -4.8 L24.3 16.0 L5.4 20.0 L-21.6 18.0 L-27.0 4.0Z" fill="#e9e7e1"/></g><g class="st s1" transform="translate(151 134) rotate(4)"><path d="M-21.2 -9.5 L-9.2 -17.0 L19.3 -13.6 L23.0 4.1 L13.8 17.0 L-13.8 15.6 L-23.0 5.4Z" fill="#d8d5cc"/></g><g class="st s2" transform="translate(151 102) rotate(-3)"><path d="M-25.0 -6.6 L-15.0 -15.2 L10.0 -16.5 L25.0 -7.3 L23.0 10.6 L0.0 16.5 L-21.0 13.2Z" fill="#efede8"/></g><g class="dot" transform="translate(151 56) rotate(5)"><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff" filter="url(#aiG1)" class="glow"/><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff" filter="url(#aiG2)" class="glow"/><path d="M-16.8 -10.8 L0.0 -18.0 L18.5 -11.5 L21.0 7.2 L4.2 18.0 L-16.0 13.7 L-21.0 0.0Z" fill="#9fd0ff"/></g></svg></span>construction apps.<br>Zero mouse clicks.</h1>
-      <p>Drop your floor plan, schedule or model anywhere on this page and the right app opens with it. Or scroll, and watch this brochure plan become a building.</p>
-      <button class="btn" type="button" id="pick">Open your file</button>
-      <p class="fine">Free. It stays on your computer, nothing is uploaded.</p>
-    </div>
-    <img class="still" src="/img/brochure.jpg" alt="Furnished brochure floor plan of a two-bedroom apartment seen from above">
-  </section>
-  <section class="beat">
-    <div class="copy">
-      <h2>It starts with a picture</h2>
-      <p>New CAD finds the walls, doors and windows, and takes the scale from the sizes printed on the plan.</p>
-      <a class="app" href="/apps/new-cad/"><img src="/apps/icons/new-cad.svg?v=2" alt="" width="36" height="36">Open New CAD</a>
-    </div>
-    <img class="still" src="/home/still-1.jpg" alt="The same plan with its walls traced in blue and measured in metres" loading="lazy">
-  </section>
-  <section class="beat">
-    <div class="copy">
-      <h2>The plan stands up</h2>
-      <p>Walls, openings and furniture take their real height, each one exactly where the picture had it.</p>
-    </div>
-    <img class="still" src="/home/still-2.jpg" alt="The apartment in 3D without its ceiling, furnished" loading="lazy">
-  </section>
-  <section class="beat">
-    <div class="copy">
-      <h2>And the front door opens</h2>
-      <p>The brochure had put the fridge in its way. New CAD notices and slides it along the wall, so nobody finds out on moving day.</p>
-    </div>
-    <img class="still" src="/home/still-3.jpg" alt="The entrance of the apartment, with the fridge moved clear of the door" loading="lazy">
-  </section>
-  <section class="beat">
-    <div class="copy">
-      <h2>One floor becomes twelve</h2>
-      <dl class="count">
-        <div><dt>Floors</dt><dd id="nF">12</dd></div>
-        <div><dt>Apartments</dt><dd id="nA">24</dd></div>
-        <div><dt>Built area</dt><dd id="nM">1,795 m²</dd></div>
+<main id="top">
+  <section id="hero"><div class="copy">
+    <h1><span>AI construction apps.</span> <span>Zero mouse clicks.</span></h1>
+    <p>Open your building model. New BIM 5D measures it, prices it and schedules it.</p>
+    <div class="cta"><button class="btn" type="button" id="pick">Open your file</button>
+    <a class="app" href="/apps/new-bim-5d/"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="28" height="28">Open New BIM 5D</a></div>
+    <p class="fine">Free. It stays on your computer, nothing is uploaded.</p>
+  </div></section>
+
+  <section id="piece"><div class="copy">
+    <h2>Every piece has a price</h2>
+    <p class="tip">Touch any piece of the building. Change its price and the budget follows.</p>
+    <div id="card" class="card">
+      <div class="who"><b id="cName"></b><span id="cWhere"></span></div>
+      <dl>
+        <div><dt>This piece</dt><dd id="cQty"></dd><dd id="cCost"></dd></div>
+        <div><dt id="cAllN"></dt><dd id="cAllQ"></dd><dd id="cAll"></dd></div>
       </dl>
+      <div class="price"><label for="cPrice">Unit price</label><span class="money">$<input id="cPrice" inputmode="decimal" autocomplete="off"><i id="cUnit"></i></span>
+        <input id="cSlide" type="range" min="-1" max="1" step="0.01" aria-label="Unit price"></div>
+      <div class="split" id="cSplit"></div>
+      <div class="sum"><span>Project total</span><b id="cTotal"></b><button id="cBack" type="button" hidden>Sample price</button></div>
     </div>
-    <img class="still" src="/home/still-4.jpg" alt="A twelve-storey brick tower with balconies on a small city block" loading="lazy">
-  </section>
-  <section class="beat">
-    <div class="copy">
-      <h2>Every piece knows what it is</h2>
-      <p>New IFC reads a Revit model element by element, measures it and writes an open IFC file. This tower, counted:</p>
-      <ul id="takeoff"></ul>
-      <a class="app" href="/apps/new-ifc/"><img src="/apps/icons/new-ifc.svg?v=2" alt="" width="36" height="36">Open New IFC</a>
+  </div></section>
+
+  <section id="ctl"><div class="copy">
+    <h2>Planned against built</h2>
+    <p>Move each crew to where it really is. In amber, what the plan had by <span id="lDay"></span> and nobody has built yet.</p>
+    <div class="card">
+      <div id="lRows"></div>
+      <dl><div><dt>Planned</dt><dd id="lPV"></dd></div><div><dt>Built</dt><dd id="lEV"></dd></div><div><dt>Schedule index, SPI</dt><dd id="lSPI"></dd></div></dl>
+      <div class="sum"><span>Handover at this pace</span><b id="lEnd"></b></div>
     </div>
-    <img class="still" src="/home/still-5.jpg" alt="The tower pulled apart floor by floor, with walls, slabs, windows and doors in different colours" loading="lazy">
-  </section>
-  <section class="beat">
-    <div class="copy">
-      <h2>Then the crews climb it</h2>
-      <p>New Project turns your Gantt into one line per crew, so you see who will catch up with whom before it happens on site.</p>
-      <figure><svg id="lob" viewBox="0 0 420 214" role="img" aria-label="Line of balance: structure, walls, windows and fit-out climb twelve floors at the same pace"></svg></figure>
-      <p class="fine">Week <b id="nW">34</b> of 34, sample schedule</p>
-      <a class="app" href="/apps/lean-planner/"><img src="/apps/icons/new-project.svg?v=2" alt="" width="36" height="36">Open New Project</a>
+  </div></section>
+
+<section id="real"><div class="in">
+  <h2>The same building in New BIM 5D</h2>
+  <a href="/apps/new-bim-5d/"><img src="/home/real.jpg" width="2880" height="1800" alt="New BIM 5D with this tower open: 3D model beside its budget" loading="lazy"></a>
+  <p class="end">Same model, same total. Prices are the app's US sample base; load your own from Excel. Your model stays on your computer.</p>
+</div></section>
+
+  <section id="ifc"><div class="copy">
+    <h2>Take the model apart</h2>
+    <p>New IFC reads a Revit model piece by piece, measures it and writes an open IFC file. Touch a class to show or hide it.</p>
+    <div class="card" id="iRows"></div>
+    <a class="app" href="/apps/new-ifc/"><img src="/apps/icons/new-ifc.svg?v=2" alt="" width="32" height="32">Open New IFC</a>
+  </div></section>
+
+  <section id="plan"><div class="copy">
+    <h2>Four weeks ahead</h2>
+    <p>New Project turns the Gantt into one line per crew, and shows who works on which floor next.</p>
+    <div class="card">
+      <svg id="lob" role="img" aria-label="Line of balance: each crew climbs the floors over time"></svg>
+      <input id="wk" type="range" min="1" step="1" aria-label="Week of the schedule">
+      <div class="sum"><span>Week <b id="wN"></b></span><span id="wD"></span></div>
+      <ul id="wL"></ul>
     </div>
-    <img class="still" src="/home/still-6.jpg" alt="The tower half built: bare structure on top, brick and windows below, and a yellow crane" loading="lazy">
-  </section>
-  <section class="beat">
-    <div class="copy">
-      <h2>And you know what it costs</h2>
-      <p class="sum" id="nC">&nbsp;</p>
-      <ul id="costs"></ul>
-      <p class="fine">Sample US prices from New BIM 5D, for these elements only. Load your own price list for a real budget.</p>
-      <a class="app" href="/apps/new-bim-5d/"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="36" height="36">Open New BIM 5D</a>
-    </div>
-    <img class="still" src="/home/still-7.jpg" alt="The finished tower at night with its windows lit" loading="lazy">
-  </section>
+    <a class="app" href="/apps/lean-planner/"><img src="/apps/icons/new-project.svg?v=2" alt="" width="32" height="32">Open New Project</a>
+  </div></section>
+
+  <section id="cad"><div class="copy">
+    <h2>Caught before moving day</h2>
+    <p>This brochure put the fridge in the way of the front door. New CAD reads the plan, notices, and slides it 36 cm.</p>
+    <div class="card row"><img src="/img/brochure.jpg" alt="The brochure floor plan" width="150">
+      <div class="seg" role="group" aria-label="Fridge"><button type="button" id="fA" aria-pressed="true">As drawn</button><button type="button" id="fB" aria-pressed="false">Corrected</button></div></div>
+    <a class="app" href="/apps/new-cad/"><img src="/apps/icons/new-cad.svg?v=2" alt="" width="32" height="32">Open New CAD</a>
+  </div></section>
 </main>
 
-<footer id="apps">
+<div id="dock">
+  <button id="play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
+  <div class="now"><b id="kDate">&nbsp;</b><span id="kDay">&nbsp;</span></div>
+  <div class="now"><b id="kCost">&nbsp;</b><span id="kPct">&nbsp;</span></div>
+  <div id="gantt" role="slider" tabindex="0" aria-label="Day of the schedule" aria-valuemin="0"><svg></svg></div>
+</div>
+
+<footer id="foot">
+<span id="apps"></span>
   <div class="in">
     <h2>Pick up where your file is</h2>
-    <nav aria-label="All apps">
-      <a href="/apps/new-cad/"><img src="/apps/icons/new-cad.svg?v=2" alt="" width="72" height="72"><b>New CAD</b><span>Floor plan image to plan set, quantities and 3D</span></a>
-      <a href="/apps/lean-planner/"><img src="/apps/icons/new-project.svg?v=2" alt="" width="72" height="72"><b>New Project</b><span>Gantt schedule to Lean and Last Planner</span></a>
-      <a href="/apps/new-ifc/"><img src="/apps/icons/new-ifc.svg?v=2" alt="" width="72" height="72"><b>New IFC</b><span>Revit model to IFC, 3D and quantities</span></a>
-      <a href="/apps/new-bim-5d/"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="72" height="72"><b>New BIM 5D</b><span>BIM model to budget, 4D schedule and cost control</span></a>
-    </nav>
+    <nav aria-label="All apps"><div class="apps"><a href="/apps/new-bim-5d/"><img src="/apps/icons/new-bim-5d.svg?v=2" alt="" width="64" height="64"><b>New BIM 5D</b><span>BIM model to budget, 4D schedule and cost control</span></a><a href="/apps/new-cad/"><img src="/apps/icons/new-cad.svg?v=2" alt="" width="64" height="64"><b>New CAD</b><span>Floor plan image to plan set, quantities and 3D</span></a><a href="/apps/lean-planner/"><img src="/apps/icons/new-project.svg?v=2" alt="" width="64" height="64"><b>New Project</b><span>Gantt schedule to Lean and Last Planner</span></a><a href="/apps/new-ifc/"><img src="/apps/icons/new-ifc.svg?v=2" alt="" width="64" height="64"><b>New IFC</b><span>Revit model to IFC, 3D and quantities</span></a></div></nav>
     <div class="cols">
       <div>
         <h3>Free, private and open source</h3>
         <p>Every app runs in your browser, with no account and nothing uploaded. The code is on <a href="https://github.com/zeromouseclicks/zero-mouse-clicks">GitHub</a> under Apache-2.0: read the rules, fork it, run it yourself.</p>
-        <p class="links"><a href="/how-it-works">How New CAD works</a><a href="/plan-set">The plan set</a><a href="/faq">FAQ</a><a href="/beta">From your AI chat</a></p>
+        <p class="links"><a href="/how-it-works">How New CAD works</a><a href="/plan-set">The plan set</a><a href="/faq">FAQ</a><a href="/beta">From your AI chat</a><a href="https://aibuilderacademy.dev/">Learn AI</a></p>
       </div>
       <div id="next">
         <h3 id="next-h">What should we build next?</h3>
@@ -178,7 +168,7 @@
 
 <script src="/apps/handoff.js?v=1"></script>
 <script src="/home/drop.js?v=1"></script>
-<script type="module" src="/home/scene.js?v=1" onerror="document.documentElement.classList.add('flat')"></script>
+<script type="module" src="/home/home.js?v=2"></script>
 <script>
 /* Suggest an app: sent straight to the team's inbox, no email app needed */
 (function () {
