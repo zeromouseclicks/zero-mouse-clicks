@@ -145,6 +145,8 @@ const ICON = { pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z', play: 'M8 5v14l11-7z'
 function play(on) { playing = on; const k = on ? 'pause' : heroDay >= T ? 'again' : 'play'; $('play').querySelector('path').setAttribute('d', ICON[k]); $('play').setAttribute('aria-label', { pause: 'Pause', play: 'Play', again: 'Play again' }[k]); }
 $('play').addEventListener('click', () => { if (!playing) { if (heroDay >= T || u > .05) { heroDay = cur.day = FROM; } scrub = null; if (u > .05) scrollTo({ top: 0, behavior: 'instant' }); } play(!playing); where(); wake(); }); $('play').hidden = !view;
 addEventListener('scroll', () => { where(); if (playing && scrollY > 8) play(false); if (scrub != null) scrub = null; where(); wake(); }, { passive: true });
+// out of sight (another tab, or gone to an app): give the graphics card its big buffers back, and take them again on return
+if (view) document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; view.size(2, 2, 1); view.frame(); } else resize(); });
 let rw = 0; addEventListener('resize', () => { if (innerWidth === rw && phone) return; rw = innerWidth; resize(); });
 
 // drag the schedule and the building follows

@@ -194,7 +194,8 @@ window.I18N_ES = {
   /* units shown in words */
   'ea': 'und', 'ls': 'gl',
   /* report headings (Word, PDF) and Excel */
-  'sample price base': 'base de precios de muestra', 'your price base': 'tu base de precios', 'at': 'al', 'example': 'ejemplo', 'Made with': 'Hecho con',
+  'The graphics card dropped the 3D view. Getting it back…': 'La tarjeta gráfica soltó la vista 3D. Recuperándola…', 'It is lighter now: no shadows, so the card has less to do.': 'Ahora es más liviana: sin sombras, para exigirle menos a la tarjeta.',
+  'Try again': 'Intentar de nuevo', 'sample price base': 'base de precios de muestra', 'your price base': 'tu base de precios', 'at': 'al', 'example': 'ejemplo', 'Made with': 'Hecho con',
   'Budget summary': 'Resumen del presupuesto', 'Critical activities in red.': 'Actividades críticas en rojo.', 'Budget, schedule and control': 'Presupuesto, programación y control', 'total budget': 'presupuesto total',
   'Elements': 'Elementos', 'About': 'Acerca de', 'Models': 'Modelos', 'Basis': 'Base', 'Gross floor area (m2)': 'Área bruta de piso (m2)', 'Predecessors (FS)': 'Predecesoras (FC)', 'Total float': 'Holgura total',
   'Duration (working days)': 'Duración (días hábiles)', 'Labour-h per unit': 'Horas-hombre por unidad', 'Item': 'Ítem', 'yes': 'sí', 'Length (m)': 'Longitud (m)', 'Top area (m2)': 'Área superior (m2)', 'Face area (m2)': 'Área de cara (m2)', 'Volume (m3)': 'Volumen (m3)',
