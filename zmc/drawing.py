@@ -16,6 +16,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
 from . import layout as L
+from . import illustrate
 from .layout import F, FB, PAGE_W, PAGE_H, FRAME, TB_W, NOTE, ACC
 
 SCALES = [20, 25, 50, 75, 100, 125, 150, 200]
@@ -59,7 +60,7 @@ class Plan:
             self.ops.append(r)
         # vanos imposibles a escala real: se descartan
         self.ops = [o for o in self.ops if o['width'] >= (0.55 if o['kind'] == 'door' else 0.45)
-                    and o['width'] <= (2.8 if o['kind'] == 'door' else 8.5)]
+                    and o['width'] <= ((4.5 if o.get('style') == 'sliding' else 2.8) if o['kind'] == 'door' else 8.5)]
         d = [o for o in self.ops if o['kind'] == 'door']
         w = [o for o in self.ops if o['kind'] == 'window']
         for i, o in enumerate(d):
@@ -71,6 +72,7 @@ class Plan:
                       for r in model['rooms']]
         self.t = model['thickness_px'] * s
         self.objs, self.elec, self.contours, self.items = [], [], {}, []
+        self.decor = [dict(it, X=self.X(it['cx']), Y=self.Y(it['cy'])) for it in (fin or {}).get('decor', [])]   # tapetes y lo del balcón: se ven, pero no se mudan ni se cuentan
         if fin:
             import cv2
             for o in fin['objects']:
@@ -83,6 +85,7 @@ class Plan:
                 info = fin['rooms'].get(r['id'], {})
                 r['zones'] = [(n, self.X(zx), self.Y(zy)) for n, zx, zy in info.get('zones', [])]
                 r['exterior'] = info.get('type') == 'patio'
+                r['deck'] = info.get('deck', False)
                 r.update(name=info.get('name', f"S-{r['id']:02d}"), type=info.get('type', ''),
                          floor=info.get('floor', ''), floor_dir=info.get('floor_dir', 'h'), open_kitchen=info.get('open_kitchen', False))
                 cs, _ = cv2.findContours((lab == info.get('label', -1)).astype('uint8'), cv2.RETR_EXTERNAL,
@@ -178,6 +181,20 @@ def quantities_json(P):
                 rooms=rooms)
 
 
+def _casework_item(P, o):
+    """Un mesón, isla o clóset como pieza: ancho a lo largo, respaldo contra el muro más cercano y frente hacia el espacio."""
+    w, d = o['X1'] - o['X0'], o['Y1'] - o['Y0']
+    X, Y = (o['X0'] + o['X1']) / 2, (o['Y0'] + o['Y1']) / 2
+    poly = P.contours.get(o.get('room'))
+    mx, my = X, Y
+    if poly:
+        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+        mx, my = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    ang = (0.0 if Y >= my else 180.0) if w >= d else (-90.0 if X >= mx else 90.0)
+    typ = {'closet': 'wardrobe', 'counter': 'counter', 'vanity': 'counter'}.get(o.get('casework'), 'island')
+    return dict(type=typ, X=X, Y=Y, w=max(w, d), d=min(w, d), ang=ang)
+
+
 def scene_json(P):
     """Escena 3D del plano (v0.8), en metros, origen abajo-izquierda: muros (rectángulos), vanos (puertas,
     ventanas y huecos chicos que se rellenan), espacios con su contorno, tipo y piso leído del folleto.
@@ -190,7 +207,7 @@ def scene_json(P):
         w = (X1 - X0) if op['orient'] == 'h' else (Y1 - Y0)
         mine = next((o for o in P.ops if o.get('x0') == op['x0'] and o.get('y0') == op['y0'] and o['kind'] == op['kind']), None)
         kind = op['kind'] if mine else 'gap'
-        if kind == 'door' and w > 2.8:
+        if kind == 'door' and w > 2.8 and (mine or {}).get('style') != 'sliding':
             kind = 'window'
         d = dict(k=kind, o=op['orient'], b=[r3(X0), r3(Y0), r3(X1), r3(Y1)])
         if kind == 'door' and mine:           # for «will my furniture fit?»: the front door and doors that are not swing leaves
@@ -213,11 +230,17 @@ def scene_json(P):
                           poly=[[r3(x), r3(y)] for x, y in poly]))
     furn = [dict(k=str(it['type']), x=r3(it['X']), y=r3(it['Y']), w=r3(it.get('w') or 0.5), d=r3(it.get('d') or 0.5),
                  a=r3(it.get('ang') or 0), h=TALL.get(it['type'])) for it in (P.items or []) if it.get('type')]
+    for it in P.decor:
+        furn.append(dict(k=str(it['type']), x=r3(it['X']), y=r3(it['Y']), w=r3(it['w']), d=r3(it['d']), a=r3(it.get('ang') or 0), h=None, deco=1))
+    for o in P.objs:                          # clósets: con su frente hacia el espacio
+        if o['kind'] == 'casework' and o.get('casework') == 'closet':
+            q = _casework_item(P, o)
+            furn.append(dict(k='wardrobe', x=r3(q['X']), y=r3(q['Y']), w=r3(q['w']), d=r3(q['d']), a=r3(q['ang']), h=2.2))
     for o in P.objs:                          # mesones e isla: son parte de la casa, no de la mudanza
         if o['kind'] == 'casework' and o.get('casework') in ('counter', 'island / bar'):
             w, d = o['X1'] - o['X0'], o['Y1'] - o['Y0']
             furn.append(dict(k='counter', x=r3((o['X0'] + o['X1']) / 2), y=r3((o['Y0'] + o['Y1']) / 2), w=r3(max(w, d)), d=r3(min(w, d)),
-                             a=0.0 if w >= d else 90.0, h=0.9))
+                             a=r3(_casework_item(P, o)['ang']), h=0.9, **({'isle': 1} if o['casework'] != 'counter' else {})))
     return dict(v=1, W=r3(P.W), H=r3(P.H), t=r3(P.t), h=CLEAR_H, door_h=DOOR_H, win_h=WIN_H, sill=0.9,
                 walls=[[r3(a), r3(b), r3(c), r3(e)] for o, a, b, c, e in P.walls], ops=ops, rooms=rooms, furn=furn)
 
@@ -273,19 +296,27 @@ def _dim(c, p0, p1, off, txt, horizontal, k):
 def _plan_body(c, P, T, k, mode='plan', cuts=None, tags=True, only=None):
     """Muros, vanos, capas de la versión acabada y rótulos de espacio (sin ejes ni cotas)."""
     if mode in ('furniture', 'movein') and P.fin:
-        _floor_tints(c, P, T)
+        illustrate.floors(c, P, T, k)
+        illustrate.wall_shadows(c, P, T, k)
     if mode == 'walls' and P.fin:
         _ceiling_tints(c, P, T)
+    art = mode in ('furniture', 'movein') and P.fin
     # muros (poché)
     c.setFillGray(0.2); c.setStrokeGray(0); c.setLineWidth(0.5)
     for o, a, b, cc, d in P.walls:
         p, q = T(a, b), T(cc, d)
         c.rect(p[0], p[1], q[0] - p[0], q[1] - p[1], stroke=0, fill=1)
     c.setFillGray(0)
+    for r in P.rooms if P.fin else ():      # baranda del balcón o patio
+        if r.get('exterior') and P.contours.get(r['id']):
+            c.setStrokeGray(0.35); c.setLineWidth(0.8); c.drawPath(_poly_path(c, T, P.contours[r['id']]), stroke=1, fill=0); c.setStrokeGray(0)
     # vanos
     for op in P.ops:
         p, q = T(op['X0'], op['Y0']), T(op['X1'], op['Y1'])
-        c.setFillGray(1); c.rect(p[0], p[1], q[0] - p[0], q[1] - p[1], stroke=0, fill=1); c.setFillGray(0)
+        c.setFillGray(1)
+        if art:                          # vidrio claro en las ventanas y umbral en las puertas
+            c.setFillColorRGB(*((0.80, 0.89, 0.95) if op['kind'] == 'window' or op.get('style') == 'sliding' else (0.80, 0.72, 0.62)))
+        c.rect(p[0], p[1], q[0] - p[0], q[1] - p[1], stroke=0, fill=1); c.setFillGray(0)
         c.setLineWidth(0.18)
         if op['kind'] == 'window':
             if op['orient'] == 'h':
@@ -351,8 +382,9 @@ def _plan_body(c, P, T, k, mode='plan', cuts=None, tags=True, only=None):
             _floors(c, P, T, k)
         if mode == 'walls':
             _wall_faces(c, P, T)
-        if SHOW_OBJECTS or mode == 'movein':
-            _objects(c, P, T, k, light=(mode not in ('plan', 'furniture', 'movein')), furniture=False,
+        checked = mode == 'plan' and P.m.get('checked')      # lectura revisada a mano: la planta también lleva aparatos y mesones
+        if SHOW_OBJECTS or mode == 'movein' or checked:
+            _objects(c, P, T, k, light=(mode not in ('plan', 'furniture', 'movein')) or checked, furniture=False,
                      style='color' if mode in ('furniture', 'movein') else 'line')
         if mode == 'movein':
             _move_in_marks(c, P, T, k)
@@ -362,7 +394,7 @@ def _plan_body(c, P, T, k, mode='plan', cuts=None, tags=True, only=None):
         from . import sections
         sections.draw_cut_marks(c, P, T, cuts, F, FB)
     if tags:
-        _room_tags(c, P, T, k, mode, only)
+        _art_tags(c, P, T, k) if art or (mode == 'plan' and P.m.get('checked') and only is None) else _room_tags(c, P, T, k, mode, only)
 
 
 def _approx(a):
@@ -380,6 +412,62 @@ def _tag_lines(P, r, mode, main=True):
         return [('CEILING ' + _approx(q.get('ceiling', 0)), F, 0.62, 0.2),
                 ('WALLS ' + _approx(q.get('net', 0)), FB, 0.62, 0.05)]
     return [(_approx(r['area']), F, 0.72, 0.2)]
+
+
+def _free_spot(c, P, T, k, r, lines, at, reach, taken):
+    """Sitio del rótulo sobre la planta ilustrada: el más despejado de muebles cerca del centro del espacio."""
+    poly = P.contours.get(r['id'])
+    if not poly:
+        return at
+    bw = max(c.stringWidth(t, f, z) for t, f, z, _ in lines) / k + 0.12
+    bh = sum(z * 1.2 for _, _, z, _ in lines) / k + 0.06
+    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+    boxes = []
+    for it in P.items + [_casework_item(P, o) for o in P.objs if o['kind'] == 'casework'] + [q for q in P.decor if q['type'] != 'rug']:
+        a = math.radians(it['ang']); w = abs(it['w'] * math.cos(a)) + abs(it['d'] * math.sin(a)); d = abs(it['w'] * math.sin(a)) + abs(it['d'] * math.cos(a))
+        boxes.append((it['X'] - w / 2, it['Y'] - d / 2, it['X'] + w / 2, it['Y'] + d / 2, 1.0))
+    for op in P.ops:                          # el giro de las puertas también se deja ver
+        if op['kind'] == 'door' and op.get('style') != 'sliding':
+            w = op['width']; boxes.append((op['X0'] - (0 if op['orient'] == 'h' else w), op['Y0'] - (w if op['orient'] == 'h' else 0),
+                                           op['X1'] + (0 if op['orient'] == 'h' else w), op['Y1'] + (w if op['orient'] == 'h' else 0), 0.7))
+    boxes += [q + (3.0,) for q in taken]
+    best, bv = at, 1e9
+    nx, ny = 40, 40
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            x = min(xs) + bw / 2 + (max(xs) - min(xs) - bw) * i / nx; y = min(ys) + bh / 2 + (max(ys) - min(ys) - bh) * j / ny
+            far = math.hypot(x - at[0], y - at[1])
+            if far > reach:
+                continue
+            q = (x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)
+            v = sum(m * max(0, min(q[2], b[2]) - max(q[0], b[0])) * max(0, min(q[3], b[3]) - max(q[1], b[1])) for *b, m in boxes) / (bw * bh) + 0.05 * far
+            if v < bv:
+                best, bv = (x, y), v
+    taken.append((best[0] - bw / 2, best[1] - bh / 2, best[0] + bw / 2, best[1] + bh / 2))
+    return best
+
+
+def _art_tags(c, P, T, k):
+    """Rótulos de la planta ilustrada: sin caja, con un halo claro, donde no tapan muebles."""
+    taken = []
+    for r in P.rooms:
+        nm = r.get('name', f"S-{r['id']:02d}")
+        zones = r.get('zones') or []
+        main = max(zones, key=lambda z: 'LIVING' in z[0]) if zones else None
+        for z in zones or [None]:
+            lines = [(z[0] if z else nm, FB, 7.6, 0.10)]
+            if z is main:
+                lines.append((_approx(r['area']), F, 6.2, 0.22))
+            at = (z[1], z[2]) if z else (r['X'], r['Y'])
+            x, y = T(*_free_spot(c, P, T, k, r, lines, at, 1.5 if z else 9, taken))
+            yy = y + sum(q[2] * 1.2 for q in lines) / 2
+            for t, f, size, g in lines:
+                yy -= size * 1.2
+                for halo in (True, False):
+                    o = c.beginText(x - c.stringWidth(t, f, size) / 2, yy + 0.24 * size); o.setFont(f, size)
+                    o.setTextRenderMode(1 if halo else 0)
+                    c.saveState(); c.setLineJoin(1); c.setLineWidth(2.4); c.setStrokeColorRGB(1, 1, 1); c.setStrokeAlpha(0.82); c.setFillGray(g)
+                    o.textOut(t); o.setTextRenderMode(0); c.drawText(o); c.restoreState()
 
 
 def _room_tags(c, P, T, k, mode, only=None):
@@ -534,25 +622,27 @@ def _objects(c, P, T, k, light=False, furniture=True, style='line'):
     from .furnish import FIXTURES
     g = 0.55 if light else 0
     have_items = bool(P.items)
+    if style == 'color':                  # lámina ilustrada: tapetes, luego lo que va contra el muro y al final las piezas
+        case = [_casework_item(P, o) for o in P.objs if o['kind'] == 'casework']
+        c.saveState(); illustrate.clip_rooms(c, P, T)          # nada arroja sombra sobre un muro
+        for it in [q for q in P.decor if q['type'] == 'rug'] + case:
+            illustrate.cast(c, *T(it['X'], it['Y']), k, it)
+        c.restoreState()
+        flat = ('cooktop', 'sink')
+        for it in [q for q in P.decor if q['type'] == 'rug'] + case + [q for q in P.items if q['type'] in flat]:
+            illustrate.draw(c, it, *T(it['X'], it['Y']), k, shadow=False)
+        rest = sorted([q for q in P.decor if q['type'] != 'rug'] + [q for q in P.items if q['type'] not in flat],
+                      key=lambda q: illustrate.CAST.get(q['type'], 0.5))
+        c.saveState(); illustrate.clip_rooms(c, P, T)
+        for it in rest:                   # primero todas las sombras, para que ninguna caiga sobre la pieza de al lado
+            illustrate.cast(c, *T(it['X'], it['Y']), k, it)
+        c.restoreState()
+        for it in rest:
+            illustrate.draw(c, it, *T(it['X'], it['Y']), k, shadow=False)
+        return
     for o in P.objs:
         if have_items and o['kind'] == 'fixture':
             continue                      # los aparatos se dibujan como piezas (bloques) más abajo
-        if o['kind'] == 'casework' and style == 'color':
-            p, q = T(o['X0'], o['Y0']), T(o['X1'], o['Y1'])
-            cw = o.get('casework')
-            c.saveState()
-            c.setStrokeColorRGB(0.28, 0.27, 0.26); c.setLineWidth(0.4)
-            c.setFillColorRGB(*((0.86, 0.76, 0.63) if cw == 'closet' else (0.93, 0.92, 0.90)))
-            c.rect(p[0], p[1], q[0] - p[0], q[1] - p[1], stroke=1, fill=1)
-            if cw == 'closet':
-                w, h = q[0] - p[0], q[1] - p[1]
-                c.setLineWidth(0.18); c.setDash(2, 1)
-                if w >= h:
-                    c.line(p[0] + 1, (p[1] + q[1]) / 2, q[0] - 1, (p[1] + q[1]) / 2)
-                else:
-                    c.line((p[0] + q[0]) / 2, p[1] + 1, (p[0] + q[0]) / 2, q[1] - 1)
-            c.restoreState()
-            continue
         p, q = T(o['X0'], o['Y0']), T(o['X1'], o['Y1'])
         w, h = q[0] - p[0], q[1] - p[1]
         cx, cy = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
@@ -616,10 +706,10 @@ def _objects(c, P, T, k, light=False, furniture=True, style='line'):
                 c.circle(cx, cy, min(w, h) * 0.32)
         c.restoreState()
     for it in P.items:
-        if it['type'] not in FIXTURES and style != 'color':
+        if it['type'] not in FIXTURES and not P.m.get('checked'):
             continue                      # muebles sueltos solo en la lámina de mobiliario
         X, Y = T(it['X'], it['Y'])
-        blocks.draw(c, it, X, Y, k, style=style, gray=g, shadow=0.05 if style == 'color' else None)
+        blocks.draw(c, it, X, Y, k, style=style, gray=g)
 
 
 # ------------------------------------------------------------------------------------------ A-106 mudanza
@@ -740,23 +830,6 @@ def _panel_movein(c, x, y, w, h):
 
 FLOOR_TINT = {'wood': (0.94, 0.89, 0.81), 'tile': (0.91, 0.92, 0.93), 'porcelain': (0.96, 0.95, 0.93),
               'exterior': (0.88, 0.93, 0.86)}
-
-
-def _floor_tints(c, P, T):
-    for r in P.rooms:
-        poly = P.contours.get(r['id'])
-        if not poly:
-            continue
-        col = FLOOR_TINT.get(r.get('floor'), (0.96, 0.96, 0.95))
-        c.saveState()
-        path = c.beginPath()
-        x, y = T(*poly[0]); path.moveTo(x, y)
-        for pt in poly[1:]:
-            x, y = T(*pt); path.lineTo(x, y)
-        path.close()
-        c.setFillColorRGB(*col)
-        c.drawPath(path, stroke=0, fill=1)
-        c.restoreState()
 
 
 CEIL_TINT = (0.90, 0.94, 0.98)
@@ -993,8 +1066,8 @@ def _panel_plan(c, x, y, w, h):
     y = L.wrap(c, 'Openings tagged D-xx (doors) and W-xx (windows) as in the schedule on A-102.', x, y, w, size=6.0)
     if not SHOW_OBJECTS:
         y -= 1.5 * mm
-        y = L.wrap(c, ('Furniture is drawn on A-106 with the move-in check. This drawing keeps what a quote needs: '
-                       'spaces, walls and openings.') if _CUR.get('movein') else
+        y = L.wrap(c, ('Furniture is drawn in full on A-106 with the move-in check.' + ('' if _CUR['P'].m.get('checked') else
+                       ' This drawing keeps what a quote needs: spaces, walls and openings.')) if _CUR.get('movein') else
                    ('Beta: furniture, appliances, fixtures and casework are left out on purpose until the models '
                     'read them reliably. The drawing keeps what a quote needs: spaces, walls and openings.'), x, y, w, size=6.0)
     return y
@@ -1194,7 +1267,7 @@ def _comp_furniture(c, P, x, y, w, h):
         its = groups[t]
         sz = max(its, key=lambda i: i['w'] * i['d'])
         icon_k = min(9 * mm / max(sz['w'], sz['d']), 14 * mm)
-        blocks.draw(c, dict(sz, ang=0.0, src='model'), x + 5 * mm, y - rh / 2, icon_k, style='color')
+        illustrate.draw(c, dict(sz, ang=0.0, src='model'), x + 5 * mm, y - rh / 2, icon_k, shadow=False)
         c.setFillGray(0.1); c.setFont(F, 6.6); c.drawString(x + 13 * mm, y - rh / 2 - 2, NAMES.get(t, t))
         c.setFont(FB, 6.8); c.drawRightString(x + w - 22 * mm, y - rh / 2 - 2, str(len(its)))
         c.setFont(F, 6.2); c.drawRightString(x + w, y - rh / 2 - 2, f"{sz['w']:.2f} × {sz['d']:.2f}")
@@ -1490,7 +1563,8 @@ def sheet_cover(c, P, meta, index, image=None):
                'MEASURED: the scale (' + meta.get('scaled_from', 'declared area.').rstrip('.') + '), every length and area.',
                f'ASSUMED: clear height {CLEAR_H:.2f} m with flat ceilings, doors {DOOR_H:.2f} m, windows {WIN_H:.2f} m high, '
                'and the electrical proposal.',
-               ('FURNITURE: redrawn at catalogue sizes on A-106 with the move-in check. LEFT OUT: fixtures and casework.'
+               ('FURNITURE: redrawn at catalogue sizes on A-106 with the move-in check. ' +
+                ('SAMPLE: this reading was checked by hand against the brochure.' if P.m.get('checked') else 'LEFT OUT: fixtures and casework.')
                 if _CUR.get('movein') else 'LEFT OUT IN THIS BETA: furniture, appliances, fixtures and casework, until they can be read reliably.'),
                NOTE.upper() + '.'):
         yy = L.wrap(c, s_, rx, yy, rw, size=6.3, leading=7.9) - 2

@@ -109,6 +109,7 @@
       (function (p) { b.addEventListener('click', function () { openPage(p); }); })(i + 1);
       box.appendChild(b); cells.push(b);
     }
+    if (r.sample && cells.length) cells[cells.length - 1].style.order = -1;   // the sample opens on its furnished plan
     $('vpSheetsMeta').textContent = n + ' sheets · A3';
     if (!pdfjs) pdfjs = import(PDFJS + 'pdf.min.mjs').then(function (L) { L.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; return L; });
     pdfjs.then(function (L) { return r.pdf.arrayBuffer().then(function (buf) { return L.getDocument({ data: buf }).promise; }); }).then(function (doc) {

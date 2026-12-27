@@ -87,7 +87,7 @@
   function largest(q) {                                             // tries sizes on the empty home, in a worker of its own
     var x = context(), r = q.kind && S.mineIn ? Y.find(x.rows, q) : null, t = (r ? [r.it.w, r.it.d, r.it.h] : q.T.typ).slice(), n = 0; if (q.said) t = t.map(function (v, i) { return i && q.said[i] || v; });
     var sc = S.scene || S.sample, k = q.T.kind, lo = Math.max(0.2, q.T.typ[0] * 0.4), hi = Math.min(4, q.T.typ[0] * (/^(fridge|washer|bed|chair|armchair)$/.test(k) ? 1.6 : 2)), want = { bed: 'bed', wardrobe: 'bed', desk: 'bed', nightstand: 'bed', dresser: 'bed', fridge: 'kitchen', washer: 'kitchen' }[k] || 'living';
-    if (W) W.terminate(); W = new Worker(DIR + 'movein.js?v=3');
+    if (W) W.terminate(); W = new Worker(DIR + 'movein.js?v=4');
     var test = function (w) { return new Promise(function (ok, no) { W.onmessage = function (e) { var m = e.data; if (m.done) ok(m.done.rows[0] && !/^(no|up)$/.test(m.done.rows[0].status)); else if (m.fail) no(new Error(m.fail)); }; W.onerror = no; W.postMessage({ job: ++n, scene: sc, items: [{ name: k, kind: k, w: w, d: t[1], h: t[2], room: q.room || q.T.room || '', want: want }], opt: Object.assign({ quick: true }, x.build) }); }); };
     var cut = function (v) { return Math.round(v * 20) / 20; };
     return test(cut(hi)).then(function (ok) { if (ok) return { w: cut(hi), more: true };

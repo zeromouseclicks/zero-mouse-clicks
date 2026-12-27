@@ -365,12 +365,16 @@
       var t0 = Math.min.apply(0, T) - 0.02, t1 = Math.max.apply(0, T) + 0.02, h = c.f.w / 2, low = t0 + h, high = h - t1, keep = Math.max(low, high);   // what is left on each side; only one side may stay
       if (Math.min(low, high) > 0.03 || keep < LEFT) { ok = false; return; }
       var n = low > high ? [-h, t0] : [t1, h], m = (n[0] + n[1]) / 2;
+      me.riders.forEach(function (g) {                             // a sink or a cooktop slides along what is left of its counter
+        if (g.on !== c.i) return; var q = me.furn[g.i], at = (q.x - c.f.x) * ux + (q.y - c.f.y) * uy, e = ((q.a || 0) - (c.f.a || 0)) * Math.PI / 180, half = (Math.abs(Math.cos(e)) * q.w + Math.abs(Math.sin(e)) * q.d) / 2 + 0.03;
+        if (n[1] - n[0] < 2 * half) { ok = false; return; } var to = Math.max(n[0] + half, Math.min(n[1] - half, at)); if (Math.abs(to - at) > 0.3) { ok = false; return; } if (Math.abs(to - at) > 0.001) out.push({ i: g.i, was: q, now: Object.assign({}, q, { x: q.x + ux * (to - at), y: q.y + uy * (to - at) }), len: 0 });
+      });
       out.push({ i: c.i, was: c.f, now: Object.assign({}, c.f, { x: c.f.x + ux * m, y: c.f.y + uy * m, w: n[1] - n[0] }), len: c.f.w - (n[1] - n[0]) });
     });
     return ok ? out : null;
   };
   Home.prototype.setFurn = function (furn) {
-    var me = this; this.furn = furn; this.fixed = []; this.counters = []; this.w = {}; this.w0 = null;
+    var me = this; this.furn = furn; this.fixed = []; this.counters = []; this.riders = []; this.w = {}; this.w0 = null;
     furn.forEach(function (f, i) {
       if (!FIXED.test(f.k)) return; var b = boxAt(f.x, f.y, f.w, f.d, (f.a || 0) * Math.PI / 180), r = (f.a || 0) * Math.PI / 180;
       me.fixed.push(b); if (f.k !== 'counter') return;
@@ -379,10 +383,11 @@
       var wall = room && [-1, 1].some(function (s) { return [-0.35, 0.35].every(function (k) { return edge(room.poly, f.x + k * f.w * Math.cos(r) - s * f.d / 2 * Math.sin(r), f.y + k * f.w * Math.sin(r) + s * f.d / 2 * Math.cos(r)) < 0.12; }); });
       me.counters.push({ i: i, f: f, box: b, wall: !!wall });
     });
+    furn.forEach(function (f, i) { if (!/^(sink|cooktop)$/.test(f.k)) return; var c = me.counters.filter(function (q) { return inPoly(f.x, f.y, q.box); })[0]; if (c) me.riders.push({ i: i, on: c.i, box: boxAt(f.x, f.y, f.w, f.d, (f.a || 0) * Math.PI / 180) }); });
   };
   Home.prototype.spots = function (it, room, placed) {
     var sc = this.sc, P = room.poly, me = this, keep = this.keepClear(), kit = CUTS.test(it.kind), box = this.counters.map(function (c) { return c.box; }), out = [];
-    var taken = placed.map(function (p) { return p.box; }).concat(kit ? this.fixed.filter(function (b) { return box.indexOf(b) < 0; }) : this.fixed);
+    var taken = placed.map(function (p) { return p.box; }).concat(kit ? this.fixed.filter(function (b, i) { return box.indexOf(b) < 0 && !me.riders.some(function (g) { return String(g.box) === String(b); }); }) : this.fixed);
     var wins = sc.ops.filter(function (o) { return o.k !== 'door' || (o.b[2] - o.b[0] > 1.4 || o.b[3] - o.b[1] > 1.4); });
     var same = (sc.furn || []).filter(function (f) { return f.k === it.kind && inPoly(f.x, f.y, P); });
     var by = function (k) { return placed.filter(function (p) { return p.it.kind === k && p.room === room; })[0]; }, sofa = by('sofa'), bed = by('bed'), table = by('dining_table');
