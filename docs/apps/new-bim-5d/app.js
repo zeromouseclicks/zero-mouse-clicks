@@ -110,7 +110,7 @@ $$('.side button').forEach((b) => b.addEventListener('click', () => view(b.datas
 let current = 'model';
 function view(v) {
   current = v;
-  $$('.side button').forEach((x) => x.classList.toggle('on', x.dataset.v === v));
+  $$('.side button').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); const sb = document.querySelector('.side button.on'); if (sb) sb.scrollIntoView({ inline: 'center', block: 'nearest' });
   $$('.view').forEach((s) => s.classList.toggle('on', s.dataset.view === v));
   app.dataset.view = v;
   if (TAB_OF[v] && ['view', '4d', '5d'].includes(rtab) && rtab !== TAB_OF[v]) ribbon(TAB_OF[v]);

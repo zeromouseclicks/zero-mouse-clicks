@@ -224,3 +224,17 @@ body.cad .smpn .smpb button { flex:1; min-height:40px; border:1px solid #3a3a36;
 body.cad .smpn .smpb button:hover { border-color:#9fd0ff; background:rgba(159,208,255,.08); }
 body.cad .smpn .lnk { padding:0; border:0; background:none; color:#9fd0ff; font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 body.cad .smpn a { color:#9fd0ff; }
+
+/* a sheet opened large on a phone */
+.zs-big { position:fixed; inset:0; z-index:70; overflow:auto; background:#1a1a19; overscroll-behavior:contain; }
+.zs-big img { display:block; height:100%; width:auto; max-width:none; margin:0 auto; background:#fff; }
+.zs-big .zs-btn { position:fixed; right:12px; bottom:calc(16px + env(safe-area-inset-bottom)); min-height:44px; padding:0 20px; font-size:15px; box-shadow:0 6px 24px rgba(0,0,0,.45); }
+@media (max-width:900px) {
+  body.cad .zs-side .zs-tool { font-size:10.5px; } body.cad .zs-side .zs-tool[hidden] { display:none; }
+  body.cad .zs-title nav.lang a, body.cad .zs-title nav.lang span { padding:7px 8px; }
+}
+@media (max-height:500px) and (max-width:1000px) {
+  body.cad .zs-title, body.cad header.zs-title, body.cad .zs-ribbon { position:static; } body.cad .zs-ribbon { height:var(--zs-ribbon); }
+  body.cad .zs-side { top:0; } body.cad .demo { scroll-margin-top:57px; } body.cad .zs-status { display:none; }
+  body.cad .mv-g, body.cad .zs-vb.flush { height:calc(100dvh - 60px); min-height:240px; } body.cad .zs-vp { min-height:calc(100dvh - 60px); }
+}
