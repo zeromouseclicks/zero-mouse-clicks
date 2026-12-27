@@ -136,9 +136,9 @@
     row.legs.forEach(function (l, i) {
       for (var k = 1; k < l.pts.length; k++) {
         var a = l.pts[k - 1], b = l.pts[k], n = Math.ceil(Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.03, Math.abs(b[2] - a[2]) / 0.05)) || 1;
-        for (var j = k === 1 ? 0 : 1; j <= n; j++) { var f = j / n; S.push({ x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, th: a[2] + (b[2] - a[2]) * f, leg: i }); }
+        for (var j = k === 1 ? 0 : 1; j <= n; j++) { var f = j / n; S.push({ x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, th: a[2] + (b[2] - a[2]) * f, leg: i, k: k, f: f }); }
       }
-      if (l.pts.length === 1) S.push({ x: l.pts[0][0], y: l.pts[0][1], th: l.pts[0][2], leg: i });
+      if (l.pts.length === 1) S.push({ x: l.pts[0][0], y: l.pts[0][1], th: l.pts[0][2], leg: i, k: 0, f: 0 });
     });
     var D = [];
     H.inner.forEach(function (d) {
@@ -159,6 +159,7 @@
     return { S: S, D: D };
   }
   function turned(S, a, b) { var t = 0; for (var i = a + 1; i <= b; i++) if (S[i].leg === S[i - 1].leg) t += S[i].th - S[i - 1].th; return t * 180 / Math.PI; }
+  // steps(...).at: where on the path each step ends { leg, k, f }, or null when it happens before the piece moves
   // one step for each door, and one for what is done between doors: the turn and the pose it ends in
   function steps(M, H, row, L, u) {
     if (!row.legs || row.status === 'no') return [];
@@ -166,7 +167,7 @@
     var spin = function (t) { var a = Math.round(Math.abs(t) / 5) * 5; return es ? 'gíra' + it + ' unos ' + a + '° hacia la ' + (t > 0 ? 'izquierda' : 'derecha') : 'turn it about ' + a + '° to the ' + (t > 0 ? 'left' : 'right'); };
     var where = function (i) { var s = S[i], r = H.rooms.filter(function (r) { return inPoly(s.x, s.y, r.poly); })[0]; return r ? roomName(r.name, L, row.it.kind) : es ? 'el pasillo' : 'the hall'; };
     var join = function (A) { return A.length < 2 ? A.join('') : A.slice(0, -1).join(', ') + (es ? ' y ' : ' and ') + A[A.length - 1]; };
-    var add = function (t) { out.push(cap(t) + '.'); };
+    var add = function (t, i) { var s = i == null ? null : S[i]; out.push(cap(t) + '.'); out.at.push(s && { leg: s.leg, k: s.k, f: s.f }); }; out.at = [];
     if (row.part === 'mattress') add(es ? 'desarma la cama: la base viaja aparte. Lo que sigue es para el colchón' : 'take the bed apart: the frame travels on its own. The next steps are for the mattress');
     if (row.fix === 'legs') add(es ? 'quítale las patas. Lo que sigue es para el tablero' : 'take the legs off. The next steps are for the top');
     if (row.fix === 'door') { var dn = row.why && row.why.name ? doorText(row.why.name, L) : es ? 'la puerta' : 'the door'; add(es ? 'quita la hoja de ' + dn + ' de sus bisagras' : 'lift the leaf of ' + dn + ' off its hinges'); }
@@ -177,16 +178,16 @@
       var next = D[n + 1], a = Math.max(at, c.i0), b = Math.max(a, next ? Math.min(c.i1, (c.i + next.i) >> 1) : c.i1), s = S[c.i], l = row.legs[s.leg], p = l.p, X = [];
       while (a < c.i && S[a].leg !== s.leg) a++; while (b > c.i && S[b].leg !== s.leg) b--;    // a tilt belongs to the room, not to the door
       var t0 = turned(S, at, a), t = turned(S, a, b); if (p !== held) X.push(pose(row, p, L, g)); if (Math.abs(t0) >= 20) X.push(spin(t0)); held = p;
-      if (X.length) add((es ? 'en ' : 'in ') + where(Math.min(a, Math.max(at, c.i0 - 1))) + ', ' + join(X));
+      if (X.length) add((es ? 'en ' : 'in ') + where(Math.min(a, Math.max(at, c.i0 - 1))) + ', ' + join(X), a);
       var gp = M.gap(H, c.d, l, s.th, row.fix === 'door'), square = Math.abs(l.u - l.v) < 0.1, tx = (es ? 'pása' + it + ' por ' : 'go through ') + doorSay(c.d, L);
       if (!square) tx += gp.skew ? (es ? ' en diagonal, con una punta primero' : ' at an angle, one corner first') : gp.across === Math.min(l.u, l.v) ? (es ? ' con el lado angosto primero' : ' narrow side first') : (es ? ' con el lado ancho primero' : ' wide side first');
       if (Math.abs(t) >= 20) tx += es ? ' y, a medida que entra, ' + spin(t) : ' and, as it goes in, ' + spin(t);
       if (gp.gap < 0.005) tx += es ? '. Con cuidado: pasa justo, sin espacio libre' : '. Careful: it only just passes, with no room to spare'; else tx += '. ' + (gp.gap < 0.03 ? (es ? 'Con cuidado: quedan solo ' : 'Careful: only ') : es ? 'Quedan ' : '') + len(gp.gap, L, u) + (es ? ' libres' + (gp.up ? ' por arriba' : '') : ' to spare' + (gp.up ? ' above it' : ''));
-      add(tx); at = b;
+      add(tx, b); at = b;
     });
     var t = turned(S, at, S.length - 1), Z = []; if (Math.abs(t) >= 20) Z.push(spin(t)); if (held) Z.push(pose(row, 0, L, g)); Z.push(es ? 'déja' + it + ' en su lugar' : 'leave it in its place');
-    add((es ? 'en ' : 'in ') + dest + ', ' + join(Z));
-    if (row.it.kind === 'fridge' && row.legs.some(function (l) { return l.p; })) add(es ? 'como viajó acostada, déjala de pie unas horas antes de conectarla' : 'it travelled lying down, so leave it standing for a few hours before you plug it in');
+    add((es ? 'en ' : 'in ') + dest + ', ' + join(Z), S.length - 1);
+    if (row.it.kind === 'fridge' && row.legs.some(function (l) { return l.p; })) add(es ? 'como viajó acostada, déjala de pie unas horas antes de conectarla' : 'it travelled lying down, so leave it standing for a few hours before you plug it in', S.length - 1);
     return out;
   }
   function inPoly(x, y, P) { var c = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }
@@ -212,8 +213,8 @@
     if (r.works === false) t += es ? ' En su lugar queda con poco espacio libre al frente.' : ' In its place there is little room in front to use it.';
     return t;
   }
-  var CH = { es: { how: '¿Cómo lo entro?', max: '¿Cuál es el más grande que entra?', all: '¿Entra todo?', meas: '¿Qué mido antes?', way: 'Medir pasillo, escalera y ascensor', things: 'Escribir mis cosas', made: 'Hacerlo a la medida', spot: 'Ponerlo en otro lugar', play: 'Verlo en 3D', undo: 'Deshacer' },
-    en: { how: 'How do I get it in?', max: 'What is the largest that gets in?', all: 'Does everything get in?', meas: 'What do I measure first?', way: 'Measure hall, stairs, elevator', things: 'Enter my things', made: 'Make it to measure', spot: 'Try another spot', play: 'See it in 3D', undo: 'Undo' } };
+  var CH = { es: { how: '¿Cómo lo entro?', max: '¿Cuál es el más grande que entra?', all: '¿Entra todo?', meas: '¿Qué mido antes?', again: 'Verlo otra vez', whole: 'Ver entrar todo', way: 'Medir pasillo, escalera y ascensor', things: 'Escribir mis cosas', made: 'Hacerlo a la medida', spot: 'Ponerlo en otro lugar', play: 'Verlo en 3D', undo: 'Deshacer' },
+    en: { how: 'How do I get it in?', max: 'What is the largest that gets in?', all: 'Does everything get in?', meas: 'What do I measure first?', again: 'See it again', whole: 'Watch it all go in', way: 'Measure hall, stairs, elevator', things: 'Enter my things', made: 'Make it to measure', spot: 'Try another spot', play: 'See it in 3D', undo: 'Undo' } };
   function chip(L, k, x) { return Object.assign({ t: CH[L][k], k: k }, x || {}); }
   // which piece of the list a question is about
   function find(rows, q) {
@@ -316,6 +317,6 @@
   function langOf(text) { var n = ' ' + norm(text).replace(/[^a-z]+/g, ' ') + ' ', c = function (w) { return n.split(new RegExp(' (?:' + w + ')(?= )')).length - 1; }; if (/[¿¡ñ]/.test(text)) return 'es'; var s = c('el|la|los|las|de|mi|mis|que|como|para|un|una|por|en|cabe|entra|sofa cama|nevera|cama|puerta|es|no se|y|se|cuanto|cual|donde|hola|lo|al|del|con|todo'), e = c('the|my|a|an|do|does|how|what|is|can|to|in|it|fit|will|of|where|which|i|bed|fridge|door|hi|hello|and|through|get|with|everything'); return s > e ? 'es' : e > s ? 'en' : ''; }
 
   var LABEL = { how_in: ['Cómo entrarlo', 'How to get it in'], fits: ['Si cabe', 'Whether it fits'], max_size: ['El tamaño máximo', 'The largest size'], why_not: ['Por qué no entra', 'Why it does not get in'], where: ['Dónde queda', 'Where it goes'], other_spot: ['Ponerlo en otro lugar', 'Another spot'], take_apart: ['Qué se desarma', 'What comes apart'], measure: ['Qué medir', 'What to measure'], way_up: ['Ascensor y escalera', 'Elevator and stairs'], door_size: ['Medidas de las puertas', 'Door sizes'], room_size: ['Medidas de los espacios', 'Room sizes'], order: ['En qué orden entrar todo', 'The order to bring things in'], summary: ['Si entra todo', 'Whether everything gets in'], made: ['Hacerlo a la medida', 'Make it to measure'], play: ['Verlo en 3D', 'See it in 3D'], own_plan: ['Usar mi plano', 'Use my plan'], remove: ['Quitar un mueble', 'Take a piece out'], help: ['Qué puedes hacer', 'What you can do'] };
-  var API = { parse: parse, steps: steps, answer: answer, rules: rules, langOf: langOf, find: find, nm: nm, of: of, size: size, len: len, why: why, norm: norm, cap: cap, chip: chip, LABEL: LABEL, THINGS: THINGS };
+  var API = { parse: parse, steps: steps, answer: answer, rules: rules, langOf: langOf, find: find, nm: nm, of: of, size: size, len: len, why: why, verdict: verdict, to: function (r, L) { return L === 'es' ? al(roomName(r.room, L, r.it.kind)) : 'to ' + roomName(r.room, L, r.it.kind); }, norm: norm, cap: cap, chip: chip, LABEL: LABEL, THINGS: THINGS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ZMCMoveSay = API;
 })(typeof self !== 'undefined' ? self : this);

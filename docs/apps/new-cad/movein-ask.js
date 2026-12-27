@@ -4,10 +4,10 @@
    typed is sent anywhere. Without the model, key words do the reading. */
 (function () {
   'use strict';
-  var V = '?v=1', DIR = '/apps/new-cad/', $ = function (id) { return document.getElementById(id); }, list = $('mv-list'); if (!list || !window.ZMCMoveUI) return;
-  var UI = window.ZMCMoveUI, S = UI.state, Y = null, lang = /^es/i.test(navigator.language || '') ? 'es' : 'en', last = null, wait = null, undo = null, busy = false;
-  var TX = { es: { ph: '¿Cómo giro mi sofá?', ask: 'Preguntar', h: 'Tu mudanza', back: 'Volver a la lista', think: 'Revisando el recorrido…', sizes: 'Probando tamaños…', mean: '¿Quisiste decir…?', not: 'No era eso', thanks: 'Con gusto. Buena mudanza.', undone: 'Listo, quedó como antes.', err: 'No pude revisarlo en este plano.', door: 'En este plano no se leyó la puerta de entrada, así que no puedo revisar por dónde entran las cosas.' },
-    en: { ph: 'How do I turn my sofa?', ask: 'Ask', h: 'Your move', back: 'Back to the list', think: 'Checking the way in…', sizes: 'Trying sizes…', mean: 'Did you mean…?', not: 'Not that', thanks: 'You are welcome. Have a good move.', undone: 'Done, it is as it was.', err: 'I could not check that on this plan.', door: 'No front door was read on this plan, so I cannot check the way in.' } };
+  var V = '?v=2', DIR = '/apps/new-cad/', $ = function (id) { return document.getElementById(id); }, list = $('mv-list'); if (!list || !window.ZMCMoveUI) return;
+  var UI = window.ZMCMoveUI, V3 = window.ZMCMove3D, v3 = $('v3'), in3d = false, S = UI.state, Y = null, lang = /^es/i.test(navigator.language || '') ? 'es' : 'en', last = null, wait = null, undo = null, busy = false;
+  var TX = { es: { ph: '¿Cómo giro mi sofá?', ask: 'Preguntar', h: 'Tu mudanza', back: 'Volver a la lista', think: 'Revisando el recorrido…', sizes: 'Probando tamaños…', mean: '¿Quisiste decir…?', not: 'No era eso', thanks: 'Con gusto. Buena mudanza.', undone: 'Listo, quedó como antes.', err: 'No pude revisarlo en este plano.', hint: 'Pregúntame cómo entra algo y te lo muestro aquí.', all: 'Ver entrar todo', door: 'En este plano no se leyó la puerta de entrada, así que no puedo revisar por dónde entran las cosas.' },
+    en: { ph: 'How do I turn my sofa?', ask: 'Ask', h: 'Your move', back: 'Back to the list', think: 'Checking the way in…', sizes: 'Trying sizes…', mean: 'Did you mean…?', not: 'Not that', thanks: 'You are welcome. Have a good move.', undone: 'Done, it is as it was.', err: 'I could not check that on this plan.', hint: 'Ask me how something gets in and I will show you here.', all: 'Move everything in', stop: 'Pause', go: 'Carry on', door: 'No front door was read on this plan, so I cannot check the way in.' } };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }
   function T(k) { return TX[lang][k]; }
 
@@ -18,13 +18,37 @@
   pane.id = 'mv-ask'; pane.hidden = true; back.type = 'button'; back.style.marginTop = '0'; log.setAttribute('role', 'log'); log.setAttribute('aria-live', 'polite');
   var head = el('div', 'mv-h'); head.append(title, back); pane.append(head, log); $('mvP').appendChild(pane);
   list.insertBefore(form, list.querySelector('.mv-l'));
-  function words() { inp.placeholder = T('ph'); inp.setAttribute('aria-label', T('ph')); go.setAttribute('aria-label', T('ask')); title.textContent = T('h'); back.textContent = T('back'); pane.lang = lang; }
+  // the same conversation goes along to the 3D view, where the answers are played in the model itself
+  var side = el('aside', 'v3a'), hi = el('div', 'mva-s'), fit = $('v3fit'); side.id = 'v3a'; if (v3) { side.append(el('b', 'v3a-h'), hi); v3.after(side); }
+  function words() { side.lang = lang; if (v3) side.firstChild.textContent = T('h'); inp.placeholder = T('ph'); inp.setAttribute('aria-label', T('ph')); go.setAttribute('aria-label', T('ask')); title.textContent = T('h'); back.textContent = T('back'); pane.lang = lang; }
   words();
-  function open() { if (form.parentNode !== pane) pane.appendChild(form); UI.panel('ask'); }
-  function close() { list.insertBefore(form, list.querySelector('.mv-l')); UI.panel('list'); }
+  function dock() {
+    if (!v3 || !V3 || in3d === !v3.hidden) return; in3d = !v3.hidden; if (in3d) { side.append(log, form); hello(); } else { pane.append(log); if (log.children.length) { pane.append(form); if (!list.hidden) UI.panel('ask'); } else home(); } }
+  function home() { list.insertBefore(form, list.querySelector('.mv-l')); }
+  function hello() {                                                // before the first question: two pieces of the list to try, and the whole move
+    hi.hidden = !!log.children.length; if (hi.hidden) return; hi.textContent = ''; hi.appendChild(el('p', '', T('hint')));
+    Promise.all([prep(), UI.ready()]).then(function () {
+      if (!S.res || S.res.error || hi.children.length > 1) return; var es = lang === 'es', R = S.order.map(function (i) { return S.rows[i]; }), c = [];
+      ['sofa', 'fridge', 'bed', 'wardrobe', 'piano'].map(function (k) { return R.filter(function (r) { return r.status !== 'no' && r.it.kind === k; })[0]; }).filter(Boolean).slice(0, 2).concat(R.filter(function (r) { return r.status === 'no'; }).slice(0, 1)).forEach(function (r) { var n = Y.nm(r.it, lang); c.push(r.status === 'no' ? { t: es ? '¿Por qué no entra ' + n + '?' : 'Why does ' + n + ' not get in?', k: 'mean', intent: 'why_not', q: Y.parse(Y.nm(r.it, lang, false), lang, S.unit) } : { t: es ? '¿Cómo entra ' + n + '?' : 'How does ' + n + ' get in?', k: 'how', id: r.id, kind: r.it.kind }); });
+      hi.appendChild(chips(c.concat([{ t: T('all'), k: 'whole' }])));
+    }).catch(function (e) { console.warn('Move-in assistant:', e); });
+  }
+  if (v3) new MutationObserver(dock).observe(v3, { attributes: true, attributeFilter: ['hidden'] });
+  if (fit && V3) { fit.addEventListener('click', function () { if (V3.playing()) V3.pause(); else whole(); });
+    V3.onState = function (s) { fit.textContent = s === 'playing' ? '❚❚ ' + TX.en.stop : s === 'paused' ? '▶ ' + TX.en.go : '▶ ' + TX.en.all; fit.classList.toggle('on', !!s); }; V3.onState(''); }
+  // the whole move in the 3D view, and what came of it
+  function whole() { return Promise.all([prep(), UI.ready()]).then(function () { if (!S.res || S.res.error) { hi.hidden = true; return paint(show(''), { text: T(!context().H.entry ? 'door' : 'err') }); } inView(); return V3.all({ lang: lang, done: brief() }); }).catch(function (e) { console.warn('Move-in 3D:', e); }); }
+  function brief() { var o = Y.answer('summary', {}, context(), lang); return o.text + (o.list && o.list.length ? ' ' + o.list[0] : ''); }
+  function inView() { if (matchMedia('(max-width: 900px)').matches) v3.scrollIntoView({ block: 'start', behavior: 'smooth' }); }   // on a phone the answer is under the picture
+  function act3(id, steps, a) {                                     // one piece; its steps light up in the answer as they happen
+    var L = a && steps ? a.querySelectorAll('ol li') : []; inView();
+    V3.play(id, { lang: lang, steps: steps, on: function (i) { L.forEach(function (li, k) { li.classList.toggle('on', k === i); }); if (i >= 0 && L[i] && a === log.lastElementChild && log.scrollHeight > log.clientHeight + 4) { var t = L[i].offsetTop - log.offsetTop; if (t < log.scrollTop || t + L[i].offsetHeight > log.scrollTop + log.clientHeight) log.scrollTop = t - 30; } } }).catch(function (e) { console.warn('Move-in 3D:', e); });
+  }
+  function open() { if (in3d) { hi.hidden = true; return; } if (form.parentNode !== pane) pane.appendChild(form); UI.panel('ask'); }
+  function close() { home(); UI.panel('list'); }
   back.addEventListener('click', close);
   // the list comes back by other ways too (a new plan, the editor): the question box goes with it
-  new MutationObserver(function () { if (!list.hidden && form.parentNode !== list) list.insertBefore(form, list.querySelector('.mv-l')); }).observe(list, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(function () { if (!in3d && !list.hidden && form.parentNode !== list) home(); }).observe(list, { attributes: true, attributeFilter: ['hidden'] });
   form.addEventListener('submit', function (e) { e.preventDefault(); var t = inp.value.trim(); if (!t || busy) return; inp.value = ''; if (matchMedia('(pointer: coarse)').matches) inp.blur(); ask(t); });   // on a phone the keyboard would cover the answer
   inp.addEventListener('focus', function () { prep(); model(); }, { once: true });
 
@@ -63,7 +87,7 @@
   function largest(q) {                                             // tries sizes on the empty home, in a worker of its own
     var x = context(), r = q.kind && S.mineIn ? Y.find(x.rows, q) : null, t = (r ? [r.it.w, r.it.d, r.it.h] : q.T.typ).slice(), n = 0; if (q.said) t = t.map(function (v, i) { return i && q.said[i] || v; });
     var sc = S.scene || S.sample, k = q.T.kind, lo = Math.max(0.2, q.T.typ[0] * 0.4), hi = Math.min(4, q.T.typ[0] * (/^(fridge|washer|bed|chair|armchair)$/.test(k) ? 1.6 : 2)), want = { bed: 'bed', wardrobe: 'bed', desk: 'bed', nightstand: 'bed', dresser: 'bed', fridge: 'kitchen', washer: 'kitchen' }[k] || 'living';
-    if (W) W.terminate(); W = new Worker(DIR + 'movein.js?v=3');
+    if (W) W.terminate(); W = new Worker(DIR + 'movein.js?v=4');
     var test = function (w) { return new Promise(function (ok, no) { W.onmessage = function (e) { var m = e.data; if (m.done) ok(m.done.rows[0] && !/^(no|up)$/.test(m.done.rows[0].status)); else if (m.fail) no(new Error(m.fail)); }; W.onerror = no; W.postMessage({ job: ++n, scene: sc, items: [{ name: k, kind: k, w: w, d: t[1], h: t[2], room: q.room || q.T.room || '', want: want }], opt: Object.assign({ quick: true }, x.build) }); }); };
     var cut = function (v) { return Math.round(v * 20) / 20; };
     return test(cut(hi)).then(function (ok) { if (ok) return { w: cut(hi), more: true };
@@ -85,10 +109,16 @@
     a.textContent = ''; if (o.text) a.appendChild(el('p', '', o.text)); a.lang = lang;
     [['steps', 'ol'], ['list', 'ul']].forEach(function (k) { if (!o[k[0]] || !o[k[0]].length) return; var l = el(k[1]); o[k[0]].forEach(function (t) { l.appendChild(el('li', '', t)); }); a.appendChild(l); });
     if (o.after) a.appendChild(el('p', 'mva-n', o.after));
-    if (o.chips && o.chips.length) { var c = el('div', 'mva-c'); o.chips.forEach(function (x) { var b = el('button', '', x.t); b.type = 'button'; b.addEventListener('click', function () { if (!busy) press(x); }); c.appendChild(b); }); a.appendChild(c); }
+    if (o.chips && o.chips.length) a.appendChild(chips(o.chips, a));
     see(a);
   }
-  function press(x) {
+  function chips(A, a) { var c = el('div', 'mva-c'); A.forEach(function (x) { var b = el('button', '', x.t); b.type = 'button'; b.addEventListener('click', function () { if (!busy) press(x, a); }); c.appendChild(b); }); return c; }
+  function press(x, from) {
+    if (in3d) {
+      if (x.k === 'play') return act3(x.id, x.steps !== false, from); if (x.k === 'whole') return whole();
+      if (x.k === 'spot') { var n = show(x.t); return UI.spot(x.id).then(function () { var r = S.rows[x.id]; paint(n, r ? Y.answer('where', { kind: r.it.kind, T: Y.of(r.it), size: [r.it.w, r.it.d, r.it.h] }, context(), lang) : { text: T('err') }); if (r) act3(x.id); }); }
+      if (/^(way|things|made)$/.test(x.k)) { V3.leave(); document.querySelector('.zs-side [data-tab="model"]').click(); }   // these open in the Move-in panel
+    }
     var say = { how: 'how_in', max: 'max_size', all: 'summary', meas: 'measure' }[x.k];
     if (say) return ask(x.t, { intent: say, kind: x.kind, id: x.id });
     if (x.k === 'say') return ask(x.say); if (x.k === 'pick') return ask(x.t, { intent: wait && wait.intent || 'how_in', kind: x.kind }); if (x.k === 'mean') return ask(x.t, { intent: x.intent, q: x.q });
@@ -131,9 +161,18 @@
         if (changed) { var es = lang === 'es'; o.text = Y.cap(Y.nm({ name: es ? q.T.es : q.T.en, kind: q.kind }, lang, false)) + (es ? ' de ' : ', ') + Y.size(q.size, S.unit) + (q.guess ? (es ? ' (completé con medidas típicas)' : ' (the rest filled in with typical sizes)') : '') + '. ' + o.text; o.chips.push(Y.chip(lang, 'undo')); }
         if (o.act === 'remove') { keep(); var id = o.id, L = S.items.filter(function (i) { return !i.err; }), i = L.findIndex(function (x) { return x.id === id; }), t = undo.text.split('\n'); t.splice(i, 1); last = null; if (!t.length) o.text += lang === 'es' ? ' Era lo último de tu lista, así que vuelven las cosas de ejemplo.' : ' It was the last thing on your list, so the sample things are back.'; UI.set(t.join('\n'), null); o.chips.push(Y.chip(lang, 'undo')); }
         if (!f.intent && g && !o.none && !w0) o.chips.push({ t: T('not'), k: 'not', g: g, was: intent, q: q });
+        if (in3d) {
+          o.chips.forEach(function (c) { if (c.k === 'play') { c.t = Y.chip(lang, 'again').t; c.steps = !!o.steps.length; } });
+          if (o.id != null && S.rows[o.id] && /^(fits|why_not|how_in)$/.test(intent) && !o.chips.some(function (c) { return c.k === 'play'; })) o.chips.push(Y.chip(lang, 'again', { k: 'play', id: o.id, steps: false }));
+          if (/^(summary|order)$/.test(intent) || (intent === 'play' && o.id == null)) o.chips.unshift(Y.chip(lang, 'whole'));
+          paint(a, o); if (o.act === 'spot') { UI.spot(o.id).then(function () { act3(o.id); }); return; } if (o.act === 'made') return press({ k: 'made', id: o.id });
+          if (o.id != null && S.rows[o.id] && /^(how_in|fits|why_not|where|play)$/.test(intent)) act3(o.id, /^(how_in|play)$/.test(intent), a); else if (intent === 'play' && o.id == null && !o.ask) whole();
+          return;
+        }
         paint(a, o); if (o.act === 'play') press({ k: 'play', id: o.id }); if (o.act === 'spot') press({ k: 'spot', id: o.id }); if (o.act === 'made') UI.made(o.id);
       });
     }).catch(function (e) { console.error('Move-in assistant:', e); paint(a, { text: T('err') }); }).then(function () { busy = false; });
   }
+  dock();
   window.ZMCMoveAsk = { ask: ask };
 })();

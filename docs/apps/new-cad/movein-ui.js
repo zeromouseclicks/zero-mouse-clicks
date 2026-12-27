@@ -88,7 +88,7 @@
     var job = ++S.job;
     return new Promise(function (res, rej) {
       if (drop) drop(null); drop = res; if (W) W.terminate();      // a new question: drop the one before
-      try { W = new Worker('/apps/new-cad/movein.js?v=3'); } catch (e) { W = null; }
+      try { W = new Worker('/apps/new-cad/movein.js?v=4'); } catch (e) { W = null; }
       var data = { job: job, scene: sc, items: items, opt: opt };
       if (!W) return setTimeout(function () { try { res(window.ZMCMove.simulate(sc, items, Object.assign({ onRow: onStep }, opt))); } catch (e) { rej(e); } }, 30);
       W.onmessage = function (e) { var m = e.data; if (m.job !== S.job) return; if (m.step) onStep(m.step); else if (m.done) res(m.done); else rej(new Error(m.fail)); };
@@ -218,7 +218,7 @@
   }
   var started = null;
   function start() {
-    return started || (started = Promise.all([fetch('/apps/new-cad/sample-home.json?v=2').then(function (r) { return r.json(); }), script('/app/view3d.js?v8', 'ZMC3D'), script('/apps/new-cad/movein.js?v=3', 'ZMCMove'), script('/apps/new-cad/movein-view.js?v=2', 'ZMCMoveView')]).then(function (a) {
+    return started || (started = Promise.all([fetch('/apps/new-cad/sample-home.json?v=2').then(function (r) { return r.json(); }), script('/app/view3d.js?v10', 'ZMC3D'), script('/apps/new-cad/movein.js?v=4', 'ZMCMove'), script('/apps/new-cad/movein-view.js?v=4', 'ZMCMoveView')]).then(function (a) {
       S.sample = a[0]; S.mineIn = !!get(KEY).trim();
       return window.ZMCMoveView.create($('mvG'), { onLost: function () { noPicture(); caption(S.res ? total() : 'The 3D picture stopped, but the check goes on in the list.'); S.tok++; if (!S.res) run(true); }, onFrame: function (t) { var e = $('mvN'); if (!t) { e.hidden = true; return; } e.hidden = false; if (t.stuck && S.told !== t.row) { S.told = t.row; caption(cap(t.row.it.name) + ': ' + lowerFirst(whyNot(t.row)), 'no'); } e.className = 'mv-tag' + (t.stuck ? ' no' : ''); e.style.left = (t.x * 100) + '%'; e.style.top = (t.y * 100) + '%'; e.textContent = cap(t.row.it.name) + (t.row.part ? ' · ' + t.row.part : ''); } }).then(function (v) { S.view = v; }, noPicture);
     }).then(function () { return true; }));

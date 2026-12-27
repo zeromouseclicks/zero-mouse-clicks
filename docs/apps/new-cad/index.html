@@ -493,7 +493,7 @@
     <button type="button" class="on" id="v3house">Dollhouse</button>
     <span id="v3rooms"></span>
     <span class="v3s"></span>
-    <button type="button" id="v3fit" title="Every piece you own, followed from the hall to its place">Will my furniture fit?</button>
+    <button type="button" id="v3fit" title="Every piece, from the hall to its place">&#9654; Move everything in</button>
     <button type="button" id="v3pano" title="A 360° photo of every space, for Facebook, Google Photos or any 360° viewer">360° photos</button>
     <button type="button" id="v3vid" title="Records the walk-through as a video to send on WhatsApp or post with a listing">Save video</button>
     <button type="button" id="v3glb" title="For Blender, SketchUp, Revit or a world generator">Download 3D (GLB)</button>
@@ -568,7 +568,7 @@
         <p class="sub" id="sum"></p>
         <ul class="rooms mono" id="rooms"></ul>
         <div class="smpn" id="smpn" hidden>
-          <p><b>This is the sample.</b> It was drawn beforehand, so it opens at once. Look around:</p>
+          <p><b>This is the sample.</b> It was drawn beforehand and checked by hand, so it opens at once. Look around:</p>
           <div class="smpb"><button type="button" data-do="sheets">Sheets</button><button type="button" data-do="3d">3D</button><button type="button" data-do="model">Move-in</button></div>
           <p><button type="button" class="lnk" id="smpLive">Watch New CAD draw it</button> (about a minute), or <a href="/img/brochure.jpg" download="sample-brochure.jpg">save the brochure</a> and drop it yourself.</p>
         </div>
@@ -1071,7 +1071,7 @@
   function v3load() {
     if (window.ZMC3D) return Promise.resolve(window.ZMC3D);
     if (v3js) return v3js;
-    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v8'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
+    v3js = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/app/view3d.js?v10'; s.onload = function () { res(window.ZMC3D); }; s.onerror = rej; document.head.appendChild(s); });
     v3js.catch(function () { v3js = null; });
     return v3js;
   }
@@ -1583,8 +1583,8 @@
       if (busy || smp.disabled) return Promise.resolve(false);
       if (!doneBox.hidden) $('again').click();
       smp.disabled = true; say('Opening the sample…');
-      return Promise.all([grab('/img/brochure.jpg'), fetch(SMP + 'summary.json?v=1').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-        fetch(SMP + 'plan-set.pdf?v=1').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })]).then(function (a) {
+      return Promise.all([grab('/img/brochure.jpg'), fetch(SMP + 'summary.json?v=2').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+        fetch(SMP + 'plan-set.pdf?v=2').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })]).then(function (a) {
         areaIn.value = ''; pick(new File([a[0]], 'sample-brochure.jpg', { type: 'image/jpeg' })); say(''); smp.disabled = false;
         show({ pdf: a[2], summary: a[1], sample: true }); return true;
       }).catch(function () { smp.disabled = false; say('The sample could not load. Check the connection and try again.', true); return false; });
@@ -1765,11 +1765,12 @@
 </script>
 <script src="/howto.js?v=2" defer></script>
 <script src="/apps/tour.js?v=2" defer></script>
-<script src="/apps/new-cad/cad.js?v=6" defer></script>
+<script src="/apps/new-cad/cad.js?v=7" defer></script>
 <script src="/apps/new-cad/webmcp.js?v=3" defer></script>
 <script src="/apps/new-cad/tomeasure.js?v=1" defer></script>
-<script src="/apps/new-cad/movein-ui.js?v=3" defer></script>
-<script src="/apps/new-cad/movein-ask.js?v=1" defer></script>
+<script src="/apps/new-cad/movein-ui.js?v=5" defer></script>
+<script src="/apps/new-cad/movein-3d.js?v=1" defer></script>
+<script src="/apps/new-cad/movein-ask.js?v=3" defer></script>
 <script src="/app/quote.js?v4" defer></script>
 <script src="/apps/handoff.js?v=1" defer></script>
 </body>

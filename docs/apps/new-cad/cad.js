@@ -249,7 +249,6 @@
   });
 
   // the move-in: open it from the 3D view, and look at the plan as it was read
-  if ($('v3fit')) $('v3fit').addEventListener('click', actions.movein);
   var rb = $('mvRead'), rt = document.documentElement;
   function asRead(on) { rt.classList.toggle('asread', on); if (rb) rb.setAttribute('aria-pressed', on); }
   if (rb) rb.addEventListener('click', function () { asRead(!rt.classList.contains('asread')); });
