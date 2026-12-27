@@ -88,7 +88,7 @@
     var job = ++S.job;
     return new Promise(function (res, rej) {
       if (drop) drop(null); drop = res; if (W) W.terminate();      // a new question: drop the one before
-      try { W = new Worker('/apps/new-cad/movein.js?v=2'); } catch (e) { W = null; }
+      try { W = new Worker('/apps/new-cad/movein.js?v=3'); } catch (e) { W = null; }
       var data = { job: job, scene: sc, items: items, opt: opt };
       if (!W) return setTimeout(function () { try { res(window.ZMCMove.simulate(sc, items, Object.assign({ onRow: onStep }, opt))); } catch (e) { rej(e); } }, 30);
       W.onmessage = function (e) { var m = e.data; if (m.job !== S.job) return; if (m.step) onStep(m.step); else if (m.done) res(m.done); else rej(new Error(m.fail)); };
@@ -116,7 +116,7 @@
       if (tok !== S.tok) return null; S.res = r; r.rows.forEach(function (q) { var o = S.rows[q.id]; if (o) { o.works = q.works; o.need = q.need; } }); S.furn = r.rows.filter(function (q) { return q.spot && q.status !== 'no'; }); next(); return r;
     }).catch(function (e) { if (tok !== S.tok) return null; S.fail = String(e && e.message || e); console.error('move-in:', S.fail); caption('The move could not be checked on this plan.', 'no'); next(); return null; });
     play(tok, quiet || calm || !S.view);
-    return done;
+    return (S.last = done);
   }
   function seen(id) { var r = S.rows[id]; if (r) r.shown = true; list(); if (!S.view) flat(); }
   function play(tok, quiet) {
@@ -167,7 +167,7 @@
 
   // ---------- the person's own things ----------
   var K = function () { return S.unit === 'in' ? 0.0254 : 0.01; };
-  function panel(p) { ['list', 'edit', 'made'].forEach(function (x) { $('mv-' + x).hidden = x !== p; }); }
+  function panel(p) { ['list', 'edit', 'made', 'ask'].forEach(function (x) { var e = $('mv-' + x); if (e) e.hidden = x !== p; }); }
   function num(v) { var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? n : 0; }
   function line(q) {
     var li = document.createElement('li'), rooms = (S.scene || S.sample).rooms.filter(function (r) { return !r.ext && r.poly; });
@@ -218,7 +218,7 @@
   }
   var started = null;
   function start() {
-    return started || (started = Promise.all([fetch('/apps/new-cad/sample-home.json?v=2').then(function (r) { return r.json(); }), script('/app/view3d.js?v8', 'ZMC3D'), script('/apps/new-cad/movein.js?v=2', 'ZMCMove'), script('/apps/new-cad/movein-view.js?v=2', 'ZMCMoveView')]).then(function (a) {
+    return started || (started = Promise.all([fetch('/apps/new-cad/sample-home.json?v=2').then(function (r) { return r.json(); }), script('/app/view3d.js?v8', 'ZMC3D'), script('/apps/new-cad/movein.js?v=3', 'ZMCMove'), script('/apps/new-cad/movein-view.js?v=2', 'ZMCMoveView')]).then(function (a) {
       S.sample = a[0]; S.mineIn = !!get(KEY).trim();
       return window.ZMCMoveView.create($('mvG'), { onLost: function () { noPicture(); caption(S.res ? total() : 'The 3D picture stopped, but the check goes on in the list.'); S.tok++; if (!S.res) run(true); }, onFrame: function (t) { var e = $('mvN'); if (!t) { e.hidden = true; return; } e.hidden = false; if (t.stuck && S.told !== t.row) { S.told = t.row; caption(cap(t.row.it.name) + ': ' + lowerFirst(whyNot(t.row)), 'no'); } e.className = 'mv-tag' + (t.stuck ? ' no' : ''); e.style.left = (t.x * 100) + '%'; e.style.top = (t.y * 100) + '%'; e.textContent = cap(t.row.it.name) + (t.row.part ? ' · ' + t.row.part : ''); } }).then(function (v) { S.view = v; }, noPicture);
     }).then(function () { return true; }));
@@ -233,6 +233,10 @@
   function home(sc) { S.scene = sc; S.own = true; S.alt = {}; panel('list'); return start().then(function () { return run(); }); }
   window.ZMCMoveUI = {
     home: home, edit: function () { start().then(edit); }, state: S,
+    // for the assistant (movein-ask.js): the same buttons, and a new list of things without leaving the conversation
+    ready: function () { return start().then(function () { if (!S.tok) run(); return S.last; }); }, panel: panel, build: build, again: again,
+    made: function (id) { made(S.rows[id]); }, spot: function (id) { S.alt[id] = (S.alt[id] || 0) + 1; return run(true); },
+    set: function (text, b) { if (text != null) { put(KEY, text); S.mineIn = !!text.trim(); S.alt = {}; } if (b) put(BKEY, Object.keys(b).length ? JSON.stringify(b) : ''); pause(false); return run(); },
     // for the 3D view: the person's own pieces, where the simulator put them
     furn: function (sc) { return S.mineIn && S.scene === sc && S.res ? S.furn.map(function (q) { return { k: q.it.kind === 'other' ? 'box' : q.it.kind, x: q.spot.x, y: q.spot.y, a: q.spot.a, w: q.it.w, d: q.it.d, h: q.it.h, mine: true, ok: true }; }).concat((S.kit || sc.furn || []).filter(function (f) { return /^(counter|toilet|lavatory|bathtub|shower|sink|cooktop)$/.test(f.k); })) : null; },
     // for AI agents: the same check, in words

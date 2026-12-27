@@ -1,0 +1,69 @@
+text	intent	fmt
+El sofá está enorme, ¿qué hacemos para entrarlo?	how_in	none
+¿la cama va de canto o plana?	how_in	none
+cuál es el mejor modo de llevar el armario hasta el cuarto	how_in	none
+I'm stuck at the door with the couch, now what	how_in	none
+do I need to lay the fridge down to get it in	how_in	none
+explain the moves for the queen mattress	how_in	none
+¿con qué lado por delante entra el escritorio?	how_in	none
+una nevera side by side de 91 x 75 x 178	fits	none
+¿mi piano pasaría por esa puerta?	fits	none
+¿y si compro la mesa de 1,60?	fits	none
+the new sofa is 98 inches, is that a problem	fits	none
+will my wardrobe clear the bedroom door	fits	none
+55 inch tv	fits	none
+king bed for the main bedroom	fits	none
+¿qué largo de sofá no me puedo pasar?	max_size	none
+dígame la lavadora más ancha que cabe	max_size	none
+what's the longest sectional that'll go through	max_size	none
+bookcase max height	max_size	none
+¿qué fue lo que falló con el clóset?	why_not	none
+el armario dice que no entra, ¿por?	why_not	none
+what makes the wardrobe not fit	why_not	none
+where's the wardrobe getting caught	why_not	none
+¿dónde terminó la lavadora?	where	none
+muéstrame en qué sitio va la mesa de comedor	where	none
+best wall for the tv	where	none
+where should the crib stand	where	none
+¿no se puede correr la cama para el otro lado?	other_spot	none
+prefiero el escritorio en otra esquina	other_spot	none
+try a new position for the wardrobe	other_spot	none
+¿le bajo las patas al comedor?	take_apart	none
+hay que desatornillar la cama?	take_apart	none
+should I pull the legs off the sofa	take_apart	none
+what comes apart and what stays whole	take_apart	none
+¿qué medidas te doy?	measure	none
+voy a ver el apto mañana, qué le mido	measure	none
+what sizes should I note down at the viewing	measure	none
+¿la nevera sube en el ascensor?	way_up	none
+mi escalera es de 95 centímetros	way_up	none
+hall outside is 4 feet wide	way_up	none
+can the bed go up the stairwell	way_up	none
+¿cuánto espacio deja la puerta de la cocina?	door_size	none
+how big is the opening at the entrance	door_size	none
+qué tan anchas son las puertas	door_size	none
+¿de cuántos metros cuadrados es esto?	room_size	none
+how much floor does the main bedroom have	room_size	none
+¿qué bajo primero del camión?	order	none
+what's the smartest order for the furniture	order	none
+el colchón va antes o después del armario	order	none
+¿me cupo todo?	summary	none
+cuáles muebles tienen problema	summary	none
+does the whole lot fit	summary	none
+what will I have to leave behind	summary	none
+quiero que me fabriquen un sofá que pase	made	none
+can you draw me a desk that will go through	made	none
+repite la nevera por favor	play	none
+show the bed again	play	none
+¿puedo cargar los planos de mi casa nueva?	own_plan	none
+I want to check my real apartment	own_plan	none
+el piano se va para donde mi mamá, bórralo	remove	none
+we're leaving the bookcase behind, delete it	remove	none
+¿qué más sabes hacer?	help	none
+how do you work	help	none
+¿dónde venden cajas de cartón?	none	none
+¿aceptan gatos en el edificio?	none	none
+cuéntame algo divertido	none	none
+what's the best mover in town	none	none
+turn on the lights	none	none
+how old is this building	none	none

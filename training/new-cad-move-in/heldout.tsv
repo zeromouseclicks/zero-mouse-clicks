@@ -1,0 +1,117 @@
+text	intent	fmt
+Tengo un sofá grande y la puerta es angosta, ¿cómo lo volteo?	how_in	none
+cómo le hago para que el sofá pase	how_in	none
+¿la nevera se entra parada o acostada?	how_in	none
+dime paso a paso cómo meter el colchón	how_in	none
+de qué forma paso el escritorio por la puerta del cuarto	how_in	none
+como girar mi sofa para que entre al apartamento	how_in	none
+What's the right angle to get my couch past the front door?	how_in	none
+walk me through getting the mattress inside	how_in	none
+do we stand the sofa on its end?	how_in	none
+how would two people bring the wardrobe in	how_in	none
+couch won't go straight in, how do I twist it	how_in	none
+how to get fridge into kitchen	how_in	none
+¿Será que mi nevera de 90 pasa?	fits	none
+estoy pensando en comprar una lavadora de 68 cm, ¿me cabe?	fits	none
+sofá 2.30 x 1 x 0.80	fits	none
+tengo una mesa de 1,80 por 90	fits	none
+¿un piano cabría en la sala?	fits	none
+la cama king me entra al cuarto?	fits	none
+would a 36 inch fridge make it through my door	fits	none
+I'm eyeing a 90 inch sofa, ok for this place?	fits	none
+queen bed in bedroom 2?	fits	none
+desk 55 x 28 x 30 in	fits	none
+can the treadmill get in	fits	none
+is an 84 inch couch too long	fits	none
+¿Qué sofá me recomiendas por tamaño, el más grande posible?	max_size	none
+hasta de cuántos centímetros puedo comprar la nevera	max_size	none
+¿cuál sería el largo máximo de un sofá aquí?	max_size	none
+what's the widest fridge I could buy	max_size	none
+how long a sofa can I get away with	max_size	none
+maximum bed size for this apartment	max_size	none
+biggest wardrobe possible	max_size	none
+¿por qué me dice que el armario no entra?	why_not	none
+explícame qué pasa con el armario, sale una equis	why_not	none
+en qué parte se queda pegado el sofá	why_not	none
+what's wrong with the wardrobe	why_not	none
+why can't the wardrobe come in	why_not	none
+how far off is the wardrobe from fitting	why_not	none
+¿y la nevera en qué lado de la cocina queda?	where	none
+dónde me conviene poner el escritorio	where	none
+where's the bed supposed to go	where	none
+which room did the bookcase end up in	where	none
+¿en qué cuarto pongo la cama grande?	where	none
+no, mejor pon el sofá contra la otra pared	other_spot	none
+busca otra ubicación para la cama	other_spot	none
+can we try the sofa on the opposite wall	other_spot	none
+move the desk to a different place	other_spot	none
+me gustaría ver el sofá en otra posición	other_spot	none
+¿me toca desbaratar la cama?	take_apart	none
+¿el escritorio entra sin quitarle nada?	take_apart	none
+hay que sacar la puerta del marco?	take_apart	none
+do the table legs need to come off	take_apart	none
+can the bed go in assembled	take_apart	none
+what has to be unscrewed before the move	take_apart	none
+¿qué datos debo tomar cuando visite el apartamento?	measure	none
+antes de ir a la tienda, qué mido	measure	none
+¿con cinta métrica qué reviso?	measure	none
+what should I bring a tape measure for	measure	none
+which dimensions matter before I order a sofa	measure	none
+how do I measure a door properly	measure	none
+el ascensor es chiquito, ¿ahí cabe el sofá?	way_up	none
+la escalera tiene 90 cm	way_up	none
+¿qué toca subir por las escaleras?	way_up	none
+pasillo de 1.20	way_up	none
+will the mattress fit inside the lift	way_up	none
+the stairwell is 40 inches wide	way_up	none
+there's no elevator in my building	way_up	none
+¿de qué ancho es la entrada?	door_size	none
+cuánto tiene la puerta del baño	door_size	none
+dime el ancho de las puertas	door_size	none
+how much clearance does the front door have	door_size	none
+bathroom door width?	door_size	none
+front door dimensions	door_size	none
+¿cuántos metros tiene la sala?	room_size	none
+qué dimensiones tiene mi cuarto	room_size	none
+how many square feet is the living room	room_size	none
+bedroom 2 dimensions	room_size	none
+is the kitchen big? how big	room_size	none
+¿con cuál mueble empiezo?	order	none
+qué se debe entrar antes, la cama o el sofá	order	none
+what should the movers carry in first	order	none
+which one goes in last	order	none
+¿cuál es el orden correcto para meter los muebles?	order	none
+entonces, ¿qué se queda afuera?	summary	none
+¿todo lo que tengo entra?	summary	none
+cómo quedó la revisión, entra todo o no	summary	none
+so what's not going to fit	summary	none
+is all of it going in	summary	none
+quick recap please	summary	none
+¿me pueden hacer un armario que sí entre?	made	none
+necesito un sofá por partes, a medida	made	none
+diseño a la medida para la biblioteca	made	none
+could I build a wardrobe that fits instead	made	none
+I'd like a custom-made bookcase	made	none
+quiero volver a ver el sofá entrando	play	none
+pon la animación de la nevera	play	none
+let me watch the sofa again	play	none
+replay	play	none
+¿cómo hago esto con el plano de mi apto?	own_plan	none
+yo tengo otro apartamento, cómo lo pongo	own_plan	none
+can I try this with my own floor plan	own_plan	none
+where do I add my brochure	own_plan	none
+quita la mesa de centro	remove	none
+al final no me llevo el piano	remove	none
+take the desk off the list	remove	none
+I'm not taking the dresser	remove	none
+¿en qué me puedes ayudar?	help	none
+hola!	help	none
+what kind of things can I ask you	help	none
+hi there	help	none
+¿cuánto cobran por el trasteo?	none	none
+recomiéndame una pizzería	none	none
+se me dañó la nevera, quién la arregla	none	none
+what's a good brand of mattress	none	none
+how much is rent there	none	none
+asdf qwer	none	none
+who is the president	none	none
