@@ -65,6 +65,99 @@
     return { mat: mat, put: put, piece: piece, fixture: fixture };
   }
 
+  // ---------- carrying: a piece along the way movein.js found. Used here and in the 3D view (movein-3d.js) ----------
+  // o: { things, marks: groups to draw in, piece(it, part): a piece standing on y = 0, changed(), wake(), leaves(shown) }
+  function mover(o) {
+    var things = o.things, marks = o.marks, act = null, shown = {}, INK = 0x9fd0ff, RED = 0xff5a52;
+    var X = null, yaw = function (a) { return new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a); };
+    function cube() {                                             // the 24 ways a box can sit square
+      if (X) return X; X = []; var ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], v = function (a, s) { return new T.Vector3(a[0] * s, a[1] * s, a[2] * s); };
+      for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) if (i !== j) [1, -1].forEach(function (s) { [1, -1].forEach(function (t) { var x = v(ax[i], s), y = v(ax[j], t); X.push({ x: i, y: j, q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, x.clone().cross(y))) }); }); });
+      return X;                                                   // x, y: the world axis the piece's own width and height point to
+    }
+    var SIT = [[0, 1], [0, 2], [1, 0]];                           // pose -> where its width and height go: standing; on its back; on its end
+    function plan(row) {                                          // the turning of the piece at every point, worked back from how it ends up
+      var L = row.legs, out = [], nextQ = yaw((row.spot ? row.spot.a : 0) * Math.PI / 180);
+      for (var k = L.length - 1; k >= 0; k--) {
+        var P = L[k].pts, e = P[P.length - 1][2], end = null;
+        if (k === L.length - 1 && row.status !== 'no') end = nextQ.clone();
+        else { var best = 9; cube().forEach(function (c) { if (c.x !== SIT[L[k].p][0] || c.y !== SIT[L[k].p][1]) return; var q = yaw(e).multiply(c.q), a = q.angleTo(nextQ); if (a < best) { best = a; end = q; } }); }
+        (function (end, e) { out.unshift({ pts: P, at: function (th) { return yaw(th - e).multiply(end); } }); })(end, e);
+        nextQ = out[0].at(P[0][2]);
+      }
+      // one timeline: straight stretches, turns and tilts
+      var seg = [], time = 0;
+      out.forEach(function (l, k) {
+        if (k) { var a = out[k - 1], p = a.pts[a.pts.length - 1], n = l.pts[0]; seg.push({ t0: time, d: 0.75, p: p, n: n, q0: a.at(p[2]), q1: l.at(n[2]), tilt: true, leg: k }); time += 0.75; }
+        for (var i = 1; i < l.pts.length; i++) { var u = l.pts[i - 1], v = l.pts[i], d = Math.max(Math.hypot(v[0] - u[0], v[1] - u[1]) / 1.7, Math.abs(v[2] - u[2]) / 1.9, 0.02); seg.push({ t0: time, d: d, p: u, n: v, l: l, leg: k, k: i }); time += d; }
+      });
+      var sum = time || 0.01, want = Math.max(1.6, Math.min(5.2, sum));
+      return { seg: seg, len: sum, time: want };
+    }
+    // the same timeline, step by step: a moment to read each one, then its part of the way
+    function pace(p, ends) {
+      var t = 0, w = 0, lastAt = -1; ends.forEach(function (e, i) { if (e) lastAt = i; });
+      return ends.map(function (e, i) {
+        var s = e && p.seg.filter(function (q) { return !q.tilt && q.leg === e.leg && q.k === e.k; })[0], tl = e && !s && p.seg.filter(function (q) { return q.tilt && q.leg === e.leg; })[0];
+        var to = Math.max(w, i === lastAt ? p.len : s ? s.t0 + s.d * e.f : tl ? tl.t0 + tl.d : w), z = { a: w, b: to, t1: t + 1.1 }; z.t2 = z.t1 + (to - w < 0.02 ? 1.3 : Math.max(1.6, (to - w) * 1.5)); t = z.t2; w = to; return z;
+      });
+    }
+    var m4 = null;
+    function pose(g, dims, x, y, q) {                             // stand it on the floor however it is turned
+      m4 = m4 || new T.Matrix4(); m4.makeRotationFromQuaternion(q); var e = m4.elements, hy = (Math.abs(e[1]) * dims.w + Math.abs(e[5]) * dims.h + Math.abs(e[9]) * dims.d) / 2;
+      g.position.set(x, hy + g.userData.up, -y); g.quaternion.copy(q);
+    }
+    function holder(it, part, dims) { var g = new T.Group(), b = o.piece(Object.assign({}, it, part ? dims : {}), part); b.position.y = -(part ? dims.h : it.h) / 2; g.add(b); g.userData.up = 0; return g; }
+    function tint(g, c, a) { g.traverse(function (m) { if (!m.isMesh) return; if (!m.userData.m) { m.userData.m = m.material; m.material = m.material.clone(); } if (m.material.emissive) { m.material.emissive.set(c || 0); m.material.emissiveIntensity = a || 0; } if (!a) { m.material = m.userData.m; m.userData.m = null; } }); }
+    function fade(g, a) { g.traverse(function (m) { if (!m.isMesh) return; if (!m.userData.m) { m.userData.m = m.material; m.material = m.material.clone(); } m.material.transparent = a < 1; m.material.opacity = a; }); }
+    function outline(x, y, u, v, th, c, op, yy) {
+      var P = root.ZMCMove.boxAt(x, y, u, v, th), g = new T.BufferGeometry().setFromPoints(P.map(function (p) { return new T.Vector3(p[0], yy || 0.012, -p[1]); }));
+      return new T.LineLoop(g, new T.LineBasicMaterial({ color: c, transparent: true, opacity: op }));
+    }
+    function doorFrame(d, H, c) {                                 // the opening it does not pass, at its real height
+      var g = new T.Group(), m = new T.MeshBasicMaterial({ color: c }), r = 0.02, b = function (al, z, la, lz) { var q = new T.Mesh(new T.BoxGeometry(d.h ? la : r * 2, lz, d.h ? r * 2 : la), m); q.position.set(d.h ? al : d.m, z, d.h ? -d.m : -al); g.add(q); };
+      b(d.a, H / 2, r * 2, H); b(d.b, H / 2, r * 2, H); b((d.a + d.b) / 2, H, d.b - d.a + r * 2, r * 2); return g;
+    }
+    function settle(row) {                                        // in its place, whole
+      drop(row.id); if (!row.spot) return;
+      if (row.status === 'no') { var gh = outline(row.spot.x, row.spot.y, row.it.w, row.it.d, row.spot.a * Math.PI / 180, RED, 0.9); gh.userData.id = row.id; things.add(gh); shown[row.id] = gh; o.changed(); return; }
+      var g = holder(row.it, '', row.it); g.userData.up = 0; pose(g, row.it, row.spot.x, row.spot.y, yaw(row.spot.a * Math.PI / 180)); things.add(g); shown[row.id] = g; g.userData.id = row.id; o.changed();
+    }
+    function drop(id) { if (shown[id]) { things.remove(shown[id]); delete shown[id]; } o.changed(); }
+    function clearAct() { if (act) { things.remove(act.g); marks.clear(); o.leaves(true); var a = act; act = null; a.done(false); o.changed(); } }
+    // guide: { ends: where each step of the way in ends, on: called when one starts }. Without it, one smooth run
+    function carry(row, height, guide) {                          // resolves true at the end, false if it was cut short
+      clearAct(); drop(row.id); marks.clear();
+      if (!row.legs || !row.legs.length) { settle(row); return Promise.resolve(true); }
+      return new Promise(function (res) {
+        var dims = row.dims, g = holder(row.it, row.part, dims), p = plan(row); g.userData.up = 0.03; tint(g, INK, 0.16); things.add(g); o.leaves(row.fix !== 'door');
+        act = { row: row, g: g, plan: p, dims: dims, t: 0, trail: 0, done: res, stuck: row.status === 'no', H: height || 2.1, phase: 'go', guide: guide && guide.ends.length ? guide : null, now: -1 }; if (act.guide) act.pace = pace(p, guide.ends); step(0); o.wake();
+      });
+    }
+    function step(dt) {
+      var A = act; if (!A) return; A.t += dt; o.changed();
+      if (A.phase === 'go') {
+        var f, w; if (A.guide) { var G = A.pace, n = 0; while (n < G.length - 1 && A.t >= G[n].t2) n++; var z0 = G[n]; w = z0.a + (z0.b - z0.a) * ease(Math.min(1, Math.max(0, (A.t - z0.t1) / (z0.t2 - z0.t1)))); f = A.t >= G[G.length - 1].t2 ? 1 : 0; if (n !== A.now) { A.now = n; A.guide.on(n); } }
+          else { f = Math.min(1, A.t / A.plan.time); w = (ease(f) * 0.35 + f * 0.65) * A.plan.len; }
+          var S2 = A.plan.seg, i = 0; while (i < S2.length - 1 && w >= S2[i + 1].t0) i++;
+        var q = S2[i]; if (q) {
+          var k = Math.min(1, Math.max(0, (w - q.t0) / q.d)), x = q.p[0] + (q.n[0] - q.p[0]) * k, y = q.p[1] + (q.n[1] - q.p[1]) * k, th = q.p[2] + (q.n[2] - q.p[2]) * k, Q = q.tilt ? q.q0.clone().slerp(q.q1, ease(k)) : q.l.at(th);
+          pose(A.g, A.dims, x, y, Q); A.x = x; A.y = y; A.Q = Q;
+          if (!q.tilt && (w - A.trail > 0.32 || !A.trail)) { A.trail = w || 0.001; var L = A.row.legs, li = A.plan.seg.slice(0, i + 1).filter(function (z) { return z.tilt; }).length; marks.add(outline(x, y, L[li].u, L[li].v, th, 0x2b7cc4, 0.6)); }
+        }
+        if (f >= 1) {
+          A.t = 0;
+          if (A.stuck) { A.phase = 'stuck'; tint(A.g, RED, 0.45); var y0 = A.row.why; if (y0 && y0.door) marks.add(doorFrame(y0.door, A.H, RED)); }
+          else { A.phase = 'set'; A.g.userData.up = 0; }
+        }
+      } else if (A.phase === 'stuck') {
+        var z = A.t < 0.9 ? Math.sin(A.t * 24) * 0.035 * (1 - A.t / 0.9) : 0; pose(A.g, A.dims, A.x + z, A.y + z * 0.4, A.Q); if (A.t > 2.6) fade(A.g, Math.max(0, 1 - (A.t - 2.6) / 0.5)); if (A.t > 3.1) end();
+      } else { marks.children.forEach(function (m) { m.material.opacity = 0.6 * Math.max(0, 1 - A.t / 0.45); }); if (A.t > 0.45) end(); }
+      function end() { things.remove(A.g); marks.clear(); o.leaves(true); act = null; settle(A.row); A.done(true); }
+    }
+    return { carry: carry, settle: settle, drop: drop, stop: clearAct, step: step, act: function () { return act; }, reset: function () { things.clear(); marks.clear(); shown = {}; act = null; } };
+  }
+
   function create(el, o) {
     o = o || {};
     return lib().then(function (Orbit) {
@@ -75,12 +168,12 @@
       ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.maxPolarAngle = 1.35; ctl.enablePan = false; ctl.enableZoom = true; ctl.zoomSpeed = 0.6;
       rd.domElement.style.touchAction = 'pan-y';                    // a phone still scrolls past the picture
       scene.add(new T.HemisphereLight(0xffffff, 0x8d877d, 1.55)); var sun = new T.DirectionalLight(0xfff3e2, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; scene.add(sun, sun.target);
-      var house = null, kit = null, things = new T.Group(), marks = new T.Group(), leaves = new T.Group(), box = null, view = '3d', act = null, raf = 0, last = 0, dirty = true, shown = {}, userCam = false; scene.add(things, marks);
-      var INK = 0x9fd0ff, RED = 0xff5a52;
+      var house = null, kit = null, things = new T.Group(), marks = new T.Group(), leaves = new T.Group(), box = null, view = '3d', raf = 0, last = 0, dirty = true, userCam = false; scene.add(things, marks);
+      var mv = mover({ things: things, marks: marks, piece: S.piece, changed: function () { dirty = true; }, wake: function () { wake(); }, leaves: function (v) { leaves.visible = v; } });
 
       function home(sc, info) {
         if (house) { scene.remove(house); house.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); }
-        things.clear(); marks.clear(); leaves = new T.Group(); shown = {}; act = null; house = new T.Group();
+        mv.reset(); leaves = new T.Group(); house = new T.Group();
         var P = S.mat(0xf3f1ec, { roughness: 0.95 }), CAP = S.mat(0x4a4e54, { roughness: 1 }), GL = new T.MeshStandardMaterial({ color: 0xb9d8ea, transparent: true, opacity: 0.45, roughness: 0.1 });
         var bx = function (a, b, c, d, y0, y1, m) { var g = new T.Mesh(new T.BoxGeometry(c - a, y1 - y0, d - b), m); g.position.set((a + c) / 2, (y0 + y1) / 2, -(b + d) / 2); g.castShadow = m !== GL && m !== CAP; g.receiveShadow = true; house.add(g); return g; };
         var wall = function (a, b, c, d) { if (c - a < 0.005 || d - b < 0.005) return; bx(a, b, c, d, 0, CUT, P); bx(a, b, c, d, CUT, CUT + 0.012, CAP); };
@@ -127,97 +220,20 @@
         cam.position.copy(C).addScaledVector(dir, hi); ctl.target.copy(C); ctl.minDistance = hi * 0.4; ctl.maxDistance = hi * 1.6; ctl.update(); userCam = false; dirty = true;
       }
 
-      // ---------- carrying ----------
-      var X = null, yaw = function (a) { return new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a); };
-      function cube() {                                             // the 24 ways a box can sit square
-        if (X) return X; X = []; var ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], v = function (a, s) { return new T.Vector3(a[0] * s, a[1] * s, a[2] * s); };
-        for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) if (i !== j) [1, -1].forEach(function (s) { [1, -1].forEach(function (t) { var x = v(ax[i], s), y = v(ax[j], t); X.push({ x: i, y: j, q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, x.clone().cross(y))) }); }); });
-        return X;                                                   // x, y: the world axis the piece's own width and height point to
-      }
-      var SIT = [[0, 1], [0, 2], [1, 0]];                           // pose -> where its width and height go: standing; on its back; on its end
-      function plan(row) {                                          // the turning of the piece at every point, worked back from how it ends up
-        var L = row.legs, out = [], nextQ = yaw((row.spot ? row.spot.a : 0) * Math.PI / 180);
-        for (var k = L.length - 1; k >= 0; k--) {
-          var P = L[k].pts, e = P[P.length - 1][2], end = null;
-          if (k === L.length - 1 && row.status !== 'no') end = nextQ.clone();
-          else { var best = 9; cube().forEach(function (c) { if (c.x !== SIT[L[k].p][0] || c.y !== SIT[L[k].p][1]) return; var q = yaw(e).multiply(c.q), a = q.angleTo(nextQ); if (a < best) { best = a; end = q; } }); }
-          (function (end, e) { out.unshift({ pts: P, at: function (th) { return yaw(th - e).multiply(end); } }); })(end, e);
-          nextQ = out[0].at(P[0][2]);
-        }
-        // one timeline: straight stretches, turns and tilts
-        var seg = [], time = 0;
-        out.forEach(function (l, k) {
-          if (k) { var a = out[k - 1], p = a.pts[a.pts.length - 1], n = l.pts[0]; seg.push({ t0: time, d: 0.75, p: p, n: n, q0: a.at(p[2]), q1: l.at(n[2]), tilt: true }); time += 0.75; }
-          for (var i = 1; i < l.pts.length; i++) { var u = l.pts[i - 1], v = l.pts[i], d = Math.max(Math.hypot(v[0] - u[0], v[1] - u[1]) / 1.7, Math.abs(v[2] - u[2]) / 1.9, 0.02); seg.push({ t0: time, d: d, p: u, n: v, l: l }); time += d; }
-        });
-        var sum = time || 0.01, want = Math.max(1.6, Math.min(5.2, sum));
-        return { seg: seg, len: sum, time: want };
-      }
-      var m4 = null;
-      function pose(g, dims, x, y, q) {                             // stand it on the floor however it is turned
-        m4 = m4 || new T.Matrix4(); m4.makeRotationFromQuaternion(q); var e = m4.elements, hy = (Math.abs(e[1]) * dims.w + Math.abs(e[5]) * dims.h + Math.abs(e[9]) * dims.d) / 2;
-        g.position.set(x, hy + g.userData.up, -y); g.quaternion.copy(q);
-      }
-      function holder(it, part, dims) { var g = new T.Group(), b = S.piece(Object.assign({}, it, part ? dims : {}), part); b.position.y = -(part ? dims.h : it.h) / 2; g.add(b); g.userData.up = 0; return g; }
-      function tint(g, c, a) { g.traverse(function (m) { if (!m.isMesh) return; if (!m.userData.m) { m.userData.m = m.material; m.material = m.material.clone(); } m.material.emissive.set(c || 0); m.material.emissiveIntensity = a || 0; if (!a) { m.material = m.userData.m; m.userData.m = null; } }); }
-      function fade(g, a) { g.traverse(function (m) { if (!m.isMesh) return; if (!m.userData.m) { m.userData.m = m.material; m.material = m.material.clone(); } m.material.transparent = a < 1; m.material.opacity = a; }); }
-      function outline(x, y, u, v, th, c, op, yy) {
-        var P = root.ZMCMove.boxAt(x, y, u, v, th), g = new T.BufferGeometry().setFromPoints(P.map(function (p) { return new T.Vector3(p[0], yy || 0.012, -p[1]); }));
-        return new T.LineLoop(g, new T.LineBasicMaterial({ color: c, transparent: true, opacity: op }));
-      }
-      function doorFrame(d, H, c) {                                 // the opening it does not pass, at its real height
-        var g = new T.Group(), m = new T.MeshBasicMaterial({ color: c }), r = 0.02, b = function (al, z, la, lz) { var q = new T.Mesh(new T.BoxGeometry(d.h ? la : r * 2, lz, d.h ? r * 2 : la), m); q.position.set(d.h ? al : d.m, z, d.h ? -d.m : -al); g.add(q); };
-        b(d.a, H / 2, r * 2, H); b(d.b, H / 2, r * 2, H); b((d.a + d.b) / 2, H, d.b - d.a + r * 2, r * 2); return g;
-      }
-      function settle(row) {                                        // in its place, whole
-        drop(row.id); if (!row.spot) return;
-        if (row.status === 'no') { var gh = outline(row.spot.x, row.spot.y, row.it.w, row.it.d, row.spot.a * Math.PI / 180, RED, 0.9); gh.userData.id = row.id; things.add(gh); shown[row.id] = gh; dirty = true; return; }
-        var g = holder(row.it, '', row.it); g.userData.up = 0; pose(g, row.it, row.spot.x, row.spot.y, yaw(row.spot.a * Math.PI / 180)); things.add(g); shown[row.id] = g; g.userData.id = row.id; dirty = true;
-      }
-      function drop(id) { if (shown[id]) { things.remove(shown[id]); delete shown[id]; } dirty = true; }
-      function clearAct() { if (act) { things.remove(act.g); marks.clear(); leaves.visible = true; var a = act; act = null; a.done(false); dirty = true; } }
-      function carry(row, height) {                                 // resolves true at the end, false if it was cut short
-        clearAct(); drop(row.id); marks.clear();
-        if (!row.legs || !row.legs.length) { settle(row); return Promise.resolve(true); }
-        return new Promise(function (res) {
-          var dims = row.dims, g = holder(row.it, row.part, dims), p = plan(row); g.userData.up = 0.03; tint(g, INK, 0.16); things.add(g); leaves.visible = row.fix !== 'door';
-          act = { row: row, g: g, plan: p, dims: dims, t: 0, trail: 0, done: res, stuck: row.status === 'no', H: height || 2.1, phase: 'go' }; step(0); wake();
-        });
-      }
-      function step(dt) {
-        var A = act; if (!A) return; A.t += dt; dirty = true;
-        if (A.phase === 'go') {
-          var f = Math.min(1, A.t / A.plan.time), s = ease(f) * 0.35 + f * 0.65, w = s * A.plan.len, S2 = A.plan.seg, i = 0; while (i < S2.length - 1 && w >= S2[i + 1].t0) i++;
-          var q = S2[i]; if (q) {
-            var k = Math.min(1, Math.max(0, (w - q.t0) / q.d)), x = q.p[0] + (q.n[0] - q.p[0]) * k, y = q.p[1] + (q.n[1] - q.p[1]) * k, th = q.p[2] + (q.n[2] - q.p[2]) * k, Q = q.tilt ? q.q0.clone().slerp(q.q1, ease(k)) : q.l.at(th);
-            pose(A.g, A.dims, x, y, Q); A.x = x; A.y = y; A.Q = Q;
-            if (!q.tilt && (w - A.trail > 0.32 || !A.trail)) { A.trail = w || 0.001; var L = A.row.legs, li = A.plan.seg.slice(0, i + 1).filter(function (z) { return z.tilt; }).length; marks.add(outline(x, y, L[li].u, L[li].v, th, 0x2b7cc4, 0.6)); }
-          }
-          if (f >= 1) {
-            A.t = 0;
-            if (A.stuck) { A.phase = 'stuck'; tint(A.g, RED, 0.45); var y0 = A.row.why; if (y0 && y0.door) marks.add(doorFrame(y0.door, A.H, RED)); }
-            else { A.phase = 'set'; A.g.userData.up = 0; }
-          }
-        } else if (A.phase === 'stuck') {
-          var z = A.t < 0.9 ? Math.sin(A.t * 24) * 0.035 * (1 - A.t / 0.9) : 0; pose(A.g, A.dims, A.x + z, A.y + z * 0.4, A.Q); if (A.t > 2.6) fade(A.g, Math.max(0, 1 - (A.t - 2.6) / 0.5)); if (A.t > 3.1) end();
-        } else { marks.children.forEach(function (m) { m.material.opacity = 0.6 * Math.max(0, 1 - A.t / 0.45); }); if (A.t > 0.45) end(); }
-        function end() { things.remove(A.g); marks.clear(); leaves.visible = true; act = null; settle(A.row); A.done(true); }
-      }
-
       // ---------- loop: only while something moves ----------
       function size() { var r = el.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return false; rd.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); dirty = true; if (!userCam) fit(); return true; }
       function draw() { rd.render(scene, cam); dirty = false; if (o.onFrame) o.onFrame(tag()); }
-      function tag() { if (!act) return null; var v = act.g.position.clone(); v.y = v.y * 2 + 0.12; v.project(cam); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2, row: act.row, stuck: act.phase === 'stuck' }; }
+      function tag() { var act = mv.act(); if (!act) return null; var v = act.g.position.clone(); v.y = v.y * 2 + 0.12; v.project(cam); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2, row: act.row, stuck: act.phase === 'stuck' }; }
       var still = 0, paused = false, live = true;
-      function loop(now) { raf = 0; if (!live) return; var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (act && !paused) step(dt); var mv = ctl.update(); if (dirty || mv) { draw(); still = 0; } else still++; if ((act && !paused) || still < 20) raf = requestAnimationFrame(loop); }
+      function loop(now) { raf = 0; if (!live) return; var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (mv.act() && !paused) mv.step(dt); var turned = ctl.update(); if (dirty || turned) { draw(); still = 0; } else still++; if ((mv.act() && !paused) || still < 20) raf = requestAnimationFrame(loop); }
       function wake() { still = 0; if (!raf && live && !o.manual) { last = performance.now(); raf = requestAnimationFrame(loop); } }
       ctl.addEventListener('start', function () { userCam = true; wake(); }); ctl.addEventListener('change', wake);
       rd.domElement.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (o.onLost) o.onLost(); });
       var ro = new ResizeObserver(function () { if (size()) wake(); }); ro.observe(el); size();
-      return { home: function (a, b) { clearAct(); home(a, b); wake(); }, fixtures: function (L) { fixtures(L); wake(); }, carry: carry, settle: function (r) { settle(r); wake(); }, drop: function (id) { drop(id); wake(); }, stop: function () { clearAct(); wake(); },
-        view: function (v) { view = v; fit(); wake(); }, pause: function (p) { paused = p; wake(); }, live: function (v) { live = v; if (v) wake(); }, step: function (dt) { step(dt); draw(); }, draw: draw, canvas: rd.domElement,
+      return { home: function (a, b) { mv.stop(); home(a, b); wake(); }, fixtures: function (L) { fixtures(L); wake(); }, carry: mv.carry, settle: function (r) { mv.settle(r); wake(); }, drop: function (id) { mv.drop(id); wake(); }, stop: function () { mv.stop(); wake(); },
+        view: function (v) { view = v; fit(); wake(); }, pause: function (p) { paused = p; wake(); }, live: function (v) { live = v; if (v) wake(); }, step: function (dt) { mv.step(dt); draw(); }, draw: draw, canvas: rd.domElement,
         dispose: function () { live = false; ro.disconnect(); ctl.dispose(); rd.dispose(); rd.domElement.remove(); } };
     });
   }
-  root.ZMCMoveView = { create: create };
+  root.ZMCMoveView = { create: create, mover: mover, lib: lib };
 })(window);
