@@ -443,8 +443,9 @@
   @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .pill i, .drop.busy::after, .mine::after, .wl li.on > i { animation:none; } }
 </style>
 <link rel="stylesheet" href="/apps/shell.css?v=2">
-<link rel="stylesheet" href="/learn-ai.css?v=2">
-<link rel="stylesheet" href="/apps/new-cad/cad.css?v=5">
+<link rel="stylesheet" href="/learn-ai.css?v=3">
+<link rel="stylesheet" href="/apps/new-cad/cad.css?v=6">
+<link rel="stylesheet" href="/apps/phone.css?v=1">
 </head>
 <body class="cad">
 <div id="bar"></div>
@@ -1080,7 +1081,7 @@
     function onBtn(el) { Array.prototype.forEach.call(box.querySelectorAll('.v3t button'), function (x) { x.classList.toggle('on', x === el); }); }
     b.addEventListener('click', function () {
       if (!lastScene) return;
-      box.hidden = false; document.documentElement.style.overflow = 'hidden';
+      box.hidden = false; if (!box.closest('.zs-vp')) document.documentElement.style.overflow = 'hidden';
       $('v3h').textContent = 'Building the 3D view…';
       v3load().then(function (Z) { return Z.open(mine(Z, lastScene), $('v3c')); }).then(function (r) {
         rooms.innerHTML = '';
@@ -1764,7 +1765,7 @@
 </script>
 <script src="/howto.js?v=2" defer></script>
 <script src="/apps/tour.js?v=2" defer></script>
-<script src="/apps/new-cad/cad.js?v=5" defer></script>
+<script src="/apps/new-cad/cad.js?v=6" defer></script>
 <script src="/apps/new-cad/webmcp.js?v=3" defer></script>
 <script src="/apps/new-cad/tomeasure.js?v=1" defer></script>
 <script src="/apps/new-cad/movein-ui.js?v=2" defer></script>

@@ -226,3 +226,6 @@ input[type=checkbox] { accent-color:var(--zs-acc); width:14px; height:14px; }
 @media print { .tour, .zs-help { display:none !important; } }
 
 .ifccard ul.next{margin:4px 0 8px;padding-left:18px}.ifccard ul.next li{margin:4px 0;line-height:1.4}.ifccard a{color:#2ee6a8}
+
+/* the first tile of the report is a tile, not the round tick that shares its class name */
+.rep div.ok { width:auto; height:auto; display:block; border-radius:10px; background:#0c0c0b; font-size:inherit; font-weight:400; }

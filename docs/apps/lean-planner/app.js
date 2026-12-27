@@ -551,7 +551,7 @@ let VIEW = 'gantt';
 function setView(v) {
   if (!RENDER[v]) v = 'gantt';
   VIEW = v;
-  document.querySelectorAll('#side [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('#side [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); const sb = document.querySelector('#side button.on'); if (sb) sb.scrollIntoView({ inline: 'center', block: 'nearest' });
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
   if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
   $('#stage').scrollTop = 0;
