@@ -5,76 +5,22 @@
   'use strict';
   var CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0', T = null, libs = null, CUT = 1.15;
   function lib() {
-    if (!libs) { libs = Promise.all([import(CDN + '/build/three.module.js'), import(CDN + '/examples/jsm/controls/OrbitControls.js')]).then(function (m) { T = m[0]; return m[1].OrbitControls; }); libs.catch(function () { libs = null; }); }
+    if (!libs) { libs = Promise.all([import(CDN + '/build/three.module.js'), import(CDN + '/examples/jsm/controls/OrbitControls.js'),
+      root.ZMCKit || new Promise(function (r, j) { var s = document.createElement('script'); s.src = '/app/kit3d.js?v1'; s.onload = r; s.onerror = j; document.head.appendChild(s); })]).then(function (m) { T = m[0]; return m[1].OrbitControls; }); libs.catch(function () { libs = null; }); }
     return libs;
   }
   var ease = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
-
-  // ---------- pieces: few shapes, soft edges, model-shop colours ----------
-  function shop() {
-    var M = {};
-    var mat = function (c, o) { var k = c + JSON.stringify(o || 0); return M[k] || (M[k] = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85 }, o))); };
-    function rbox(w, h, d, r) {                                   // a box with rounded edges, standing on y = 0
-      r = Math.min(r, w / 2.01, h / 2.01, d / 2.01); if (r < 0.004) { var b = new T.BoxGeometry(w, h, d); b.translate(0, h / 2, 0); return b; }
-      var s = new T.Shape(), x = w / 2 - r, y = h / 2 - r; s.moveTo(-x, -y); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x, y); s.closePath();
-      var g = new T.ExtrudeGeometry(s, { depth: d - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 3, curveSegments: 1 }); g.translate(0, h / 2, -d / 2 + r); return g;
-    }
-    function put(g, w, h, d, x, y, z, m, r) { var b = new T.Mesh(rbox(Math.max(0.01, w), Math.max(0.01, h), Math.max(0.01, d), r == null ? 0.012 : r), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); return b; }
-    var OAK = 0xc49a6c, OAK2 = 0xa67c52, FAB = 0x8ea6a0, FAB2 = 0x7b948e, LIN = 0xf2eee6, INK = 0x34373b, STEEL = 0xc3c8cc, WHITE = 0xf4f3f0;
-    // one piece, back towards -z, standing on y = 0. part: what travels when it comes apart
-    function piece(it, part) {
-      var g = new T.Group(), w = it.w, d = it.d, h = it.h, k = it.kind, B = -d / 2, i;
-      if (part === 'mattress') { put(g, w, h, d, 0, 0, 0, mat(LIN, { roughness: 0.95 }), 0.05); return g; }
-      if (part === 'top') { put(g, w, h, d, 0, 0, 0, mat(OAK), 0.01); return g; }
-      var legs = function (H, e, m) { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { put(g, e, H, e, s[0] * (w / 2 - e), 0, s[1] * (d / 2 - e), m, 0); }); };
-      if (k === 'sofa' || k === 'armchair') {
-        var a = Math.min(0.2, w * 0.14), n = k === 'sofa' ? (w > 1.9 ? 3 : 2) : 1, s = (w - 2 * a) / n;
-        put(g, w - 0.04, 0.26, d - 0.04, 0, 0.08, 0, mat(FAB2), 0.03);
-        for (i = 0; i < n; i++) { put(g, s - 0.015, 0.16, d - 0.24, -w / 2 + a + s * (i + 0.5), 0.32, 0.1, mat(FAB), 0.05); put(g, s - 0.03, h - 0.46, 0.17, -w / 2 + a + s * (i + 0.5), 0.45, B + 0.25, mat(FAB), 0.06); }
-        put(g, w, h - 0.08, 0.17, 0, 0.08, B + 0.085, mat(FAB2), 0.05); [-1, 1].forEach(function (q) { put(g, a, 0.54, d, q * (w - a) / 2, 0.08, 0, mat(FAB2), 0.05); }); legs(0.08, 0.05, mat(OAK2));
-      } else if (k === 'bed') {
-        put(g, w + 0.04, 0.2, d, 0, 0.1, 0, mat(OAK2), 0.02); put(g, w - 0.03, 0.25, d - 0.06, 0, 0.3, 0.02, mat(LIN, { roughness: 0.95 }), 0.05); put(g, w + 0.04, 0.95, 0.06, 0, 0, B + 0.03, mat(OAK2), 0.02); legs(0.1, 0.06, mat(INK));
-        var pn = w > 1.2 ? 2 : 1, pw = Math.min(0.68, (w - 0.16) / pn); for (i = 0; i < pn; i++) put(g, pw, 0.13, 0.4, pn > 1 ? (i - 0.5) * (w / 2) : 0, 0.54, B + 0.32, mat(0xffffff, { roughness: 1 }), 0.055);
-        put(g, w + 0.01, 0.07, d * 0.55, 0, 0.5, d * 0.2, mat(0xb9c4c9, { roughness: 1 }), 0.03);
-      } else if (k === 'desk' || k === 'dining_table' || k === 'coffee_table' || k === 'table') { put(g, w, 0.045, d, 0, h - 0.045, 0, mat(OAK), 0.012); legs(h - 0.045, 0.055, mat(k === 'desk' ? INK : OAK2)); }
-      else if (k === 'chair') { put(g, w, 0.04, d, 0, 0.44, 0, mat(OAK), 0.015); legs(0.44, 0.035, mat(OAK2)); put(g, w, 0.3, 0.03, 0, h - 0.32, B + 0.02, mat(OAK), 0.012); }
-      else if (k === 'fridge') {
-        put(g, w, h, d - 0.05, 0, 0, -0.025, mat(STEEL, { roughness: 0.42, metalness: 0.45 }), 0.02); put(g, w - 0.01, h * 0.36 - 0.02, 0.045, 0, h * 0.64, d / 2 - 0.025, mat(0xd3d7da, { roughness: 0.4, metalness: 0.4 }), 0.014); put(g, w - 0.01, h * 0.64 - 0.05, 0.045, 0, 0.04, d / 2 - 0.025, mat(0xd3d7da, { roughness: 0.4, metalness: 0.4 }), 0.014);
-        put(g, 0.025, 0.4, 0.03, -w / 2 + 0.07, h * 0.64 - 0.48, d / 2 + 0.005, mat(INK), 0.008); put(g, 0.025, 0.3, 0.03, -w / 2 + 0.07, h * 0.64 + 0.06, d / 2 + 0.005, mat(INK), 0.008);
-      } else if (k === 'washer') {
-        put(g, w, h, d - 0.02, 0, 0, -0.01, mat(WHITE, { roughness: 0.4 }), 0.02); var c = new T.Mesh(new T.CylinderGeometry(w * 0.3, w * 0.3, 0.03, 36), mat(INK, { roughness: 0.3 })); c.rotation.x = Math.PI / 2; c.position.set(0, h * 0.45, d / 2 - 0.01); g.add(c);
-      } else if (k === 'tv_unit') { put(g, w, h - 0.1, d, 0, 0.1, 0, mat(OAK2), 0.012); legs(0.1, 0.04, mat(INK)); put(g, Math.min(w * 0.85, 1.35), 0.72, 0.04, 0, h + 0.05, B + 0.1, mat(0x15171a, { roughness: 0.25 }), 0.01); put(g, 0.3, 0.05, 0.16, 0, h, B + 0.1, mat(0x15171a), 0.01); }
-      else if (k === 'wardrobe' || k === 'dresser' || k === 'nightstand') {
-        put(g, w, h, d - 0.03, 0, 0, -0.015, mat(OAK2), 0.01); var tall = k === 'wardrobe', nx = tall ? Math.max(2, Math.round(w / 0.55)) : w > 1 ? 2 : 1, ny = tall ? 1 : Math.max(1, Math.round(h / 0.25));
-        for (i = 0; i < nx * ny; i++) { var cw = w / nx, ch = (h - 0.06) / ny; put(g, cw - 0.012, ch - 0.012, 0.025, -w / 2 + cw * (i % nx + 0.5), 0.05 + ch * ((i / nx) | 0), d / 2 - 0.018, mat(OAK), 0.006); }
-      } else if (k === 'bookcase') { put(g, w, h, 0.02, 0, 0, B + 0.01, mat(OAK2), 0); [-1, 1].forEach(function (q) { put(g, 0.025, h, d, q * (w / 2 - 0.0125), 0, 0, mat(OAK), 0); }); var sn = Math.max(2, Math.round(h / 0.36)); for (i = 0; i <= sn; i++) put(g, w, 0.025, d, 0, (h - 0.025) * i / sn, 0, mat(OAK), 0); }
-      else if (k === 'piano') { put(g, w, h, d * 0.55, 0, 0, -d * 0.22, mat(0x1c1d20, { roughness: 0.25 }), 0.015); put(g, w, 0.12, d * 0.5, 0, 0.62, d * 0.24, mat(0x1c1d20, { roughness: 0.25 }), 0.012); put(g, w - 0.1, 0.02, 0.15, 0, 0.74, d * 0.36, mat(WHITE), 0); legs(0.62, 0.06, mat(0x1c1d20)); }
-      else put(g, w, h, d, 0, 0, 0, mat(0xcbb79a), 0.015);
-      return g;
-    }
-    function fixture(f) {
-      var g = new T.Group(), w = f.w, d = f.d, W = mat(WHITE, { roughness: 0.35 }), D = mat(0xd9dee0, { roughness: 0.4 }), c;
-      if (f.k === 'toilet') { put(g, w, 0.75, 0.18, 0, 0, -d / 2 + 0.09, W, 0.03); c = new T.Mesh(new T.CylinderGeometry(w * 0.46, w * 0.34, 0.4, 32), W); c.scale.z = 1.25; c.position.set(0, 0.2, d * 0.14); c.castShadow = true; g.add(c); }
-      else if (f.k === 'bathtub' || f.k === 'shower') { var h = f.k === 'shower' ? 0.08 : 0.55; put(g, w, h, d, 0, 0, 0, W, 0.04); put(g, w - 0.16, 0.012, d - 0.16, 0, h - 0.004, 0, D, 0.004); }
-      else if (f.k === 'cooktop') { put(g, w, 0.012, d, 0, 0.9, 0, mat(0x1d1f22, { roughness: 0.25 }), 0.004); [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) { c = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 0.006, 28), mat(0x54585d)); c.position.set(a * w * 0.24, 0.915, b * d * 0.22); g.add(c); }); }); }
-      else if (f.k === 'sink') { put(g, w, 0.01, d, 0, 0.9, 0, mat(0xc9ced2, { roughness: 0.3 }), 0.004); put(g, w - 0.1, 0.006, d - 0.12, 0, 0.908, 0.01, mat(0x7d848a, { roughness: 0.3 }), 0.002); put(g, 0.03, 0.22, 0.03, 0, 0.9, -d / 2 + 0.03, mat(0xaeb4b9, { roughness: 0.25 }), 0.01); }
-      else if (f.k === 'counter' || f.k === 'lavatory') { put(g, w, 0.86, d, 0, 0, 0, mat(0xe7e3db), 0.006); put(g, w + 0.01, 0.04, d + 0.01, 0, 0.86, 0, mat(f.k === 'counter' ? 0x6d7175 : 0xf4f3f0, { roughness: 0.5 }), 0.006); if (f.k === 'lavatory') put(g, 0.42, 0.06, 0.32, 0, 0.9, 0.02, W, 0.028); }
-      else put(g, w, 0.5, d, 0, 0, 0, mat(0xe7e3db));
-      g.position.set(f.x, 0, -f.y); g.rotation.y = (f.a || 0) * Math.PI / 180; return g;
-    }
-    return { mat: mat, put: put, piece: piece, fixture: fixture };
-  }
 
   function create(el, o) {
     o = o || {};
     return lib().then(function (Orbit) {
       var rd = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }), phone = /iP(hone|ad)|Android/i.test(navigator.userAgent);
-      rd.setPixelRatio(Math.min(phone ? 1.75 : 2, root.devicePixelRatio || 1)); rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap; rd.outputColorSpace = T.SRGBColorSpace; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.02;
+      rd.setPixelRatio(Math.min(phone ? 1.75 : 2, root.devicePixelRatio || 1)); rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap; rd.outputColorSpace = T.SRGBColorSpace; rd.toneMapping = T.NeutralToneMapping;
       rd.domElement.className = 'mv-gl'; el.appendChild(rd.domElement);
-      var scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.5, 120), ctl = new Orbit(cam, rd.domElement), S = shop();
+      var scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.5, 120), ctl = new Orbit(cam, rd.domElement), S = root.ZMCKit.make(T);   // furniture and materials: app/kit3d.js, shared with the 3D view
       ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.maxPolarAngle = 1.35; ctl.enablePan = false; ctl.enableZoom = true; ctl.zoomSpeed = 0.6;
       rd.domElement.style.touchAction = 'pan-y';                    // a phone still scrolls past the picture
-      scene.add(new T.HemisphereLight(0xffffff, 0x8d877d, 1.55)); var sun = new T.DirectionalLight(0xfff3e2, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; scene.add(sun, sun.target);
+      scene.environment = S.sky(rd); scene.environmentIntensity = 0.27; scene.add(new T.HemisphereLight(0xffffff, 0xd8cbb8, 0.18)); var sun = new T.DirectionalLight(0xfff9f0, 2.6); sun.shadow.radius = 3; sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; scene.add(sun, sun.target);
       var house = null, kit = null, things = new T.Group(), marks = new T.Group(), leaves = new T.Group(), box = null, view = '3d', act = null, raf = 0, last = 0, dirty = true, shown = {}, userCam = false; scene.add(things, marks);
       var INK = 0x9fd0ff, RED = 0xff5a52;
 
@@ -96,14 +42,11 @@
           var hg = q.hg || 0, sd = q.sd || (q.e ? (info && info.hall ? -info.hall.side : 1) : 1), t = h ? b[3] - b[1] : b[2] - b[0], f = m + sd * t / 2, at = h ? (hg ? b[2] - 0.035 : b[0] + 0.035) : (hg ? b[3] - 0.035 : b[1] + 0.035);
           var L = new T.Mesh(new T.BoxGeometry(h ? 0.04 : w - 0.04, CUT - 0.02, h ? w - 0.04 : 0.04), S.mat(q.e ? 0x6f8fa8 : 0xd9c3a3)); L.position.set(h ? at : f + sd * w / 2, CUT / 2, h ? -(f + sd * w / 2) : -at); L.castShadow = L.receiveShadow = true; leaves.add(L);
         });
-        var FL = { bed: 0xd8bf9c, bath: 0xc3cfd2, living: 0xe3ddd2, kitchen: 0xe3ddd2, balcony: 0xa9a294 };
         sc.rooms.forEach(function (r) {
           if (!r.poly) return; var g = new T.ShapeGeometry(new T.Shape(r.poly.map(function (p) { return new T.Vector2(p[0], p[1]); }))); g.rotateX(-Math.PI / 2);
-          var m = new T.Mesh(g, S.mat(r.ext ? FL.balcony : FL[r.type] || (/wood/.test(r.floor) ? FL.bed : FL.living), { roughness: 0.9 })); m.position.y = r.ext ? -0.03 : 0; m.receiveShadow = true; house.add(m);
-          if (r.type === 'bed' || r.floor === 'wood') {             // floor boards
-            var xs = r.poly.map(function (p) { return p[0]; }), ys = r.poly.map(function (p) { return p[1]; }), x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys), V = [];
-            if (r.poly.length === 4) { for (var y = y0 + 0.18; y < y1; y += 0.18) V.push(x0, 0.003, -y, x1, 0.003, -y); var lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(V, 3)); house.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0x8a6b45, transparent: true, opacity: 0.22 }))); }
-          }
+          var P = g.attributes.position, U = g.attributes.uv; for (var i = 0; i < P.count; i++) U.setXY(i, P.getX(i), -P.getZ(i));   // metres, so the floor keeps its scale
+          var m = new T.Mesh(g, S.floor(r.ext ? (/balcon|terra|deck/i.test(r.name + r.type) ? 'deck' : 'exterior') : r.floor || 'porcelain')); m.position.y = r.ext ? -0.03 : 0; m.receiveShadow = true; house.add(m);
+          if (!r.ext) house.add(S.foot(r.poly));
         });
         bx(-0.12, -0.12, sc.W + 0.12, sc.H + 0.12, -0.14, -0.035, S.mat(0xb9b5ac));
         kit = new T.Group(); house.add(kit); fixtures(sc.furn);
@@ -118,7 +61,7 @@
         var cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, R = Math.hypot(box[2] - box[0], box[3] - box[1]) / 2; sun.position.set(cx - 5, 11, -cy + 6); sun.target.position.set(cx, 0, -cy);
         var sh = sun.shadow.camera; sh.left = sh.bottom = -R - 0.5; sh.right = sh.top = R + 0.5; sh.near = 1; sh.far = 30; sh.updateProjectionMatrix(); fit();
       }
-      function fixtures(L) { kit.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); kit.clear(); (L || []).forEach(function (f) { if (/^(counter|toilet|lavatory|bathtub|shower|cooktop|sink)$/.test(f.k)) kit.add(S.fixture(f)); }); dirty = true; }
+      function fixtures(L) { kit.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); kit.clear(); S.place((L || []).filter(function (f) { return /^(counter|toilet|lavatory|bathtub|shower|cooktop|sink)$/.test(f.k); })).forEach(function (g) { kit.add(g); }); dirty = true; }
       function fit() {                                              // the whole home in the frame, whatever its shape
         if (!box) return; var top = view === 'top', cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, tall = cam.aspect < 1.05;
         var el2 = top ? 1.5705 : tall ? 1.1 : 0.98, az = top ? 0 : 0.1, dir = new T.Vector3(Math.sin(az) * Math.cos(el2), Math.sin(el2), Math.cos(az) * Math.cos(el2)), C = new T.Vector3(cx, 0.35, -cy);
