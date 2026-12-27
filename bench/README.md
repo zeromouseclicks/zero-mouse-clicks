@@ -13,6 +13,24 @@ python bench/eval.py --images path/to/developer/plans --out bench/results
 python bench/prelabel.py my_plan.jpg --area 51 -o bench/labels/my_plan.json   # then fix it in label.html
 ```
 
+## Space names
+
+`spaces.py` checks that each space gets the right name (kitchen, bedroom, bathroom...). `spaces.json` has a point and the right use for 83 spaces in 10 plans. Each plan runs four times: right area, area 12 % low, area 15 % high, and phone size.
+
+```bash
+python bench/spaces.py --images path/to/developer/plans
+```
+
+| | Before | December 2026 |
+|---|---|---|
+| Right area | | 83 of 83 |
+| Area 12 % low | | 81 of 83 |
+| Area 15 % high | | 82 of 83 |
+| Phone size | | 75 of 83 |
+| **All** | **216 of 332 (65 %)** | **321 of 332 (97 %)** |
+
+The rules were tuned on these same plans, so expect less on a new brochure. What still fails is mostly the drawing of the walls: a space that is not separated cannot be named.
+
 **Images from developers are not in this repository.** They belong to their owners: the labels keep only the file name and coordinates, and the images stay on your own disk (`bench/images/` is ignored by git). They are used to *measure*, never to train. The example plan (`docs/img/brochure.jpg`) is the project's own render and is included.
 
 Types: `bed, nightstand, desk, chair, armchair, sofa, coffee_table, side_table, tv_unit, dining_table, stool, plant, fridge, cooktop, sink, washer, toilet, lavatory, shower, bathtub`.

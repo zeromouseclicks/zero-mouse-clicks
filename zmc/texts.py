@@ -409,7 +409,7 @@ def parse(words):
                 if num is None and abs((o['y'] + o['h'] / 2) - cy) < 0.6 * w['h'] and 0 <= o['x'] - (w['x'] + w['w']) < 1.6 * w['h'] \
                         and re.fullmatch(r'[1-9]', _norm(o['text'])):
                     num = int(_norm(o['text']))
-            labs.append(dict(type=kt[0], name=kt[1], x=w['x'] + w['w'] / 2, x0=w['x'], x1=w['x'] + w['w'], y=cy,
+            labs.append(dict(type=kt[0], name=kt[1], word=n, x=w['x'] + w['w'] / 2, x0=w['x'], x1=w['x'] + w['w'], y=cy,
                              h=min(w['h'], 30), conf=w['conf'], primary=False, num=num))
     out = []
     for it in sorted(labs, key=lambda q: -q['conf']):

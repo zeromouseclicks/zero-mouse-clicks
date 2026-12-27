@@ -8,6 +8,7 @@ Todo en píxeles de la máscara; drawing.py lo pasa a metros.
 import cv2
 import numpy as np
 
+from . import objects
 from .vectorize import WL, DR, WN, MS, AP, MU
 
 
@@ -23,12 +24,14 @@ def _room_of(lab, room_by_label, x, y, w, h):
     return room_by_label.get(int(lb))
 
 
-def extract_objects(mask, model):
+def extract_objects(mask, model, what=None):
     s = model['m_per_px']
     fp = model['footprint']
     lab = model['room_labels']
     room_by_label = {r['label']: r['id'] for r in model['rooms']}
     min_px = max(6, int((0.12 / s) ** 2))
+    if what is not None:
+        return objects.pieces(mask, what, model, lambda *q: _room_of(lab, room_by_label, *q))
     objs = []
     for cls, kind in ((MS, 'casework'), (AP, 'fixture'), (MU, 'furniture')):
         b = ((mask == cls) & fp).astype(np.uint8)
@@ -59,7 +62,7 @@ def _dims(o):
     return sorted((o['w_m'], o['h_m']))
 
 
-def classify(model, objs, image=None):
+def classify(model, objs, image=None, what=None):
     """Tipo de espacio y tipo de aparato, por reglas de contenido y tamaño.
     v4.1: candidatos con puntaje y cupos por tamaño del apartamento (máx. 1 cocina, 1 ropas,
     baños ~ 1 por cada 35 m²), para que sillas o cojines confundidos con aparatos no creen baños."""
@@ -93,6 +96,10 @@ def classify(model, objs, image=None):
         x, y, w, h = r['bbox']
         r['aspect'] = max(w, h) / max(1, min(w, h))
         r['type'] = None
+    if what is not None:
+        for r in rooms.values():
+            r['ev'] = objects.evidence(what, model['room_labels'] == r['label'], model['m_per_px'])
+            r['texts'] = objects.credible(r.get('texts', []), r['ev'])
     # v5: lo que dice el folleto manda (rótulos leídos por OCR) y los espacios con césped son exteriores
     for r in rooms.values():
         ts = [t['type'] for t in r.get('texts', [])]
@@ -105,6 +112,11 @@ def classify(model, objs, image=None):
         elif ts:
             r['type'] = max(set(ts), key=ts.count)
         r['forced'] = r['type'] is not None
+    # v1.0: each space is named by what it contains (zmc/objects.py); the size rules below only see what is left
+    if what is not None:
+        objects.name_spaces(rooms)
+        for r in rooms.values():
+            r['bed'] = r['ev']['bed'] >= 0.45
     has = lambda t: any(r['type'] == t for r in rooms.values())
     labelled = sum(1 for r in rooms.values() if r['forced'] and r['type'] != 'patio')
     n_bath = max(0, n_bath - sum(1 for r in rooms.values() if r['type'] == 'bath'))
@@ -217,6 +229,8 @@ def classify(model, objs, image=None):
         for t in r.get('texts', []):
             zs.setdefault(t['name'], (t['mx'], t['my']))
         r['zones'] = [(n, x, y) for n, (x, y) in zs.items()] if len(zs) >= 2 else []
+        if what is not None and not r['zones'] and r.get('open_kitchen'):
+            r['zones'] = objects.zones(r, [o for o in objs if o['room'] == r['id']], model['m_per_px'])
     # v5: zona de cocina dentro de un espacio abierto. Solo lo que está junto a la cocina es mesón o aparato;
     # lo que queda más cerca de la sala (sofás, mesas de centro) es mueble suelto.
     s = model['m_per_px']
@@ -225,6 +239,14 @@ def classify(model, objs, image=None):
         if not (r.get('open_kitchen') or r['type'] == 'kitchen'):
             continue
         inroom = [o for o in objs if o['room'] == r['id'] and o['kind'] in ('fixture', 'casework')]
+        kp = [o for o in inroom if o.get('what') in ('cooktop', 'sink', 'fridge', 'counter')]
+        if any(o['what'] != 'counter' for o in kp):   # the object reader found the kitchen: no guessing
+            cs = [o for o in kp if o['what'] == 'counter']
+            if cs:
+                r['kitchen_group'] = [(q['x0'], q['y0'], q['x1'], q['y1']) for q in cs]
+            at = next((o for k in ('cooktop', 'sink', 'counter', 'fridge') for o in kp if o['what'] == k))
+            r['kitchen_anchor'] = ((at['x0'] + at['x1']) / 2, (at['y0'] + at['y1']) / 2)
+            continue
         ks = [t for t in r.get('texts', []) if t['type'] == 'kitchen']
         ls = [t for t in r.get('texts', []) if t['type'] == 'living']
         if r.get('open_kitchen'):
@@ -292,6 +314,18 @@ def classify(model, objs, image=None):
         kit = rt == 'kitchen' or rooms.get(o['room'], {}).get('open_kitchen')
         on_counter = (kit or rt == 'bath') and any(c['kind'] == 'casework' and c['x0'] - tol <= cx_ <= c['x1'] + tol
                          and c['y0'] - tol <= cy_ <= c['y1'] + tol for c in objs)
+        if o.get('what'):                 # the object reader says what it is; a piece out of place is not drawn as a fixture
+            k = objects.fixture_in(o['what'], rt, bool(rooms.get(o['room'], {}).get('open_kitchen')))
+            if k == 'lavatory' and rt == 'bed' and not any(q.get('what') in ('toilet', 'shower') and q['room'] == o['room'] for q in objs):
+                k = None                  # a lone basin in a bedroom: the dashed «space for a future bathroom»
+            if k == 'washer' and rt == 'living' and not any(
+                    q.get('what') in ('counter', 'cooktop', 'sink', 'fridge') and q['room'] == o['room'] and _apart(o, q) * model['m_per_px'] <= 1.2 for q in objs):
+                k, o['what'] = None, 'sofa'       # a square piece far from the kitchen, in the living area: an armchair
+            if k:
+                o['fixture'] = k
+            else:
+                o['kind'] = 'furniture'
+            continue
         if b >= 1.3 and a >= 0.55 and rt != 'bath' and not on_counter:
             o['kind'] = 'furniture'       # «tina» fuera del baño: casi siempre un sofá o mueble
             continue
@@ -323,6 +357,11 @@ def classify(model, objs, image=None):
     for rid, r in rooms.items():
         on = sorted([o for o in objs if o['room'] == rid and o.get('fixture') in ('cooktop', 'sink')],
                     key=lambda o: -o['w_m'] * o['h_m'])
+        if any(o.get('what') for o in on):
+            for k, cap in (('cooktop', 1), ('sink', 2)):
+                for o in [o for o in on if o.get('fixture') == k][cap:]:
+                    o['kind'] = 'furniture'; o.pop('fixture')
+            continue
         for i, o in enumerate(on):
             if i == 0:
                 o['fixture'] = 'cooktop'
@@ -340,7 +379,7 @@ def classify(model, objs, image=None):
         if r['type'] != 'bath':
             continue
         small = [o for o in objs if o['room'] == rid and o.get('fixture') in ('toilet', 'lavatory')]
-        if small:
+        if small and not any(o.get('what') for o in small):
             best = max(small, key=lambda o: max(o['w_m'], o['h_m']) / max(min(o['w_m'], o['h_m']), 1e-3)
                        + (0 if any(c['kind'] == 'casework' and c['x0'] <= o['x0'] <= c['x1'] and c['y0'] <= o['y0'] <= c['y1']
                                    for c in objs) else 1))
@@ -349,6 +388,18 @@ def classify(model, objs, image=None):
     for o in objs:
         if o['kind'] == 'casework':
             rt = rooms.get(o['room'], {}).get('type', 'living')
+            if o.get('what'):
+                kit = rt == 'kitchen' or bool(rooms.get(o['room'], {}).get('open_kitchen'))
+                lo, hi = _dims(o)
+                if o['what'] == 'closet' and rt in ('bed', 'closet', 'hall', 'study', 'laundry') and hi >= 0.7 and _against_wall(model, o, rooms[o['room']], 0.25):
+                    o['casework'] = 'closet'
+                elif o['what'] == 'counter' and kit and hi >= 0.6:
+                    o['casework'] = 'counter' if _against_wall(model, o, rooms[o['room']], 0.12) and lo < 0.95 else 'island / bar'
+                elif o['what'] == 'counter' and rt == 'bath':
+                    o['casework'] = 'vanity'
+                else:
+                    o['kind'] = 'furniture'
+                continue
             touches_wall = True  # aproximación: casi siempre adosado
             if rt in ('bed', 'closet', 'hall', 'study') and not (0.35 <= min(o['w_m'], o['h_m']) <= 0.85 and max(o['w_m'], o['h_m']) >= 0.7
                                                               and _niche(model, o, rooms.get(o['room']))):
@@ -491,6 +542,29 @@ def _white_appliances(image, model, r, objs, s):
     return out[:3]
 
 
+def _apart(a, b):
+    """Gap in pixels between the boxes of two pieces."""
+    return float(np.hypot(max(0, a['x0'] - b['x1'], b['x0'] - a['x1']), max(0, a['y0'] - b['y1'], b['y0'] - a['y1'])))
+
+
+def front_door(model, rooms):
+    """Nobody comes home through a bedroom: if the entry was put there and the social area has an opening to the outside
+    with the width of a door, that opening is the entry and the other one is a window."""
+    s = model['m_per_px']
+    use = lambda op: next((rooms[i]['type'] for i in op.get('rooms', []) if i in rooms), None)
+    old = next((op for op in model['openings'] if op.get('entry')), None)
+    if old is None or use(old) not in ('bed', 'bath', 'closet', 'laundry'):
+        return
+    cand = [op for op in model['openings'] if op is not old and None in op.get('rooms', []) and use(op) in ('living', 'kitchen', 'hall')
+            and 0.7 <= max(op['x1'] - op['x0'], op['y1'] - op['y0']) * s <= 1.25]
+    if not cand:
+        return
+    new = max(cand, key=lambda op: op.get('ev', {}).get('dr', 0) + 0.5 * op.get('ev', {}).get('sw', 0))
+    old['kind'] = 'window'; old.pop('entry'); old.pop('found_entry', None)
+    new['kind'] = 'door'; new['entry'] = new['found_entry'] = True
+    new.pop('style', None); new.setdefault('hinge', 0)
+
+
 def doors(model, rooms):
     """Sentido de las puertas: alcobas, baños y ropas abren hacia adentro del espacio; el acceso abre hacia
     el interior; las puertas anchas a patio/balcón son corredizas."""
@@ -624,9 +698,14 @@ def electrical(model, objs, rooms):
     return pts
 
 
-def build(image, mask, model):
-    objs = extract_objects(mask, model)
-    rooms = classify(model, objs, image)
+def build(image, mask, model, what=None):
+    model['mask_read'] = mask                      # as the models saw it: what stands in the way of the entry
+    if what is not None:
+        mask = objects.repaint(mask, what)
+    objs = extract_objects(mask, model, what)
+    rooms = classify(model, objs, image, what)
+    if what is not None:
+        front_door(model, rooms)
     doors(model, rooms)
     rooms = floors(image, model, objs, rooms)
     from . import furnish

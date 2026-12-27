@@ -81,7 +81,9 @@ async def run(data, area, project, unit, js, area_kind=None, lean=False):
             if req[0] == 'infer':
                 x = req[2]; n = x.shape[0]
                 out = await js.infer(req[1], to_js(np.ascontiguousarray(x).reshape(-1)), n)
-                res = np.frombuffer(out.to_py(), np.float32).reshape(n, n, -1)
+                res = np.frombuffer(out.to_py(), np.float32)
+                k = n // 2 if req[1] == 'objects' else n        # the object reader answers at half size
+                res = res.reshape(k, k, -1)
             elif req[0] == 'ocr':
                 pngs = [to_js(cv2.imencode('.png', im)[1].reshape(-1)) for im in req[1]]
                 psm = req[2] if len(req) > 2 else 11
