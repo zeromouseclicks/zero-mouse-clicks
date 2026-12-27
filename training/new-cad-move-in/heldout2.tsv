@@ -1,0 +1,72 @@
+text	intent	fmt
+Oiga, ¿y ese sofá cómo lo pasamos por la entrada sin dañarlo?	how_in	none
+qué maniobra hago con el colchón	how_in	none
+¿la lavadora la meto de frente?	how_in	none
+enséñame a subir la nevera	how_in	none
+any tips for squeezing the couch through the doorway?	how_in	none
+should the fridge be carried upright	how_in	none
+what do we do with the table to get it inside	how_in	none
+how do I maneuver the desk into bedroom 2	how_in	none
+mi sala es de 2,60 de largo, el sofá digo, ¿pasa?	fits	none
+¿una cama de 1.40 por 1.90 está bien?	fits	none
+encontré una nevera de 91 cm de ancho	fits	none
+¿la bicicleta entra?	fits	none
+got a 75 inch wide bookcase, problem?	fits	none
+is my king mattress going to go in	fits	none
+will a 30 inch washer work	fits	none
+dining table for bedroom? 60 x 36	fits	none
+¿de cuánto es la nevera más ancha que aguanta esa puerta?	max_size	none
+quiero el sofá más largo que se pueda	max_size	none
+what's the upper limit on couch length	max_size	none
+how tall can a bookcase be and still get in	max_size	none
+tope de medida para el escritorio	max_size	none
+¿y qué es lo que impide que entre el armario?	why_not	none
+no entiendo por qué el ropero queda por fuera	why_not	none
+why does the wardrobe fail	why_not	none
+what exactly is the wardrobe hitting	why_not	none
+¿el escritorio en qué pared quedó?	where	none
+ubicación de la nevera	where	none
+where would you put a bookcase	where	none
+what's the spot for the washer	where	none
+esa cama ahí no me convence, ponla en otro lado	other_spot	none
+hay otra opción para acomodar el sofá?	other_spot	none
+I'd like the bed against a different wall	other_spot	none
+¿desarmo la mesa o la meto así?	take_apart	none
+¿cuáles hay que desmontar?	take_apart	none
+do I have to unmount the door	take_apart	none
+is it necessary to remove the sofa feet	take_apart	none
+¿qué debo llevar medido a la mueblería?	measure	none
+cuáles son las medidas clave del edificio	measure	none
+what should I measure at the new place	measure	none
+what numbers do you need from me	measure	none
+¿el colchón se puede llevar por el ascensor?	way_up	none
+las escaleras son de 1 metro	way_up	none
+is the sofa too big for the lift	way_up	none
+corridor is 47 inches	way_up	none
+¿la puerta principal cuánto abre?	door_size	none
+ancho libre de la puerta de la alcoba	door_size	none
+how wide are my doorways	door_size	none
+¿la alcoba principal de qué tamaño es?	room_size	none
+total area of the apartment?	room_size	none
+how long is the living room wall to wall	room_size	none
+¿qué meten primero los de la mudanza?	order	none
+should the bed go in before the wardrobe	order	none
+order of loading the truck	order	none
+¿algo no me va a caber?	summary	none
+en resumen, cómo me va con mis cosas	summary	none
+tell me everything that won't make it	summary	none
+hazme un escritorio que quepa por la puerta	made	none
+is it possible to have the sofa built in modules	made	none
+muéstrame otra vez cómo entra la cama en el video	play	none
+run the sofa one more time	play	none
+quiero hacerlo con el apartamento que voy a arrendar	own_plan	none
+upload a different floor plan	own_plan	none
+ya no voy a llevar la cómoda	remove	none
+drop the armchair from my list	remove	none
+¿para qué sirves?	help	none
+what are you able to answer	help	none
+¿cuánto pesa una nevera?	none	none
+¿hay parqueadero de visitantes?	none	none
+can you book a truck for Saturday	none	none
+quién diseñó este edificio	none	none
+what's the wifi password	none	none

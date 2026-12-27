@@ -557,13 +557,13 @@
           p.moved = true; var again = inside.splice(k); again.forEach(function (z) { rows = rows.filter(function (w) { return w.id !== z.it.id; }); });
           queue = [p].concat(again, queue); again.forEach(function (z) { z.moved = true; }); step({ redo: again.map(function (z) { return z.it.id; }) }); continue;
         }
-        var why = H.why(d, p, r, false), off = H.go(d, p, B, true);
+        var why = H.why(d, p, r, false), off = o.quick ? r : H.go(d, p, B, true);   // quick: only whether it gets in as it is
         if (off.ok) { r = off; row.fix = 'door'; row.why = why; }
-        else if (LEGS[it.kind] && it.h > 0.2) {
+        else if (LEGS[it.kind] && it.h > 0.2 && !o.quick) {
           var top = { w: it.w, d: it.d, h: LEGS[it.kind], part: 'top' }, rt = H.go(top, p, B, false);
           if (rt.ok) { r = rt; row.fix = 'legs'; row.part = 'top'; row.why = why; d = top; } else row.why = why;
         } else row.why = why;
-        if (!r.ok && row.why.kind === 'turn') row.why.upTo = longest(H, d, p, B);
+        if (!r.ok && row.why.kind === 'turn' && !o.quick) row.why.upTo = longest(H, d, p, B);
       }
       row.via = building(d, o); row.legs = r.legs || null; row.dims = d;
       var c = narrowest(H, r, d); row.door = c && { name: doorName(c.d), clear: c.d.clear, gap: c.gap, pose: c.p, at: c.d.c };
@@ -584,13 +584,19 @@
     function pub(i) { return { name: i.name, kind: i.kind, w: i.w, d: i.d, h: i.h, room: i.room || '' }; }
   }
   function doorName(d) { if (d.entry) return 'the front door'; var A = d.plus, B = d.minus, r = !A || A.ext ? B : !B || B.ext ? A : A.type === 'living' ? B : B.type === 'living' ? A : A.area < B.area ? A : B; return 'the door to ' + cap(r.name); }
-  // the least room left beside or above the piece at any door it goes through
+  // the room left beside the piece (or above it) at one door, with the side it shows to the door at that heading
+  function gapAt(H, d, P, th, off) {
+    th -= d.h ? 0 : Math.PI / 2; var clear = off && d.swing ? d.w - 2 * STOP : d.clear, c = Math.abs(Math.cos(th)), s = Math.abs(Math.sin(th)), skew = Math.min(c, s) > 0.4;
+    var ac = skew || (c > s ? P.u : P.v) > clear + 0.02 ? Math.min(P.u, P.v) : c > s ? P.u : P.v, a = clear - ac, b = H.dh - P.z;
+    return { gap: Math.min(a, b), up: b < a, across: ac, skew: skew };
+  }
+  // the least room left at any door it goes through
   function narrowest(H, r, dims) {
     if (!r.ok) return null; var ps = poses(dims), best = null;
     r.path.forEach(function (q) {
       H.inner.forEach(function (d) {
         if (!inPoly(q.x, q.y, R2(d, d.a, d.m - d.t / 2 - 0.03, d.b, d.m + d.t / 2 + 0.03))) return;
-        var th = q.t * DEG - (d.h ? 0 : Math.PI / 2), P = ps[q.p], ac = Math.abs(P.u * Math.cos(th)) < Math.abs(P.v * Math.sin(th)) ? P.v : Math.min(P.u, P.v), al = Math.min(d.clear - ac, H.dh - P.z); if (!best || al < best.gap) best = { d: d, gap: al, p: q.p };
+        var g = gapAt(H, d, ps[q.p], q.t * DEG).gap; if (!best || g < best.gap) best = { d: d, gap: g, p: q.p };
       });
     });
     return best;
@@ -601,7 +607,7 @@
     return got ? Math.floor(got * 20 + 1e-6) / 20 : 0;
   }
 
-  var API = { simulate: simulate, lift: lift, stairs: stairs, search: search, World: World, Home: Home, field: field, poses: poses, boxAt: boxAt, rect: rect, overlap: overlap, NT: NT };
+  var API = { simulate: simulate, lift: lift, stairs: stairs, search: search, World: World, Home: Home, field: field, poses: poses, boxAt: boxAt, rect: rect, overlap: overlap, gap: gapAt, NT: NT };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else if (typeof document === 'undefined' && typeof root.postMessage === 'function') {
     root.onmessage = function (e) {

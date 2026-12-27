@@ -1,0 +1,36 @@
+{
+ "version": 1,
+ "intents": [
+  "how_in",
+  "fits",
+  "max_size",
+  "why_not",
+  "where",
+  "other_spot",
+  "take_apart",
+  "measure",
+  "way_up",
+  "door_size",
+  "room_size",
+  "order",
+  "summary",
+  "made",
+  "play",
+  "own_plan",
+  "remove",
+  "help",
+  "none"
+ ],
+ "formats": [
+  "none"
+ ],
+ "langs": [
+  "en",
+  "es"
+ ],
+ "L": 24,
+ "K": 12,
+ "B": 16384,
+ "heldout_intent_acc": 0.983,
+ "val_intent_acc": 0.992
+}

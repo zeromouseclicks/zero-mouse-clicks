@@ -1,0 +1,61 @@
+text	intent	fmt
+Tenemos el colchón en el pasillo, ¿ahora cómo seguimos?	how_in	none
+explíqueme cómo voltear la mesa para que pase	how_in	none
+¿la biblioteca se mete acostada?	how_in	none
+how should my friends hold the wardrobe going through	how_in	none
+couch: which way round?	how_in	none
+need directions to get the piano to the living room	how_in	none
+¿una poltrona de 95 pasa por ahí?	fits	none
+mi nevera tiene 83 de ancho y 1,78 de alto	fits	none
+¿el escritorio nuevo cabe en el estudio?	fits	none
+is a 72 inch dresser going to be trouble	fits	none
+washer 27 x 30 x 39 in	fits	none
+thinking about this sofa: 88 x 38 x 33	fits	none
+¿cuál es la cama más grande que me sirve?	max_size	none
+medida tope para la nevera	max_size	none
+how wide can I go on a fridge	max_size	none
+largest table that'll make it inside	max_size	none
+¿qué tiene de malo mi armario?	why_not	none
+¿dónde pega el armario?	why_not	none
+so why is the closet out	why_not	none
+what's blocking the wardrobe from coming in	why_not	none
+¿a dónde va el televisor?	where	none
+recomiéndame dónde ubicar la mesa	where	none
+where'd you place the desk	where	none
+is there a good corner for the armchair	where	none
+corre la nevera a otro lado	other_spot	none
+give me an alternative place for the bed	other_spot	none
+otra idea para la ubicación del sofá	other_spot	none
+¿es obligatorio desarmar la cama?	take_apart	none
+which furniture needs a screwdriver	take_apart	none
+¿quito las puertas del armario?	take_apart	none
+¿qué medidas te hacen falta?	measure	none
+list of measurements for the apartment visit	measure	none
+¿cómo sé cuánto mide mi puerta de verdad?	measure	none
+¿sube el sofá por esas escaleras?	way_up	none
+the elevator is tiny, what then	way_up	none
+pasillo del edificio 130 cm	way_up	none
+¿por la puerta del cuarto cuánto queda libre?	door_size	none
+what width does the entry door give me	door_size	none
+medidas de la cocina	room_size	none
+what's the square footage of bedroom 1	room_size	none
+¿arranco por la cama o por la nevera?	order	none
+give me the loading order	order	none
+¿cómo queda todo?	summary	none
+is anything going to stay outside	summary	none
+muéstrame qué cabe	summary	none
+un clóset hecho por un carpintero que sí pase	made	none
+can the bookcase be made in sections	made	none
+ver de nuevo el recorrido del sofá	play	none
+animate the fridge again	play	none
+cambia esta casa por la mía	own_plan	none
+how can I load my own unit	own_plan	none
+el espejo ya no, gracias	remove	none
+forget about the treadmill	remove	none
+ayúdame, no sé qué preguntar	help	none
+what's this chat for	help	none
+¿a qué hora cierran la portería?	none	none
+order me a pizza	none	none
+¿me prestas plata?	none	none
+how much do piano lessons cost	none	none
+reserva el ascensor con el administrador	none	none
