@@ -230,7 +230,7 @@
       house();
       function loop(now) {
         st.raf = requestAnimationFrame(loop);
-        if (st.tour) tourStep(now || performance.now()); else ctl.update();
+        if (st.tour) tourStep(now || performance.now()); else { if (st.hook) st.hook(now || performance.now()); ctl.update(); }
         rd.render(scene, cam);
         if (st.rec) st.rec.frame();
       }
@@ -496,7 +496,7 @@
     }
     cx.putImageData(img, 0, 0);
     sky(false); house(); st.onResize();
-    (function loop() { st.raf = requestAnimationFrame(loop); if (st.tour) tourStep(performance.now()); else st.ctl.update(); st.rd.render(st.scene, st.cam); if (st.rec) st.rec.frame(); })();
+    (function loop() { st.raf = requestAnimationFrame(loop); if (st.tour) tourStep(performance.now()); else { if (st.hook) st.hook(performance.now()); st.ctl.update(); } st.rd.render(st.scene, st.cam); if (st.rec) st.rec.frame(); })();
     return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.9); }).then(function (b) { return b.arrayBuffer(); })
       .then(function (buf) { return new Blob([gpano(new Uint8Array(buf), W, H)], { type: 'image/jpeg' }); });
   }
@@ -545,6 +545,11 @@
   }
   function shot() { return st ? st.rd.domElement.toDataURL('image/png') : null; }
 
-  root.ZMC3D = { open: open, close: close, house: house, stand: stand, glb: glb, shot: shot, build: build, lib: lib,
+  // what the move-in assistant needs to bring furniture in here (docs/apps/new-cad/movein-3d.js): hook(fn) is called on every frame
+  function stage() {
+    return st && { T: T, scene: st.scene, cam: st.cam, ctl: st.ctl, apt: st.apt, sc: st.sc, el: st.el, hook: function (f) { if (st) st.hook = f; },
+                   piece: function (it) { return (root.ZMC3D.piece || function (q) { return furnish([q]).children[0]; })(it); } };
+  }
+  root.ZMC3D = { stage: stage, open: open, close: close, house: house, stand: stand, glb: glb, shot: shot, build: build, lib: lib,
                  tour: tour, pano: pano, panos: panos, parseItems: parseItems, stopTour: function () { if (st && !st.rec) stopTour(true); }, record: record, touring: function () { return !!(st && st.tour); } };
 })(window);
