@@ -235,7 +235,7 @@
     st.cam.fov = 30; st.cam.updateProjectionMatrix();
     var box = new T.Box3().setFromObject(st.apt.getObjectByName('floors')); st.ctl.target.set((box.min.x + box.max.x) / 2, 0.5, (box.min.z + box.max.z) / 2);   // the whole home in the frame, whatever its shape
     var dir = new T.Vector3(0.05, 1, 0.80).normalize(), lo = 4, hi = 90, C = st.ctl.target;
-    for (var i = 0; i < 22; i++) { var m = (lo + hi) / 2; st.cam.position.copy(C).addScaledVector(dir, m); st.cam.lookAt(C); st.cam.updateMatrixWorld(); [box.min.x, box.max.x].every(function (x) { return [box.min.z, box.max.z].every(function (z) { return [0, 2.6].every(function (y) { var q = new T.Vector3(x, y, z).project(st.cam); return Math.abs(q.x) < 0.94 && q.y < 0.84 && q.y > -0.90; }); }); }) ? hi = m : lo = m; }
+    for (var i = 0; i < 22; i++) { var m = (lo + hi) / 2; st.cam.position.copy(C).addScaledVector(dir, m); st.cam.lookAt(C); st.cam.updateMatrixWorld(); [box.min.x, box.max.x].every(function (x) { return [box.min.z, box.max.z].every(function (z) { return [0, 2.6].every(function (y) { var q = new T.Vector3(x, y, z).project(st.cam); return Math.abs(q.x) < 0.94 && q.y < 0.72 && q.y > -0.88; }); }); }) ? hi = m : lo = m; }
     st.cam.position.copy(C).addScaledVector(dir, hi);
     st.ctl.minDistance = 2; st.ctl.maxDistance = s * 6; st.ctl.minPolarAngle = 0; st.ctl.maxPolarAngle = Math.PI * 0.49; st.ctl.enablePan = true; st.ctl.enableZoom = true;
     st.ctl.update(); st.mode = 'house';
@@ -302,7 +302,7 @@
       var p1 = h ? [cx, cy + e] : [cx + e, cy], p2 = h ? [cx, cy - e] : [cx - e, cy];
       var d = { c: [cx, cy], p: [p1, p2], r: [roomAt(sc, p1[0], p1[1]), roomAt(sc, p2[0], p2[1])] };
       if (!d.r[0] && !d.r[1]) return;
-      if (!d.r[0] || !d.r[1]) { if (!entry) entry = d; return; }
+      if (!d.r[0] || !d.r[1]) { if (!entry || o.e || (entry.slide && !/sliding/.test(o.s || ''))) { if (!entry || !entry.front) entry = Object.assign(d, { front: !!o.e, slide: /sliding/.test(o.s || '') }); } return; }   // the front door, never the balcony's if there is another
       if (d.r[0] !== d.r[1]) doors.push(d);
     });
     var rooms = sc.rooms.filter(function (r) { return !r.ext && r.poly; });
