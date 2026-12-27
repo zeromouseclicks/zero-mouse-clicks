@@ -52,7 +52,7 @@ $$('.rtabs button').forEach((b) => b.addEventListener('click', () => ribbon(b.da
 function ribbon(t) { $$('.rtabs button').forEach((x) => x.classList.toggle('on', x.dataset.rt === t)); $$('.rpanel').forEach((p) => (p.hidden = p.dataset.rp !== t)); }
 $$('.side button').forEach((b) => b.addEventListener('click', () => view(b.dataset.v)));
 function view(v) {
-  $$('.side button').forEach((x) => x.classList.toggle('on', x.dataset.v === v));
+  $$('.side button').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); const sb = document.querySelector('.side button.on'); if (sb) sb.scrollIntoView({ inline: 'center', block: 'nearest' });
   $$('.view').forEach((s) => s.classList.toggle('on', s.dataset.view === v));
   app.dataset.view = v;
   if (v === 'model') resize();

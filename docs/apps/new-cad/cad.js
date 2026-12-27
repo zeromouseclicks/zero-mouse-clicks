@@ -28,7 +28,7 @@
     sample: function () { if (window.ZMCLink) window.ZMCLink.sample(); },
     movein: function () { setTab('model'); if (window.ZMCMoveUI) window.ZMCMoveUI.edit(); },
     sheets: function () { if (!setTab('sheets')) say('Draw the plan set first: <b>open</b> a plan, then <b>run</b>.'); },
-    pdf: function () { if (!setTab('pdf')) say('Draw the plan set first: <b>open</b> a plan, then <b>run</b>.'); },
+    pdf: function () { if (!setTab(noPdf ? 'sheets' : 'pdf')) say('Draw the plan set first: <b>open</b> a plan, then <b>run</b>.'); },
     '3d': function () { if (!setTab('3d')) say('The 3D view opens once the plan set is drawn.'); },
     xls: function () { if (!setTab('qty')) say('Quantities are ready once the plan set is drawn.'); },
     quote: function () { if (!setTab('quote')) say('Draw the plan set first, then check a quote against it.'); },
@@ -118,7 +118,7 @@
           if (my !== job) return;
           return doc.getPage(p).then(function (page) {
             var cell = cells[p - 1]; if (!cell) { cell = cells[0].cloneNode(true); box.appendChild(cell); cells.push(cell); }
-            var vp1 = page.getViewport({ scale: 1 }), sc = Math.min(3, 1100 / vp1.width), vp = page.getViewport({ scale: sc });
+            var vp1 = page.getViewport({ scale: 1 }), sc = Math.min(3, (noPdf ? 1800 : 1100) / vp1.width), vp = page.getViewport({ scale: sc });
             var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
             var pg = cell.querySelector('.pg'); pg.style.aspectRatio = vp.width + '/' + vp.height;
             return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
@@ -140,8 +140,23 @@
       note.hidden = false; note.innerHTML = 'The sheet previews could not load here (they need a connection to cdn.jsdelivr.net). Open <b>PDF</b> to see every sheet.';
     });
   }
+  // phones do not show a PDF inside a page (Android shows nothing, iPhone only the first sheet): there the sheet opens large, to slide and pinch
+  var noPdf = navigator.pdfViewerEnabled === false || matchMedia('(pointer: coarse) and (max-width: 900px)').matches;
+  if (noPdf && vpBtn('pdf')) vpBtn('pdf').hidden = true;
+  function bigSheet(cell) {
+    var c = cell && cell.querySelector('canvas'); if (!c) return;
+    var o = document.createElement('div'), x = document.createElement('button'), im = document.createElement('img');
+    o.className = 'zs-big'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', cell.querySelector('b').textContent);
+    x.type = 'button'; x.className = 'zs-btn'; x.textContent = 'Close';
+    im.alt = 'Sheet ' + cell.querySelector('b').textContent; im.src = c.toDataURL('image/png');
+    function shut() { o.remove(); document.removeEventListener('keydown', key); cell.focus(); }
+    function key(e) { if (e.key === 'Escape') shut(); }
+    x.addEventListener('click', shut); document.addEventListener('keydown', key);
+    o.appendChild(im); o.appendChild(x); document.body.appendChild(o); x.focus();
+  }
   function openPage(p) {
     if (!R) return;
+    if (noPdf) return bigSheet(document.querySelectorAll('#vpSheets .zs-sheet')[p - 1]);
     setTab('pdf'); var f = $('vpPdf'), u = R.url + '#page=' + p + '&view=Fit';
     f.src = 'about:blank'; setTimeout(function () { f.src = u; }, 30);
   }

@@ -13,7 +13,7 @@ function gantt() {
   gw = G.clientWidth; gh = G.clientHeight; gx = phone ? 66 : 78; const X = (d) => gx + (gw - gx) * d / T, top = 6, rh = (gh - top - 20) / TR.length; let h = ''; bars = [];
   const fx = M.budget.total / M.budget.direct, Y = (c) => gh - 20 - (gh - 20 - top) * c * fx / M.budget.total;
   TR.forEach(([ch, n], r) => { const y = top + r * rh, b = Math.min(8, rh * .52); h += `<text x="0" y="${y + rh / 2 + 4}">${n}</text>`; M.sched.acts.filter((a) => a.ch === ch).forEach((a) => { const x = X(a.es) + .5, w = Math.max(1, X(a.ef) - x - .8); h += `<rect class="bar" x="${x}" y="${y + (rh - b) / 2}" width="${w}" height="${b}" rx="1.5"/><rect class="fill" x="${x}" y="${y + (rh - b) / 2}" width="0" height="${b}" rx="1.5"/>`; bars.push([a, w]); }); });
-  let last = -1; for (let d = 0; d < T; d += 1) { const t = M.sched.cal.date(d), m = t.getMonth(); if (m !== last) { if (last >= 0 || d === 0) { const e = phone ? 4 : 2; if ((m + 12) % e === 0) h += `<text x="${X(d)}" y="${gh - 2}">${t.toLocaleDateString('en-US', { month: 'short' })}</text>`; } last = m; } }
+  let last = -1; for (let d = 0; d < T; d += 1) { const t = M.sched.cal.date(d), m = t.getMonth(); if (m !== last) { if (last >= 0 || d === 0) { const e = phone || gw < 260 ? 4 : 2; if ((m + 12) % e === 0) h += `<text x="${X(d)}" y="${gh - 2}">${t.toLocaleDateString('en-US', { month: 'short' })}</text>`; } last = m; } }
   let c = ''; for (let d = 0; d <= T; d += 3) c += (c ? 'L' : 'M') + X(d).toFixed(1) + ' ' + Y(M.spent(d)).toFixed(1);
   G.innerHTML = h + `<path class="cur" d="${c}"/><line class="play" y1="0" y2="${gh - 18}"/><circle class="knob" r="5"/>`; G.bars = Array.from(G.querySelectorAll('.fill')); G.X = X; G.Y = Y; tick(cur.day, true);
 }
@@ -140,7 +140,8 @@ function loop(t) {
   set(view.U.uSelA, 'value', goal.sel, .01); set(view.U.uAct, 'value', goal.i < 4 ? 1 : 0, .02); S.day = cur.day;
   if (move) { view.touch(); tick(cur.day); } const more = view.S.hid && !move ? false : view.frame(); if (move) marks(); if (move || more || (goal.mode === 'flat' && fixAt > 0)) wake();
 }
-function resize() { phone = innerWidth <= 820 || innerWidth < innerHeight; if (view) { const c = $('stage'); view.size(c.clientWidth, c.clientHeight); } shots(); where(); gantt(); lob(); wake(); }
+const PHONE = matchMedia('(max-width:820px) and (min-height:501px),(max-aspect-ratio:1/1)');   // the same rule as home.css
+function resize() { phone = PHONE.matches; if (view) { const c = $('stage'); view.size(c.clientWidth, c.clientHeight); } shots(); where(); gantt(); lob(); wake(); }
 const ICON = { pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z', play: 'M8 5v14l11-7z', again: 'M12 4.2a8 8 0 1 1-7.7 5.9l2.4.6A5.5 5.5 0 1 0 12 6.7V10L6.6 5.45 12 .9z' };
 function play(on) { playing = on; const k = on ? 'pause' : heroDay >= T ? 'again' : 'play'; $('play').querySelector('path').setAttribute('d', ICON[k]); $('play').setAttribute('aria-label', { pause: 'Pause', play: 'Play', again: 'Play again' }[k]); }
 $('play').addEventListener('click', () => { if (!playing) { if (heroDay >= T || u > .05) { heroDay = cur.day = FROM; } scrub = null; if (u > .05) scrollTo({ top: 0, behavior: 'instant' }); } play(!playing); where(); wake(); }); $('play').hidden = !view;

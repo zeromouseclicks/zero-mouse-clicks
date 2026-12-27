@@ -19,3 +19,5 @@
 @media (max-width:480px) { header .hr { gap:8px; } .learn-ai { height:32px; font-size:13px; padding:0 11px 0 13px; gap:7px; } .learn-ai svg { height:19px; }
   .zs-title .learn-ai { height:28px; font-size:12.5px; padding:0 9px 0 11px; } .zs-title .learn-ai svg { height:17px; } }
 @media print { .learn-ai { display:none !important; } }
+/* narrow phones: only the AI mark, so the title bar fits */
+@media (max-width:388px) { header .learn-ai span, .zs-title .learn-ai span { display:none; } header .learn-ai, .zs-title .learn-ai { padding:0 9px; } }

@@ -87,3 +87,14 @@ sup { font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-size:9px; 
 footer { border-top:1px solid var(--line); padding:26px 28px 34px; font-size:13px; color:var(--mute);
          display:flex; flex-wrap:wrap; gap:10px 24px; justify-content:space-between; }
 footer a { text-decoration:none; } footer a:hover { color:var(--fg); } footer nav { display:flex; flex-wrap:wrap; gap:8px 22px; }
+/* phones: links a finger can hit, and a title bar that fits 320 px */
+@media (max-width:700px) {
+  .brand { min-width:32px; min-height:44px; }
+  header nav.lang a, header nav.lang span { padding:8px 9px; } .hbtn { padding:10px 14px; }
+  .doc { padding:36px 20px 32px; }
+  .subnav { gap:0 18px; } .subnav a, .subnav b { padding:9px 0; } .crumb { margin-bottom:22px; }
+  footer { padding-left:20px; padding-right:20px; } footer a { display:inline-block; padding:8px 0; } footer nav { gap:0 22px; }
+  .doc input, .doc textarea, .doc select { font-size:16px !important; }
+  .doc table { display:block; overflow-x:auto; }
+}
+@media (max-width:388px) { header { padding:0 12px; gap:8px; } header .hr { gap:6px; } header nav.lang a, header nav.lang span { padding:8px 6px; } .hbtn { padding:10px 11px; font-size:12.5px; } }
