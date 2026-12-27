@@ -8,12 +8,13 @@ import os
 import cv2, numpy as np
 from .vectorize import vectorize, SP, DR, WN, MS, AP, MU
 from .vectorize5 import vectorize5
-from . import finish, drawing, refine, debug as dbg, texts, calib, adjust, rectify
+from . import finish, drawing, refine, debug as dbg, texts, calib, adjust, rectify, objects
 
 ADJUST = True        # v0.4: las cotas impresas mandan también en el sitio (zmc/adjust.py)
 RECTIFY = True       # v0.6: fotos de celular: se endereza la hoja (perspectiva) y el giro antes de leer (zmc/rectify.py)
 
-MODELS = {'v4': ('unet_v4.onnx', 768), 'v5': ('unet_v5.onnx', 768), 'v2': ('unet_v2.onnx', 640), 'v3': ('unet_v3.onnx', 768)}
+MODELS = {'v4': ('unet_v4.onnx', 768), 'v5': ('unet_v5.onnx', 768), 'v2': ('unet_v2.onnx', 640), 'v3': ('unet_v3.onnx', 768),
+          'objects': ('unet_objects.onnx', 768)}
 
 _S = {}
 def _sess(name):
@@ -186,7 +187,9 @@ def steps(im0, area, proj, unit, pdf, legacy=False, debug=None, side=None, progr
         info.update(sc)
         area = sc['area_used'] if 'area_used' in sc else area0
         info['area'] = area
-        fin = finish.build(im, m, mod)
+        say('objects')
+        what = yield from objects.read_steps(im, mod['m_per_px'], views=1 if side_max else 3)
+        fin = finish.build(im, m, mod, what)
         say('drawn', image=im, mod=mod, fin=fin)
         info.update(labels=[(l['name'], l['primary']) for l in labs], dims=[(q['a'], q['b']) for q in dims],
                     scale=dict(used=mod['m_per_px'], declared=mod.get('scale_declared'), dims=mod.get('scale_dims'), src=mod['scale_from']))

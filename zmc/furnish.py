@@ -622,6 +622,116 @@ def _chairs(ctx, t, boxes, items, rid, rl=None):
         items.append(it); others.append(r_)
 
 
+# ---------------------------------------------------------------------------------------------- piezas con tipo
+def _sofa_back(ctx, rl, c):
+    """Back of a sofa: the side whose 0.8 m strip is the fullest (an L-shaped sofa fills its back), then the nearest wall."""
+    x0, y0, x1, y1 = c['box']
+    dd = ctx.dists(rl, c['box'])
+    m = (ctx.mask[y0:y1, x0:x1] >= 5)
+    k = max(2, int(ctx.px(0.8)))
+    out = {}
+    for sd in 'NSEW':
+        strip = {'N': m[:k], 'S': m[-k:], 'W': m[:, :k], 'E': m[:, -k:]}[sd]
+        ln = c['w_m'] if sd in 'NS' else c['h_m']
+        out[sd] = float(strip.mean()) * min(ln, 3.0) - 0.8 * min(dd[sd], 1.0)
+    return max(out, key=out.get), dd
+
+
+def _typed(ctx, r, cands, items, counters):
+    """Furniture of a space when the object reader already said what each piece is: only size and facing are left."""
+    rl, rid, s = r['label'], r['id'], ctx.s
+    by = lambda *k: [c for c in cands if c['what'] in k and id(c) not in used]
+    used = set()
+    if by('bed'):
+        used |= _bedrooms(ctx, r, by('bed', 'table'), items)
+    sofas, tables = [], []
+    big = [c for c in by('sofa') if _dims(c)[1] >= 1.25]
+    for c in sorted(big, key=lambda c: -c['w_m'] * c['h_m'])[:3]:
+        back, dd = _sofa_back(ctx, rl, c)
+        w, _ = _orient_box(c['box'], back, ctx)
+        it = _place(ctx, rl, c['box'], back, round(min(max(w, 1.4), 3.2) / 0.1) * 0.1, 0.90, 'sofa', rid, flush=0.5, dist=dd[back])
+        items.append(it); sofas.append(it); used.add(id(c))
+    for c in by('dining'):
+        lo, hi = _dims(c)
+        if lo < 0.45:
+            continue
+        rnd = hi / lo < 1.25 and (c['fill'] < 0.86 or _roundish(ctx, c['box']))
+        if rnd:
+            tw = th = _snap((lo + hi) / 2, (0.80, 0.90, 1.00, 1.10, 1.20))
+        else:
+            a, b = _snap(lo, (0.75, 0.80, 0.90, 1.00)), _snap(hi, (0.80, 1.00, 1.20, 1.40, 1.60, 1.80, 2.00, 2.40))
+            tw, th = (b, a) if c['w_m'] >= c['h_m'] else (a, b)
+        t = _free('dining_table', c['box'], tw, th, 0, rid); t['round'] = bool(rnd)
+        near = [q for q in by('chair') if _gap(q['box'], c['box'], s) <= 0.55]
+        items.append(t); used.add(id(c)); used.update(id(q) for q in near)
+        _chairs(ctx, t, [q['box'] for q in near], items, rid, rl)
+    for c in by('desk'):
+        dd = ctx.dists(rl, c['box'])
+        back = min('NS' if c['w_m'] >= c['h_m'] else 'EW', key=lambda sd: dd[sd])
+        w, d = _orient_box(c['box'], back, ctx)
+        it = _place(ctx, rl, c['box'], back, round(min(max(w, 0.8), 2.4) / 0.05) * 0.05, 0.60 if d >= 0.55 else 0.50, 'desk', rid,
+                    flush=0.35, dist=dd[back])
+        items.append(it); used.add(id(c))
+    # tables: next to a sofa, a coffee table; low, long and against a wall, the TV unit
+    for c in by('table'):
+        lo, hi = _dims(c)
+        cx, cy = _center(c['box'])
+        dd = ctx.dists(rl, c['box'])
+        used.add(id(c))
+        if lo <= 0.6 and hi >= 0.9 and hi / max(lo, 0.05) >= 2.2 and min(dd.values()) <= 0.3:
+            back = min('NS' if c['w_m'] >= c['h_m'] else 'EW', key=lambda sd: dd[sd])
+            w, _ = _orient_box(c['box'], back, ctx)
+            items.append(_place(ctx, rl, c['box'], back, round(min(max(w, 1.0), 2.4) / 0.1) * 0.1, 0.40, 'tv_unit', rid, flush=0.3, dist=dd[back]))
+            continue
+        front = [f for f in sofas if math.dist((cx, cy), (f['cx'], f['cy'])) * s <= 2.2 and _in_front(f, cx, cy, ctx)]
+        rnd = hi / max(lo, 0.05) < 1.3 and (c['fill'] < 0.84 or _roundish(ctx, c['box']))
+        if front and hi >= 0.45 and hi <= 1.5:
+            w, d = max(c['w_m'], 0.45), max(c['h_m'], 0.45)
+            if rnd:
+                w = d = round((w + d) / 2 / 0.05) * 0.05
+            it = _free('coffee_table', c['box'], w, d, 0, rid); it['round'] = bool(rnd)
+            items.append(it); tables.append(it)
+        elif lo >= 0.25 and hi <= 0.8:
+            d = round(min(max((lo + hi) / 2, 0.35), 0.6) / 0.05) * 0.05
+            items.append(_free('side_table', c['box'], d, d, 0, rid))
+        elif lo >= 0.4:
+            items.append(_free('misc', c['box'], c['w_m'], c['h_m'], 0, rid))
+    for c in by('sofa'):                                  # small ones: armchairs, facing the table or the sofa
+        lo, hi = _dims(c)
+        used.add(id(c))
+        if lo < 0.45:
+            continue
+        cx, cy = _center(c['box'])
+        focus = min(tables + sofas, key=lambda f: math.dist((cx, cy), (f['cx'], f['cy'])), default=None)
+        x, y, w, h = r['bbox']
+        a = _snap_ang(_ang_to(ctx, cx, cy, *((focus['cx'], focus['cy']) if focus else (x + w / 2, y + h / 2))))
+        z = round(min(max((lo + hi) / 2, 0.7), 0.95) / 0.05) * 0.05
+        items.append(_free('armchair', c['box'], z, z, a, rid))
+    desks = [it for it in items if it['room'] == rid and it['type'] == 'desk']
+    for c in by('chair'):
+        lo, hi = _dims(c)
+        cx, cy = _center(c['box'])
+        bar = min(counters, key=lambda o: _gap(c['box'], _box(o), s), default=None)
+        if bar is not None and _gap(c['box'], _box(bar), s) <= 0.5:
+            b = _box(bar); horiz = (b[2] - b[0]) >= (b[3] - b[1])
+            along = c['w_m'] if horiz else c['h_m']
+            n = max(1, int(round(along / 0.5)))
+            for k in range(n):
+                q = c['box']
+                sb = (q[0] + (q[2] - q[0]) * k / n, q[1], q[0] + (q[2] - q[0]) * (k + 1) / n, q[3]) if horiz else \
+                    (q[0], q[1] + (q[3] - q[1]) * k / n, q[2], q[1] + (q[3] - q[1]) * (k + 1) / n)
+                items.append(_free('stool', sb, 0.40, 0.40, _snap_ang(_ang_to(ctx, *_center(sb), *_center(b))), rid))
+        elif lo >= 0.25 and hi <= 0.9:
+            f = min(desks, key=lambda d: math.dist((cx, cy), (d['cx'], d['cy'])), default=None)
+            a = _snap_ang(_ang_to(ctx, cx, cy, f['cx'], f['cy'])) if f else 0.0
+            items.append(_free('chair', c['box'], 0.48, 0.48, a, rid))
+        used.add(id(c))
+    for c in by('closet', 'counter'):                     # a shelf or a sideboard that is not fixed casework
+        lo, hi = _dims(c)
+        if lo >= 0.25 and hi >= 0.6 and hi <= 2.8:
+            items.append(_free('misc', c['box'], c['w_m'], c['h_m'], 0, rid))
+
+
 # ---------------------------------------------------------------------------------------------- plantas
 def _plants(ctx, rooms, items):
     hsv = cv2.cvtColor(ctx.im, cv2.COLOR_BGR2HSV)
@@ -1627,7 +1737,7 @@ def _stray_counters(ctx, objs, rooms):
         ev = [_center(_box(o)) for o in objs if o['room'] == rid and o.get('fixture') in ('cooktop', 'sink')]
         ev += [(t['mx'], t['my']) for t in r.get('texts', []) if t.get('type') == 'kitchen']
         for o in objs:
-            if o['room'] != rid or o.get('run') or o['kind'] != 'casework' or o.get('casework') not in ('counter', 'island / bar'):
+            if o['room'] != rid or o.get('run') or o.get('what') or o['kind'] != 'casework' or o.get('casework') not in ('counter', 'island / bar'):
                 continue
             c = _center(_box(o))
             lo, hi = _dims(o)
@@ -1640,7 +1750,8 @@ def _stray_counters(ctx, objs, rooms):
 def layout(image, mask, model, objs, rooms):
     ctx = _Ctx(image, mask, model)
     s = ctx.s
-    _kitchen_retype(ctx, objs, rooms)
+    if not any(o.get('what') for o in objs):              # by appearance, only when the object reader did not say
+        _kitchen_retype(ctx, objs, rooms)
     _prune_vanities(objs)
     _stray_counters(ctx, objs, rooms)
     items = _fixture_items(ctx, objs, rooms)
@@ -1650,8 +1761,12 @@ def layout(image, mask, model, objs, rooms):
     for rid, r in rooms.items():
         if r.get('exterior') or r.get('type') in ('patio', 'bath', 'laundry', 'closet'):
             continue
-        cands = [dict(box=_box(o), w_m=o['w_m'], h_m=o['h_m'], fill=o['fill'], was_counter=o.get('was_counter', False))
+        cands = [dict(box=_box(o), w_m=o['w_m'], h_m=o['h_m'], fill=o['fill'], was_counter=o.get('was_counter', False), what=o.get('what'))
                  for o in objs if o['room'] == rid and o['kind'] == 'furniture']
+        if any(c['what'] for c in cands):
+            _typed(ctx, r, cands, items, [o for o in objs if o['room'] == rid and o['kind'] == 'casework'
+                                          and o.get('casework') in ('island / bar', 'counter')])
+            continue
         cands = _merge(cands, s)
         for c in cands:
             c['fill'] = c.get('fill', 0.7)
@@ -1722,7 +1837,7 @@ def _move_in(ctx, model, rooms, items, objs=()):
         zone = (x0 - dep, y0, x0, y1) if inside < 0 else (x1, y0, x1 + dep, y1)
     zx0, zy0 = max(0, zone[0]), max(0, zone[1])
     zx1, zy1 = min(ctx.W, zone[2]), min(ctx.H, zone[3])
-    sub = ctx.mask[zy0:zy1, zx0:zx1]; inr = ctx.lab[zy0:zy1, zx0:zx1] == rl
+    sub = model.get('mask_read', ctx.mask)[zy0:zy1, zx0:zx1]; inr = ctx.lab[zy0:zy1, zx0:zx1] == rl
     ev = np.isin(sub, (AP, MS, MU)) & inr
     frac = float(ev.sum()) / max(1, int(inr.sum()))
     info = dict(op=(x0, y0, x1, y1), width=L * ctx.s, zone=(zx0, zy0, zx1, zy1), blocked=round(frac, 3), moved=[], room=rid)
@@ -1747,6 +1862,8 @@ def _move_in(ctx, model, rooms, items, objs=()):
                 if _seat(ctx, t, sd, rl, [o for o in here if o is not it], zones, strict=True) and \
                         _inter(_rect(ctx, t), info['zone']) <= 0.05 * _area(_rect(ctx, t)):
                     t.pop('span', None); new = t; break
+        if new is None and typ == 'bed':                  # a bedroom keeps its bed
+            continue
         items.remove(it); here.remove(it)
         if new is not None:
             new['src'] = it.get('src', 'model'); new['moved'] = old

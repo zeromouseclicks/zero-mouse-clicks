@@ -1,0 +1,12 @@
+{
+ "valle_verde_A.jpg": {"area": 44, "size": [2576, 2576], "spaces": [["bath", 441, 766], ["laundry", 695, 563], ["kitchen", 1186, 664], ["living", 1220, 1342], ["bed", 525, 1156], ["bed", 2101, 1681]]},
+ "valle_verde_C.jpg": {"area": 38, "size": [2576, 2576], "spaces": [["living", 712, 969], ["bed", 1390, 427], ["bath", 1525, 1512], ["laundry", 1261, 1376], ["kitchen", 1017, 1478], ["bed", 2068, 1749]]},
+ "yerbabuena_A.jpg": {"area": 88, "size": [2576, 1645], "spaces": [["bed", 486, 647], ["living|study", 907, 660], ["study", 526, 1015], ["bath", 867, 1107], ["laundry", 1038, 1383], ["kitchen", 1472, 1172], ["living", 1406, 647], ["bed", 1971, 923], ["closet", 1985, 1172], ["bath", 2234, 1146]]},
+ "yerbabuena_C.jpg": {"area": 118, "size": [2576, 1780], "spaces": [["bed", 775, 568], ["bath", 1104, 436], ["bed", 1419, 541], ["living", 1945, 725], ["kitchen", 2077, 1093], ["bed", 657, 778], ["living|study|hall", 894, 778], ["study", 1288, 988], ["laundry", 1498, 1251], ["bath", 1998, 1396], ["closet", 526, 1540], ["bath", 933, 1540]]},
+ "avellana_A.png": {"area": 36, "size": [740, 500], "spaces": [["bed", 355, 103], ["living", 423, 186], ["kitchen", 453, 276], ["laundry", 400, 318], ["bed", 325, 163], ["bath", 381, 246]]},
+ "rivera_del_valle.jpg": {"area": 51, "size": [1111, 750], "spaces": [["living", 340, 347], ["bed", 762, 177], ["bed", 782, 347], ["kitchen", 363, 460], ["laundry", 538, 517], ["bath", 680, 455], ["bath", 828, 630]]},
+ "yerbabuena_D.jpg": {"area": 118, "size": [2576, 1780], "spaces": [["bed", 762, 515], ["bed", 1051, 515], ["bath", 631, 620], ["bath", 1367, 620], ["living", 1735, 831], ["kitchen", 1998, 1093], ["study", 1577, 1120], ["bath", 1577, 1540], ["laundry", 1932, 1396], ["bed", 421, 1409], ["closet", 1157, 1199], ["bath", 1183, 1593], ["living|study|hall", 841, 936]]},
+ "yerbabuena_B.jpg": {"area": 125, "size": [2576, 1645], "spaces": [["bed", 460, 883], ["living", 1104, 857], ["kitchen", 1051, 1120], ["closet", 394, 1146], ["bath", 631, 1146], ["bed", 1564, 673], ["living|study", 1866, 699], ["bed", 2261, 699], ["laundry", 1577, 1093], ["bath", 1866, 1120], ["study", 2234, 1015], ["bath", 1485, 1343]]},
+ "brochure_46m2.png": {"area": 46, "size": [740, 500], "spaces": [["bed", 330, 130], ["living", 480, 220], ["kitchen", 500, 320], ["laundry", 430, 300], ["bath", 340, 325], ["bed", 290, 370]]},
+ "brochure.jpg": {"area": 62, "size": [900, 900], "spaces": [["bed", 300, 250], ["bath", 490, 300], ["bed", 640, 250], ["kitchen", 300, 440], ["living", 620, 600]]}
+}
