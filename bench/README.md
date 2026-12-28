@@ -21,15 +21,23 @@ python bench/prelabel.py my_plan.jpg --area 51 -o bench/labels/my_plan.json   # 
 python bench/spaces.py --images path/to/developer/plans
 ```
 
-| | Before | December 2026 |
-|---|---|---|
-| Right area | | 83 of 83 |
-| Area 12 % low | | 81 of 83 |
-| Area 15 % high | | 82 of 83 |
-| Phone size | | 75 of 83 |
-| **All** | **216 of 332 (65 %)** | **321 of 332 (97 %)** |
+| | Before | Object reader | Object and wall readers |
+|---|---|---|---|
+| Right area | | 83 of 83 | 82 of 83 |
+| Wrong area (12 % low, 15 % high) | | 163 of 166 | 162 of 166 |
+| Phone size | | 75 of 83 | 75 of 83 |
+| **All** | **216 of 332 (65 %)** | **321 of 332 (97 %)** | **319 of 332 (96 %)** |
 
-The rules were tuned on these same plans, so expect less on a new brochure. What still fails is mostly the drawing of the walls: a space that is not separated cannot be named.
+The rules were tuned on these same plans, so expect less on a new brochure. The wall reader does not help here: it was made for the plans below, whose walls are grey or taupe. They are public brochures and are not in the repository. Right area:
+
+| | Object reader | Object and wall readers |
+|---|---|---|
+| 7 plans with grey walls (looked at while the wall reader was made) | 29 of 63 (46 %) | **58 of 63 (92 %)** |
+| the same, phone size | 32 of 63 | 57 of 63 |
+| 4 plans kept apart and run only once, at the end | 23 of 30 | **27 of 30 (90 %)** |
+| the same, phone size | 27 of 30 | 27 of 30 |
+
+What still fails is mostly a space with no wall or door drawn between it and the next one. Outdoor stairs and car parks can also come out as rooms.
 
 **Images from developers are not in this repository.** They belong to their owners: the labels keep only the file name and coordinates, and the images stay on your own disk (`bench/images/` is ignored by git). They are used to *measure*, never to train. The example plan (`docs/img/brochure.jpg`) is the project's own render and is included.
 
