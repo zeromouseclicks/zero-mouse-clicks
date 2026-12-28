@@ -4,6 +4,7 @@ El núcleo (`steps`) es un generador que pide al exterior dos cosas: correr un m
 (('infer', nombre, x)) y leer textos (('ocr', [imágenes])). Así el mismo código corre en Python
 (onnxruntime + Tesseract, `run`) y en el navegador (onnxruntime-web + tesseract.js, ver docs/app).
 """
+import copy
 import os
 import cv2, numpy as np
 from .vectorize import vectorize, SP, DR, WN, MS, AP, MU
@@ -14,7 +15,11 @@ ADJUST = True        # v0.4: las cotas impresas mandan también en el sitio (zmc
 RECTIFY = True       # v0.6: fotos de celular: se endereza la hoja (perspectiva) y el giro antes de leer (zmc/rectify.py)
 
 MODELS = {'v4': ('unet_v4.onnx', 768), 'v5': ('unet_v5.onnx', 768), 'v2': ('unet_v2.onnx', 640), 'v3': ('unet_v3.onnx', 768),
-          'objects': ('unet_objects.onnx', 768)}
+          'objects': ('unet_objects.onnx', 768), 'walls': ('unet_walls.onnx', 768)}
+# weight of the wall reader (dec. 2026: walls of any colour) against v2, v3 and v4, one each: to find the plan in the image,
+# and in each reading of the plan. It is drawn with all of them and the one whose spaces make more sense stays (objects.sense);
+# a later reading has to beat an earlier one by EDGE
+WALLS, READINGS, EDGE = 0.0, (0.0, 3.0, 60.0), 0.03
 
 _S = {}
 def _sess(name):
@@ -65,18 +70,18 @@ def _fused(im):
     q = p4[..., :5].copy(); q[..., 1] += p4[..., 5:].sum(-1)
     p2 = yield from _probs('v2', im)
     p3 = yield from _probs('v3', im)
-    st = (q + p2 + p3) / 3.0
-    return st, p4
+    pw = yield from _probs('walls', im)
+    return (q + p2 + p3) / 3.0, p4, pw
 
 
 def predict(im, tta=False):
     """Versión síncrona de `predict_steps` (modelos locales)."""
     return drive(predict_steps(im, tta))
 
-def predict_steps(im, tta=False):
+def predict_steps(im, tta=False, both=False):
     """Máscara de 8 clases. Lado máximo 640. Con tta=True promedia tres resoluciones (resultado más estable:
-    una sola resolución cambia de plano según el tamaño de la imagen)."""
-    st, p4 = yield from _fused(im)
+    una sola resolución cambia de plano según el tamaño de la imagen). both=True: una máscara por peso de READINGS."""
+    acc = [np.array(v) for v in (yield from _fused(im))]
     if tta:
         h, w = im.shape[:2]
         n = 1
@@ -84,15 +89,20 @@ def predict_steps(im, tta=False):
             if max(h, w) * f < 352:
                 continue
             sm = cv2.resize(im, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)
-            s2, q4 = yield from _fused(sm)
-            st = st + cv2.resize(s2, (w, h), interpolation=cv2.INTER_LINEAR)
-            p4 = p4 + cv2.resize(q4, (w, h), interpolation=cv2.INTER_LINEAR)
+            more = yield from _fused(sm)
+            for v, z in zip(acc, more):
+                v += cv2.resize(z, (w, h), interpolation=cv2.INTER_LINEAR)
             n += 1
-        st, p4 = st / n, p4 / n
-    m = np.argmax(st, -1).astype(np.uint8)
+        for v in acc:
+            v /= n
+    st, p4, pw = acc
     ob = np.argmax(p4[..., 5:], -1).astype(np.uint8) + 5
-    use = (m == 1) & (p4[..., 5:].sum(-1) > p4[..., 1]); m[use] = ob[use]
-    return m
+    out = []
+    for k in (READINGS if both else (WALLS,)):
+        m = np.argmax(st + k / 3.0 * pw, -1).astype(np.uint8)
+        use = (m == 1) & (p4[..., 5:].sum(-1) > p4[..., 1]); m[use] = ob[use]
+        out.append(m)
+    return out if both else out[0]
 
 def _fit(im, side):
     r = side / max(im.shape[:2])
@@ -170,26 +180,41 @@ def steps(im0, area, proj, unit, pdf, legacy=False, debug=None, side=None, progr
                     side = int(np.clip(side * 55 / ppm, min(416, top), top))
                     im = _fit(crop, side)
                 info['ppm'] = round(ppm, 1)
-            m = yield from predict_steps(im, tta=True)
+            m = yield from predict_steps(im, tta=True, both=True)
         info['side'] = side
         info['kx'] = im.shape[1] / crop.shape[1]; info['ky'] = im.shape[0] / crop.shape[0]
-        m, like = refine.wall_color_filter(im, m, info)
+        ms = m if isinstance(m, list) else [m]
+        m, like = refine.wall_color_filter(im, ms[0], info)
         say('seen', image=im, mask=m)
         say('texts')
         words, labs, dims = yield from texts.read_texts_steps(crop, 2800)
         kk = im.shape[1] / crop.shape[1]
-        for w in words:          # lo que el modelo «vio» debajo de un texto no es un objeto ni un vano
-            if w['conf'] >= 60 and len(w['text']) >= 3 and w['h'] * kk < 0.08 * max(im.shape[:2]):
-                a, b = int(w['x'] * kk), int(w['y'] * kk); c, d = int((w['x'] + w['w']) * kk) + 1, int((w['y'] + w['h']) * kk) + 1
-                sub = m[b:d, a:c]; sub[np.isin(sub, (DR, WN, MS, AP, MU))] = SP
         say('vector')
-        mod, im, m, labs, dims, sc = _scaled_model(im, m, labs, dims, kk, cands, like, typed=area is not None)
+        tries = []; im1, area1, err = im, area, None
+        for i, raw in enumerate(ms):
+            try:
+                mi, like = (m, like) if i == 0 else refine.wall_color_filter(im1, raw)
+                mi = mi.copy()
+                for w in words:      # lo que el modelo «vio» debajo de un texto no es un objeto ni un vano
+                    if w['conf'] >= 60 and len(w['text']) >= 3 and w['h'] * kk < 0.08 * max(im1.shape[:2]):
+                        a, b = int(w['x'] * kk), int(w['y'] * kk); c, d = int((w['x'] + w['w']) * kk) + 1, int((w['y'] + w['h']) * kk) + 1
+                        sub = mi[b:d, a:c]; sub[np.isin(sub, (DR, WN, MS, AP, MU))] = SP
+                mod, im, m2, lb, dm, sc = _scaled_model(im1, mi, copy.deepcopy(labs), copy.deepcopy(dims), kk, cands, like, typed=area1 is not None)
+                say('objects')
+                what = yield from objects.read_steps(im, mod['m_per_px'], views=1 if side_max else 3)
+                fin = finish.build(im, m2, mod, what)
+                tries.append((objects.sense(fin['rooms'], fin['pieces']), -i, dict(mod=mod, im=im, m=m2, labs=lb, dims=dm, sc=sc, fin=fin)))
+            except Exception as e:   # una lectura sin planta posible no impide usar las otras
+                err = err or e
+        if not tries:
+            raise err
+        info['sense'] = [round(t[0], 3) for t in tries]
+        score, k_, best = max(tries, key=lambda t: t[0] + EDGE * t[1])
+        info['reading'] = -k_
+        mod, im, m, labs, dims, sc, fin = (best[k] for k in ('mod', 'im', 'm', 'labs', 'dims', 'sc', 'fin'))
         info.update(sc)
         area = sc['area_used'] if 'area_used' in sc else area0
         info['area'] = area
-        say('objects')
-        what = yield from objects.read_steps(im, mod['m_per_px'], views=1 if side_max else 3)
-        fin = finish.build(im, m, mod, what)
         say('drawn', image=im, mod=mod, fin=fin)
         info.update(labels=[(l['name'], l['primary']) for l in labs], dims=[(q['a'], q['b']) for q in dims],
                     scale=dict(used=mod['m_per_px'], declared=mod.get('scale_declared'), dims=mod.get('scale_dims'), src=mod['scale_from']))

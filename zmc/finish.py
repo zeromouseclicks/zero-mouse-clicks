@@ -703,6 +703,7 @@ def build(image, mask, model, what=None):
     if what is not None:
         mask = objects.repaint(mask, what)
     objs = extract_objects(mask, model, what)
+    seen = [(o['what'], o['room'], o['w_m'] * o['h_m'] * o['fill']) for o in objs if o.get('what')]
     rooms = classify(model, objs, image, what)
     if what is not None:
         front_door(model, rooms)
@@ -712,4 +713,4 @@ def build(image, mask, model, what=None):
     furnish.kitchen_run(image, mask, model, objs, rooms)
     elec = electrical(model, objs, rooms)
     items = furnish.layout(image, mask, model, objs, rooms)
-    return dict(objects=objs, rooms=rooms, electrical=elec, items=items)
+    return dict(objects=objs, rooms=rooms, electrical=elec, items=items, pieces=seen)

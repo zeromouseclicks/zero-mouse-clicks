@@ -84,6 +84,8 @@ def credible(texts, ev):
     s = scores(ev)
     def ok(t):
         k = t.get('type')
+        if k == 'closet' and ev['toilet'] >= 0.5:         # «Baño vestier»: with a toilet it is a bathroom
+            return False
         if k not in s or s[k] >= 0.3:
             return True
         rest = max(v for q, v in s.items() if q != k)
@@ -100,6 +102,10 @@ def name_spaces(rooms):
     todo = [r for r in rooms.values() if not r.get('forced')]
     for r in rooms.values():
         r['sc'] = scores(r['ev'])
+        # one label of an open plan («Cocina», «Estudio») does not name all of it
+        if r.get('forced') and r['type'] in ('kitchen', 'study') and r['area'] > 12 and r['sc']['living'] >= (MIN if r['type'] == 'kitchen' else 1.0):
+            r['open_kitchen'] = r['type'] == 'kitchen' or r['sc']['kitchen'] >= 1.0
+            r['type'] = 'living'
     for r in todo:
         s, e, area = r['sc'], r['ev'], r['area']
         social = s['living'] >= MIN
@@ -230,3 +236,26 @@ def fixture_in(name, use, open_kitchen):
     if name == 'laundry':
         return 'washer' if use in ('laundry', 'kitchen', 'bath') or open_kitchen else None
     return None
+
+
+HOME = dict(bed=('bed', 'study'), toilet=('bath',), shower=('bath',), lavatory=('bath',), cooktop=('kitchen',), fridge=('kitchen',),
+            sink=('kitchen', 'laundry'), sofa=('living', 'study'), dining=('living', 'kitchen'), laundry=('laundry', 'kitchen', 'bath'))
+
+
+def sense(rooms, seen):
+    """How well the spaces fit what is in them, from -1 to 1: a lost or misplaced wall leaves a toilet in the living room or
+    a bed in the kitchen. Used to choose between two readings of the walls. seen: (type, space, m2) of each piece."""
+    good = bad = 0.0; wc = {}
+    for name, rid, area in seen:
+        if name not in HOME:
+            continue
+        w = min(1.0, area / FULL[name]); r = rooms.get(rid)
+        use = () if r is None else (r['type'], 'kitchen') if r.get('open_kitchen') else (r['type'],)
+        if name == 'toilet' and r is not None:
+            wc[rid] = wc.get(rid, 0) + w
+        if any(u in HOME[name] for u in use):
+            good += w
+        else:
+            bad += w
+    bad += sum(max(0.0, v - 1.4) for v in wc.values())          # two toilets in one bathroom: a lost wall
+    return (good - bad) / max(1.0, good + bad)

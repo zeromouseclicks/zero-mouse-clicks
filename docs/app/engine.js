@@ -7,14 +7,14 @@ var CDN = {
   ort: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/'
 };
 var BASE = self.location.href.replace(/[^/]*$/, '');          // .../app/
-var VERSION = 'v15';
+var VERSION = 'v16';
 importScripts(CDN.pyodide + 'pyodide.js', CDN.ort + 'ort.wasm.min.js');
 
 ort.env.wasm.wasmPaths = CDN.ort;
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 ort.env.logLevel = 'error';
 
-var MODELS = { v2: 'models/unet_v2.onnx', v3: 'models/unet_v3.onnx', v4: 'models/unet_v4.onnx', v5: 'models/unet_v5.onnx', objects: 'models/unet_objects.onnx' };
+var MODELS = { v2: 'models/unet_v2.onnx', v3: 'models/unet_v3.onnx', v4: 'models/unet_v4.onnx', v5: 'models/unet_v5.onnx', objects: 'models/unet_objects.onnx', walls: 'models/unet_walls.onnx' };
 var sessions = {}, py = null, ready = null, glue = null, waiting = {}, nextId = 1;
 
 function post(m, t) { self.postMessage(m, t || []); }
@@ -76,7 +76,7 @@ function detail(err) { return 'step ' + step + ' · ' + String(err && (err.stack
 
 // avance: fracción al empezar cada etapa y cuántas corridas de modelo se esperan dentro de ella
 var STAGES = { area: 0.17, locate: 0.25, read: 0.38, texts: 0.8, vector: 0.9, objects: 0.92, draw: 0.96 };
-var NEXT = { locate: 0.38, read: 0.8, objects: 0.96 }, RUNS = { locate: 4, read: 16, objects: 3 }, cur = { stage: 'boot', frac: 0 };
+var NEXT = { locate: 0.38, read: 0.8, objects: 0.96 }, RUNS = { locate: 5, read: 20, objects: 9 }, cur = { stage: 'boot', frac: 0 };
 
 async function infer(name, u8, n) {
   var s = sessions[name], f = new Float32Array(u8.length);

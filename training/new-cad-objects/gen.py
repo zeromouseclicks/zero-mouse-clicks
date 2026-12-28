@@ -695,6 +695,26 @@ def split(g, x0, y0, x1, y1, out, dep=0):
 WORDS = ['BEDROOM', 'ALCOBA', 'SALA', 'COMEDOR', 'KITCHEN', 'COCINA', 'BATH', 'BAÑO', '3.20 x 2.80', '2.10 x 1.50', "12'4\" x 10'2\"", 'ESPACIO', 'CLOSET', 'LIVING', 'W.I.C.', 'ROPAS', '10.5 m2', 'HALL', 'ESTUDIO']
 
 
+def fill(g, img, lab, k, A, B, C, D):
+    """Furnishes the space of use k that spans A, B, C, D (pixels)."""
+    R = Room(g, img, lab, A, B, C, D)
+    if g.style != 'line' and g.p(.2) and k != 'bath': R.ghosts()
+    if k == 'open':
+        R.kitchen(); 
+        if g.p(.25): R.laundry()
+        R.living()
+    elif k == 'kitchen': R.kitchen()
+    elif k == 'living': R.living()
+    elif k == 'bed': R.beds()
+    elif k == 'bath': R.bath()
+    elif k == 'laundry': R.laundry()
+    elif k == 'study': [R.put(desk(g)) for _ in range(g.i(1, 3))]; g.p(.4) and R.put(sofa(g)); g.p(.4) and R.put(closet(g))
+    elif k == 'wic': [R.put(closet(g), gap=0) for _ in range(3)]
+    elif k == 'balcony': g.p(.5) and R.put(armchair(g))
+    if g.p(.25 if k != 'balcony' else .9): R.put(plant(g), free=True)
+    R.flush()
+
+
 def sample(rng, n=288, ppm=36.0):
     g = G(rng); span = n / ppm; N = int(span * Q)
     bg = g.grey(225, 255) if g.p(.75) else g.grey(60, 225)
@@ -719,22 +739,7 @@ def sample(rng, n=288, ppm=36.0):
         cv2.rectangle(wall, (a, b), (c, d), 255, max(2, 2 * e))
         rooms.append((k, A, B, C, D, a, b, c, d))
     for k, A, B, C, D, *_ in rooms:
-        R = Room(g, img, lab, A, B, C, D)
-        if g.style != 'line' and g.p(.2) and k != 'bath': R.ghosts()
-        if k == 'open':
-            R.kitchen(); 
-            if g.p(.25): R.laundry()
-            R.living()
-        elif k == 'kitchen': R.kitchen()
-        elif k == 'living': R.living()
-        elif k == 'bed': R.beds()
-        elif k == 'bath': R.bath()
-        elif k == 'laundry': R.laundry()
-        elif k == 'study': [R.put(desk(g)) for _ in range(g.i(1, 3))]; g.p(.4) and R.put(sofa(g)); g.p(.4) and R.put(closet(g))
-        elif k == 'wic': [R.put(closet(g), gap=0) for _ in range(3)]
-        elif k == 'balcony': g.p(.5) and R.put(armchair(g))
-        if g.p(.25 if k != 'balcony' else .9): R.put(plant(g), free=True)
-        R.flush()
+        fill(g, img, lab, k, A, B, C, D)
     # openings, then walls
     for k, A, B, C, D, a, b, c, d in rooms:
         for _ in range(g.i(1, 4)):

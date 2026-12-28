@@ -8,8 +8,9 @@ Small semantic-segmentation models used together by `zmc/pipeline.py`.
 | `zmc/models/unet_v3.onnx` | 5 | ~330 k | 1.3 MB | 1×N×N×3 (trained at 768) |
 | `zmc/models/unet_v4.onnx` | 8 | ~330 k | 1.3 MB | 1×N×N×3 (trained at 768) |
 | `zmc/models/unet_objects.onnx` | 16 | ~645 k | 2.6 MB | 1×H×W×3 (36 px per metre) |
+| `zmc/models/unet_walls.onnx` | 5 | ~645 k | 2.6 MB | 1×H×W×3 (24 to 72 px per metre) |
 
-Classes: `0 background · 1 interior space · 2 wall · 3 door · 4 window` (v2, v3) plus `5 counter/closet/bar · 6 fixed fixture (toilet, sink, cooktop, appliance) · 7 loose furniture` (v4).
+Classes: `0 background · 1 interior space · 2 wall · 3 door · 4 window` (v2, v3, walls) plus `5 counter/closet/bar · 6 fixed fixture (toilet, sink, cooktop, appliance) · 7 loose furniture` (v4).
 
 **Input**: an RGB image as float32 in 0–255, **BGR channel order** (as read by OpenCV), padded with white to a square whose side N is a multiple of 32 (the input shape is dynamic since 0.2.1: smaller inputs use far less memory, which matters on phones). **Output**: per-pixel logits, shape 1×H×W×classes.
 
@@ -36,6 +37,8 @@ IoU on 80 fresh plans from the current generator (512 px). This is in-distributi
 On 9 real marketing plans (not distributed) the evaluation was qualitative. The geometry is recognizable in all of them. Typical errors: dark furniture (kitchen islands) read as walls, white rugs read as background, chairs and cushions read as fixtures. The pipeline averages the three models and corrects much of this with rules.
 
 **Object reader (`unet_objects.onnx`, December 2026).** It names every piece by type: `bed, sofa, dining, chair, table, desk, closet, counter, cooktop, sink, fridge, laundry, toilet, lavatory, shower`. `zmc/objects.py` then names each space by its contents: a cooktop, a sink and a fridge are a kitchen, a bed is a bedroom. Output at half the input size. Trained from scratch on CPU with 38,000 synthetic images (`training/new-cad-objects/`), no real plan. It was checked on 7 brochure plans of a developer it had never seen (61 spaces): 53 right at first. Loose bed covers were read as sofas, so the last round draws beds like that and it now gets 59. Those plans are not used to train, but they did guide that change. Results of the whole program: `bench/README.md`.
+
+**Wall reader (`unet_walls.onnx`, December 2026).** Same classes as v2 and v3, for walls of any colour: the older readers saw almost only black or white walls and lost the grey ones. Same network as the object reader and started from its weights, trained on CPU with 44,000 synthetic images (`training/new-cad-walls/`), no real plan. IoU on fresh synthetic images: wall 0.74, door 0.56, window 0.66. The pipeline draws each plan three times (without this reader, with it as one more vote, and led by it) and keeps the drawing whose spaces fit what is in them (`objects.sense`: a toilet in a living room is a lost wall). Results: `bench/README.md`.
 
 **The four plan readers do not predict furniture types.** Class 7 only says *loose furniture* and class 6 *fixture*; since v0.3 the rules in `zmc/furnish.py` decide the type (bed, sofa, dining table, toilet…), the catalogue size and the facing of each piece. On the furniture bench (`bench/`, 92 hand-labelled pieces in 4 plans: the project's own synthetic example and 3 developer plans used for evaluation only) the models mark 82 % of the pieces and the rules give the right type to 49 % (about 30 % on the developer plans). See `bench/RESULTS.md`.
 
